@@ -101,7 +101,8 @@ Für die „blinde" Optik **ohne** Funk-Taster oben drauf – gesteuert wird per
 - Cadelux Universal 3-fach: https://www.printapart-engineering.de/p/cadelux-universal-lichtschalter-abdeckung-schneeweiss-3-fach
 - Cadelux Smart Button (PHSB): https://www.printapart-engineering.de/p/cadelux-lichtschalter-abdeckung-fuer-philips-hue-smart-button
 - Cadelux Tap Dial (PHTD): https://www.printapart-engineering.de/p/cadelux-lichtschalter-abdeckung-fuer-philips-hue-tap-dial-schalter
-- IYOKI: https://www.iyoki.co.uk/products/iyoki-standard-hue-cover-single-dimmer-v2
+- IYOKI (UK-Shop): https://www.iyoki.co.uk/products/iyoki-standard-hue-cover-single-dimmer-v2
+- IYOKI (Amazon.de): https://www.amazon.de/dp/B0HG5P3LVC
 - Samotech (EU-Rahmen): https://www.samotech.co.uk/products/eu-light-switch-frames/
 - Samotech SM215-Serie: https://www.samotech.co.uk/products/sm215-light-switch-cover/
 - Samotech SM218 (Amazon.de): https://www.amazon.de/dp/B08FRB45KZ
