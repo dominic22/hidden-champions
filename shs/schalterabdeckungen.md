@@ -12,15 +12,17 @@
 
 ## Optionen
 
-### 1. Cadelux Lichtschalter-Abdeckung (PHD-V2)
+### 1. Cadelux Lichtschalter-Abdeckung
 
 - Direkter Samotech-Ersatz, für den **deutschen Markt**.
-- Für **Philips Hue Dimmschalter V2** (Halterung magnetisch).
-- Werkzeugfrei über den Schalter gesetzt, **rückstandslos entfernbar**.
-- Farben: Schneeweiß oder Schwarz. Material: ABS.
-- **Kompatibel u. a. mit:** Gira Standard 55, Jung AS 581, Busch-Jaeger Reflex FI / Balance SI, Merten M1, Berker S.1, Siemens Delta line, Kopp HK02.
-- **Inkompatibel:** Kopp HK05, Kopp HK07.
-- Hinweis: **V1 ≠ V2** – passende Version wählen. Hue-Dimmer + Montageplatte **nicht** enthalten.
+- Patentiertes **Klemm-System**: werkzeugfrei aufgesetzt, kein Schrauben/Bohren/Kleben an der Wand, rückstandslos abnehmbar (mieterfreundlich).
+- Farben: Schneeweiß oder Schwarz. Material: ABS. Tiefe mit Schalter max. ~19–20 mm.
+- **Kompatibel u. a. mit:** Gira Standard 55, Jung AS 581, Busch-Jaeger Reflex FI / Balance SI, Merten M1, Berker S.1, Siemens Delta line, Kopp HK02. **Inkompatibel:** Kopp HK05, Kopp HK07.
+- **Varianten:**
+  - `PHD-V2` → Philips Hue Dimmschalter V2 (magnetisch). Hinweis: **V1 ≠ V2** – passende Version wählen; Hue-Dimmer nicht enthalten.
+  - `PHSB` → Philips Hue Smart Button
+  - `PHTD` → Philips Hue Tap Dial
+  - **Universal** → **strukturierte Oberfläche zum Aufkleben beliebiger Smart-Home-Taster** (nicht Hue-gebunden). Gut, wenn kein Hue verwendet wird.
 
 ### 2. IYOKI Switch Cover (Standard / Classic)
 
@@ -33,7 +35,7 @@
 ### 3. Samotech Abdeckrahmen (SM217 / SM218 + Zwischenrahmen)
 
 - Produktseite: https://www.samotech.co.uk/products/eu-light-switch-frames/
-- Gut für **Mehrfach-Rahmen** (2-fach = SM217, 3-fach = SM218).
+- Gut für **Mehrfach-Rahmen** (1-fach = SM223, 2-fach = SM217, 3-fach = SM218, 4-fach = SM219).
 - Ersetzt den vorhandenen Rahmen; **passender Zwischenrahmen erforderlich**:
   - `SM202-HD-V2` → Philips Hue Dimmer V2
   - `SM202-BT` → Philips Hue Smart Button
@@ -41,6 +43,18 @@
   - `SM202-TRD` / `SM202-IS` → IKEA Tradfri / Samsung SmartThings Button
   - `SM202-BL` → Blindeinsatz (leer)
 - Teils noch über Amazon.de verfügbar (Originalmarke teils schlecht lieferbar).
+
+### 3b. Samotech SM215-Serie (günstige Slide-off-Variante)
+
+- Produktseite: https://www.samotech.co.uk/products/sm215-light-switch-cover/
+- Modular zweiteilig: **feste Rückplatte** (mit den Original-Schrauben des Schalters) + **abnehmbare Frontplatte** (Slide-off → Zugriff auf den Schalter ohne Abschrauben).
+- Kein Elektriker; passt auf UK/EU-Schalter bis 86×86×10 mm, 60 mm Schraubabstand, max. 5 mm Wippenhöhe.
+- **Varianten:** `SM215-HD-V1/-V2` (Hue Dimmer V1/V2), `SM215-HD2` (2× Hue Dimmer V2), `SM215-BT`/`-BT2` (Hue Smart Button 1×/2×), `SM215-IS` (IKEA Tradfri Remote / Samsung SmartThings), `SM215-TRD` (IKEA Tradfri Button), `SM215-PART` (Ersatz-Frontplatte).
+
+### 3c. Rhodesy (günstige Amazon-Marke)
+
+- Schraubt sich auf die Wandplatte und nimmt die **Hue-Original-Halteplatte** auf (Hue-fokussiert).
+- Günstige Alternative, wenn Samotech/Cadelux nicht lieferbar sind.
 
 ### 4. Blindabdeckung + smarte Leuchtmittel (nicht Hue)
 
@@ -64,12 +78,14 @@ Für die „blinde" Optik **ohne** Funk-Taster oben drauf – gesteuert wird per
 
 ## Schnellauswahl
 
-| Situation | Empfehlung |
-|---|---|
-| 1-fach, in DE bestellen, sauber & mieterfreundlich | Cadelux PHD-V2 |
-| Schmalstes Design, auch für Smart Button | IYOKI |
-| 2-/3-fach-Rahmen nötig | Samotech SM217/SM218 + Zwischenrahmen |
-| Blinde Optik, smarte Lampe (nicht Hue) | Blindeinsatz (Samotech SM202-BL) + IKEA/WiZ/LEDVANCE/Matter |
+| Situation                                          | Empfehlung                                                  |
+| -------------------------------------------------- | ----------------------------------------------------------- |
+| 1-fach, in DE bestellen, sauber & mieterfreundlich | Cadelux PHD-V2                                              |
+| Nicht-Hue-Taster aufkleben (frei)                  | Cadelux Universal (strukturierte Oberfläche)                |
+| Schmalstes Design, auch für Smart Button           | IYOKI                                                       |
+| Günstig, Slide-off-Zugriff auf Schalter            | Samotech SM215-Serie                                        |
+| 2-/3-fach-Rahmen nötig                             | Samotech SM217/SM218 + Zwischenrahmen                       |
+| Blinde Optik, smarte Lampe (nicht Hue)             | Blindeinsatz (Samotech SM202-BL) + IKEA/WiZ/LEDVANCE/Matter |
 
 ## Voraussetzungen / Hinweise
 
@@ -79,7 +95,13 @@ Für die „blinde" Optik **ohne** Funk-Taster oben drauf – gesteuert wird per
 
 ## Links
 
+- Cadelux Übersicht/Konfigurator: https://www.printapart-engineering.de/c/lichtschalter-abdeckung
 - Cadelux PHD-V2: https://www.printapart-engineering.de/p/cadelux-lichtschalter-abdeckung-fuer-philips-hue-dimmschalter-v2
+- Cadelux Universal: https://www.printapart-engineering.de/p/cadelux-universal-lichtschalter-abdeckung
+- Cadelux Universal 3-fach: https://www.printapart-engineering.de/p/cadelux-universal-lichtschalter-abdeckung-schneeweiss-3-fach
+- Cadelux Smart Button (PHSB): https://www.printapart-engineering.de/p/cadelux-lichtschalter-abdeckung-fuer-philips-hue-smart-button
+- Cadelux Tap Dial (PHTD): https://www.printapart-engineering.de/p/cadelux-lichtschalter-abdeckung-fuer-philips-hue-tap-dial-schalter
 - IYOKI: https://www.iyoki.co.uk/products/iyoki-standard-hue-cover-single-dimmer-v2
 - Samotech (EU-Rahmen): https://www.samotech.co.uk/products/eu-light-switch-frames/
+- Samotech SM215-Serie: https://www.samotech.co.uk/products/sm215-light-switch-cover/
 - Samotech SM218 (Amazon.de): https://www.amazon.de/dp/B08FRB45KZ

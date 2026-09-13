@@ -12,7 +12,7 @@ import {
 import { LuArrowRight, LuBox } from "react-icons/lu";
 import { services } from "../data/services";
 
-const accentBg = {
+const accentBg: Record<string, string> = {
   sage: "bg-sage",
   butter: "bg-butter",
   sky: "bg-sky",

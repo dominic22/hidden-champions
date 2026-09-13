@@ -1,10 +1,11 @@
-const path = require("path");
-const { heroui } = require("@heroui/react");
+import path from "path";
+import { heroui } from "@heroui/react";
+import type { Config } from "tailwindcss";
 
 // @heroui/theme is not always hoisted to the top-level node_modules (npm may
 // nest it under @heroui/react). Resolve its real location so Tailwind can scan
 // the component class names; otherwise HeroUI components render unstyled.
-function herouiThemeContent() {
+function herouiThemeContent(): string {
   try {
     const themePkg = require.resolve("@heroui/theme/package.json", {
       paths: [path.dirname(require.resolve("@heroui/react"))],
@@ -15,8 +16,7 @@ function herouiThemeContent() {
   }
 }
 
-/** @type {import('tailwindcss').Config} */
-module.exports = {
+const config: Config = {
   content: ["./src/**/*.{js,jsx,ts,tsx}", herouiThemeContent()],
   theme: {
     extend: {
@@ -49,6 +49,8 @@ module.exports = {
   },
   darkMode: "class",
   plugins: [
+    // HeroUI bundles its own Tailwind version, so its plugin type differs from
+    // the top-level tailwindcss PluginAPI. Cast to the expected plugin type.
     heroui({
       themes: {
         light: {
@@ -73,6 +75,8 @@ module.exports = {
           },
         },
       },
-    }),
+    }) as unknown as NonNullable<Config["plugins"]>[number],
   ],
 };
+
+export default config;

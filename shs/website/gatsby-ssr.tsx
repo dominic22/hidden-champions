@@ -1,8 +1,12 @@
 import React from "react";
+import type { GatsbySSR } from "gatsby";
 
 export { wrapRootElement } from "./gatsby-shared";
 
-export const onRenderBody = ({ setHtmlAttributes, setHeadComponents }) => {
+export const onRenderBody: GatsbySSR["onRenderBody"] = ({
+  setHtmlAttributes,
+  setHeadComponents,
+}) => {
   setHtmlAttributes({ lang: "de" });
   setHeadComponents([
     <link

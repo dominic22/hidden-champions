@@ -15,18 +15,31 @@ import { services } from "../data/services";
 
 const CONTACT_EMAIL = "hallo@shs-smarthome.de";
 
+interface ContactForm {
+  name: string;
+  email: string;
+  model: string;
+  message: string;
+}
+
 export default function Contact() {
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<ContactForm>({
     name: "",
     email: "",
     model: "",
     message: "",
   });
 
-  const update = (key) => (event) =>
-    setForm((prev) => ({ ...prev, [key]: event.target.value }));
+  const update =
+    (key: keyof ContactForm) =>
+    (
+      event: React.ChangeEvent<
+        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+      >
+    ) =>
+      setForm((prev) => ({ ...prev, [key]: event.target.value }));
 
-  const handleSubmit = (event) => {
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const subject = encodeURIComponent(
       `Smart-Home-Anfrage${form.model ? ` – Modell ${form.model}` : ""}`

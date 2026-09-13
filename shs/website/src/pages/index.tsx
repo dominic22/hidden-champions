@@ -1,5 +1,5 @@
 import React from "react";
-import { useStaticQuery, graphql } from "gatsby";
+import { useStaticQuery, graphql, type HeadFC } from "gatsby";
 import SiteNavbar from "../components/SiteNavbar";
 import Hero from "../components/Hero";
 import Services from "../components/Services";
@@ -26,8 +26,17 @@ export default function IndexPage() {
   );
 }
 
-export function Head() {
-  const data = useStaticQuery(graphql`
+interface SiteMetadataQuery {
+  site: {
+    siteMetadata: {
+      title: string;
+      description: string;
+    };
+  };
+}
+
+export const Head: HeadFC = () => {
+  const data = useStaticQuery<SiteMetadataQuery>(graphql`
     query {
       site {
         siteMetadata {
@@ -50,4 +59,4 @@ export function Head() {
       <meta name="viewport" content="width=device-width, initial-scale=1" />
     </>
   );
-}
+};

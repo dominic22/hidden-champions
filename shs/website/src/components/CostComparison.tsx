@@ -8,7 +8,7 @@ import {
   comparisonNote,
 } from "../data/comparison";
 
-const accentBg = {
+const accentBg: Record<string, string> = {
   sage: "bg-sage",
   butter: "bg-butter",
   sky: "bg-sky",

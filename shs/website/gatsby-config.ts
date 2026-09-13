@@ -1,7 +1,6 @@
-/**
- * @type {import('gatsby').GatsbyConfig}
- */
-module.exports = {
+import type { GatsbyConfig } from "gatsby";
+
+const config: GatsbyConfig = {
   siteMetadata: {
     title: "SHS – Smart Home Services",
     description:
@@ -11,3 +10,5 @@ module.exports = {
   },
   plugins: ["gatsby-plugin-postcss"],
 };
+
+export default config;
