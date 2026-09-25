@@ -4,22 +4,32 @@
 
 ## Unsere Modelle (Kurzüberblick)
 
-- **Basic (Plug & Play):** Funk/WLAN, keine Installation, kein Elektriker. Beleuchtung & einfache Automationen.
-- **Advanced (Zentrale):** Herstellerübergreifende Zentrale (Home Assistant oder Homey Pro) über Zigbee/Matter. Verbindet viele Marken in einer App.
+- **Basic (eine Marke, nur Licht):** Reine **Lichtsteuerung mit einem einzigen Anbieter/Ökosystem** (z. B. nur Philips Hue). Funk/WLAN, kein Elektriker, **keine übergreifende Zentrale, kein Home Assistant**.
+- **Advanced (Zentrale, mehrere Hersteller):** Ab hier **herstellerübergreifend** – mehrere Marken laufen über eine Zentrale (**Home Assistant** oder **Homey Pro**) via Zigbee/Matter/Thread. Erst hier kommen weitere Gewerke (Heizung, Sensoren, Steckdosen, Rollläden) smart dazu.
 - **Pro (feste Installation):** Unterputz-Aktoren/Relais, 230 V, Montage durch eine Elektrofachkraft.
 
 Faustregel: **Funk zuerst.** Wo möglich Funk-/WLAN-Komponenten (Basic/Advanced), nur wo nötig feste Installation (Pro).
 
 ---
 
+
+
 ## 1. Licht
 
-### Basic (ohne Hub / einfacher Hub)
+
+
+### Basic (ein Anbieter, nur Licht)
+
+**Genau ein Ökosystem wählen** – nicht mischen (Mischen = Advanced). Kein Home Assistant / keine übergreifende Zentrale.
 
 - **Philips Hue** (Zigbee, Hue Bridge) – Referenz für Zuverlässigkeit, große Auswahl.
 - **WiZ** (WLAN, Signify) – ohne Bridge, günstiger Einstieg.
 - **Nanoleaf Essentials** (Matter/Thread) – Lampen & Panels.
-- **LEDVANCE Smart+**, **Innr**, **Sengled**, **Govee** – preiswerte Leuchtmittel.
+- **LEDVANCE Smart+** *oder* **Innr** *oder* **Sengled** *oder* **Govee** – preiswerte Leuchtmittel.
+
+> Steuerung nur in der App/Bridge des **einen** gewählten Anbieters. Sobald du Marken mischst oder andere Gewerke smart machst → **Advanced**.
+
+
 
 ### Ergänzung ohne Elektriker (Bestandslampen smart machen)
 
@@ -27,10 +37,14 @@ Faustregel: **Funk zuerst.** Wo möglich Funk-/WLAN-Komponenten (Basic/Advanced)
 - **Schalter fixieren + Funk-Taster** über Abdeckung (siehe `schalterabdeckungen.md`), damit die Lampe dauerhaft Strom hat.
 - **Hue Wall Switch Module** / **Friends of Hue**-Taster für vorhandene Schalterstellen.
 
+
+
 ### Advanced (in der Zentrale vereint)
 
 - Beliebige Zigbee-/Matter-Leuchtmittel gemischt (Hue, IKEA, Innr …) in einer App.
 - Funk-Taster & -Fernbedienungen (Hue, IKEA Rodret/Styrbar, Aqara) als Auslöser.
+
+
 
 ### Pro (feste Installation)
 
@@ -39,11 +53,17 @@ Faustregel: **Funk zuerst.** Wo möglich Funk-/WLAN-Komponenten (Basic/Advanced)
 
 ---
 
+
+
 ## 2. Heizung
 
 > Fokus auf Bestand ohne KNX: Heizkörper-Thermostate (Funk) und Fußbodenheizung/Warmwasser über Relais.
 
-### Basic / Advanced (Funk)
+
+
+### Advanced (Funk, in der Zentrale)
+
+> **Standard hier: Heizkörperthermostate** (Funk-Ventilantriebe, ohne Elektriker) – zusätzlich Raumthermostate/-fühler möglich.
 
 - **tado°** – Heizkörper-Thermostate & Raumthermostate, Zeit-/Geofencing, App.
 - **AVM FRITZ!DECT 301/302** – solide im FRITZ!-Umfeld.
@@ -54,14 +74,19 @@ Steuerzentrale: In **Advanced** laufen die Thermostate mit in Home Assistant/Hom
 
 ### Pro (feste Installation)
 
-- **Homematic IP** Fußbodenheizungs-Aktoren + Raumthermostate für Nassräume/FBH-Verteiler.
+Je nach Heizungsart **entweder … oder**:
+
+- **Heizkörper:** **Homematic IP** Heizkörperthermostate (motorische Ventilantriebe am Heizkörper).
+- **Fußbodenheizung/Nassräume:** **Homematic IP** Raumthermostate + FBH-Aktoren am Verteiler.
 - **Shelly** (z. B. Plus 1) zum Schalten von Stellantrieben/Umwälzpumpe (durch Elektrofachkraft).
 
 ---
 
+
+
 ## 3. Sensoren
 
-Rein per Funk, für alle Modelle geeignet (in Advanced am stärksten, weil zentral auswertbar). Sensoren sind der „Auslöser" für Automationen – je nach Sensortyp lassen sich Licht, Heizung, Rollläden, Meldungen usw. steuern.
+Rein per Funk, aber **ab Advanced** – Sensoren brauchen die Zentrale (Home Assistant/Homey), um Aktionen auszulösen. Sie sind der „Auslöser" für Automationen – je nach Sensortyp lassen sich Licht, Heizung, Rollläden, Meldungen usw. steuern. (Ausnahme: ein Sensor im selben Licht-Ökosystem, z. B. Hue Motion → Hue, funktioniert auch ohne Zentrale.)
 
 ### Sicherheit & Zutritt
 
@@ -72,6 +97,8 @@ Rein per Funk, für alle Modelle geeignet (in Advanced am stärksten, weil zentr
 - **Glasbruch:** Bosch Smart Home, Homematic IP (akustisch).
 - **Kamera/Video:** Reolink, Ring, Aqara Kameras (mit Bewegungs-/Personenerkennung).
 
+
+
 ### Klima & Umwelt
 
 - **Temperatur/Luftfeuchte:** Aqara, SwitchBot Meter, Eve, Homematic IP.
@@ -79,11 +106,15 @@ Rein per Funk, für alle Modelle geeignet (in Advanced am stärksten, weil zentr
 - **Helligkeit/Lux:** Aqara (oft im Bewegungssensor integriert), Hue Motion (mit Lux) – für tageslichtabhängiges Licht/Rollläden.
 - **Feinstaub/Radon:** Airthings (spezieller Bedarf).
 
+
+
 ### Wasser & Gefahr
 
 - **Wasser/Leckage:** Aqara Water Leak, Homematic IP Wassersensor.
 - **Rauch/Feuer:** Bosch Smart Home, Homematic IP (funkvernetzt, Alarmweiterleitung).
 - **CO (Kohlenmonoxid):** Homematic IP, X-Sense.
+
+
 
 ### Verbrauch & Technik
 
@@ -92,25 +123,30 @@ Rein per Funk, für alle Modelle geeignet (in Advanced am stärksten, weil zentr
 - **Bodenfeuchte/Pflanzen & Garten:** Ecowitt/Xiaomi Pflanzensensoren, Bodenfeuchte-Fühler.
 - **Wetterstation:** Netatmo, Ecowitt – Wind/Regen für Rollladen-Automationen (z. B. Rollläden bei Wind hochfahren).
 
+
+
 ### Bedienung (Taster/Fernbedienungen als „Auslöser")
 
 - **Funk-Taster/Buttons:** Aqara Button, Hue Smart Button, IKEA Rodret/Styrbar, SwitchBot – technisch keine Messsensoren, aber der häufigste manuelle Trigger.
 
-Anbindung: Zigbee/Matter/Thread über die **Advanced-Zentrale**; einzelne Sensoren auch direkt im Hersteller-Ökosystem (Basic). Hinweis: Für ruhende Präsenz **mmWave/Radar** statt klassischem PIR wählen.
+Anbindung: Zigbee/Matter/Thread über die **Advanced-Zentrale**. Hinweis: Für ruhende Präsenz **mmWave/Radar** statt klassischem PIR wählen.
 
 ---
 
+
+
 ## 4. Steckdosen
 
-### Basic (Plug & Play)
+
+
+### Advanced (Zentrale, Zigbee/Matter/WLAN)
 
 - **WLAN-Steckdosen:** Meross, TP-Link Tapo, AVM FRITZ!DECT 200/210 (mit Messfunktion).
 - **Matter-Steckdosen:** Meross, Tapo (Matter) – direkt in Apple/Google/Alexa.
-
-### Advanced (Zigbee/Matter in der Zentrale)
-
 - **Zigbee-Zwischenstecker:** Aqara, IKEA Inspelning (mit Messung), Innr.
 - Verbrauchsmessung & Automationen (z. B. „Waschmaschine fertig") zentral in Home Assistant/Homey.
+
+
 
 ### Pro (fest, Unterputz)
 
@@ -119,17 +155,20 @@ Anbindung: Zigbee/Matter/Thread über die **Advanced-Zentrale**; einzelne Sensor
 
 ---
 
+
+
 ## 5. Rollläden
 
-### Basic (ohne Elektriker, wenn Motor vorhanden)
+
+
+### Advanced (Funk-Antriebe + Zentrale, ohne Elektriker wenn Funk-Motor vorhanden)
 
 - **Funk-Handsender/Bridges** wenn der Antrieb bereits Funk kann (z. B. Somfy RTS/io über **Somfy TaHoma/Connexoon**).
 - **SwitchBot** für Ketten-/Schnurbehänge und einfache Fälle (kein Rollladen-Ersatz, aber „ohne Eingriff").
-
-### Advanced (Funk-Antriebe + Zentrale)
-
 - **Somfy io/Zigbee**-Antriebe in Home Assistant/Homey.
 - Zeit-/Sonnenstands- und Sensor-Automationen (Fensterkontakt, Sonne, Wind).
+
+
 
 ### Pro (feste Installation – unser Standard bei Bestands-Rollläden)
 
@@ -139,27 +178,27 @@ Anbindung: Zigbee/Matter/Thread über die **Advanced-Zentrale**; einzelne Sensor
 
 ---
 
+
+
 ## 6. Systeme im Überblick
 
 Verbreitung und Bewertung grob eingeschätzt für den DE-Markt; Preise sind ca.-Werte (Stand 2026) und schwanken je nach Händler und Variante.
 
-### Basic (Plug & Play – ohne/mit einfachem Hub)
+### Basic (ein Anbieter, nur Licht)
 
-Preis ca. **je Produkt** (Lampe/Stecker/Thermostat) bzw. **je Hub**, wo relevant.
+Preis ca. **je Leuchtmittel** bzw. **Bridge**, wo relevant. **Nur ein Anbieter** – nicht mischen.
 
 
-| System                                | Typ/Funk                  | Verbreitung (DE) | Bewertung | Preis ca.                   | Anmerkung                                                   |
-| ------------------------------------- | ------------------------- | ---------------- | --------- | --------------------------- | ----------------------------------------------------------- |
-| **Philips Hue**                       | Zigbee + Bridge           | sehr hoch        | ★★★★★     | Lampe 20–60 €, Bridge ~60 € | Referenz für Licht: stabil, große Auswahl; Bridge empfohlen |
-| **Meross**                            | WLAN / Matter             | hoch             | ★★★★☆     | Stecker/Lampe 10–25 €       | Günstig, breit kompatibel (Alexa/Google/HomeKit)            |
-| **TP-Link Tapo**                      | WLAN / Matter             | hoch             | ★★★★☆     | 8–20 €                      | Gutes Preis-Leistung, App ausgereift                        |
-| **tado°**                             | WLAN (Bridge)             | hoch             | ★★★★☆     | Thermostat 60–90 €          | Heizung: Zeit-/Geofencing, App stark                        |
-| **AVM FRITZ!DECT**                    | DECT-ULE (FRITZ!Box)      | hoch             | ★★★★☆     | Stecker/Thermostat 30–60 €  | Ideal wenn FRITZ!Box vorhanden, keine extra Zentrale        |
-| **Amazon Echo / SmartThings**         | Hub: Zigbee/Matter/Thread | hoch             | ★★★★☆     | 60–130 €                    | Ökosystem-Hub als einfacher DIRIGERA-Ersatz                 |
-| **WiZ**                               | WLAN                      | mittel–hoch      | ★★★★☆     | Lampe 10–25 €               | Ohne Bridge, günstig; WLAN-basiert                          |
-| **Nanoleaf**                          | Matter/Thread, WLAN       | mittel           | ★★★★☆     | 20–70 €                     | Lampen & Panels, gute Optik; Matter-tauglich                |
-| **Aqara (Hub M2/M3)**                 | Zigbee + Matter/HomeKit   | mittel           | ★★★★☆     | Hub 40–70 €, Sensor 10–25 € | Günstiger Einstiegs-Hub, viele passende Sensoren            |
-| **LEDVANCE / Innr / Govee / Sengled** | Zigbee / WLAN             | mittel           | ★★★☆☆     | Lampe 8–20 €                | Preiswerte Leuchtmittel, Qualität durchwachsen              |
+| System                                | Typ/Funk            | Verbreitung (DE) | Bewertung | Preis ca.                   | Anmerkung                                                   |
+| ------------------------------------- | ------------------- | ---------------- | --------- | --------------------------- | ----------------------------------------------------------- |
+| **Philips Hue**                       | Zigbee + Bridge     | sehr hoch        | ★★★★★     | Lampe 20–60 €, Bridge ~60 € | Referenz für Licht: stabil, große Auswahl; Bridge empfohlen |
+| **WiZ**                               | WLAN                | mittel–hoch      | ★★★★☆     | Lampe 10–25 €               | Ohne Bridge, günstig; WLAN-basiert                          |
+| **Nanoleaf**                          | Matter/Thread, WLAN | mittel           | ★★★★☆     | 20–70 €                     | Lampen & Panels, gute Optik; Matter-tauglich                |
+| **LEDVANCE / Innr / Govee / Sengled** | Zigbee / WLAN       | mittel           | ★★★☆☆     | Lampe 8–20 €                | Preiswerte Leuchtmittel, Qualität durchwachsen              |
+
+
+> Nicht mehr „Basic": Marken wie **Meross, TP-Link Tapo, tado°, AVM FRITZ!DECT** (Stecker/Heizung) und **Hubs** (Amazon Echo, SmartThings, Aqara Hub) gehören ab **Advanced** – sie sind entweder Nicht-Licht-Gewerke oder herstellerübergreifende Zentralen.
+
 
 
 ### Advanced (herstellerübergreifende Zentrale)
@@ -176,7 +215,11 @@ Preis ca. für die **Zentrale/Hardware** (ohne angebundene Funk-Komponenten).
 | **Homey Pro**                         | kommerziell, lokal        | mittel               | ★★★★☆     | ~400 €             | Sehr viele Funkstandards eingebaut, poliertes UI               |
 | **Hubitat Elevation**                 | kommerziell, lokal        | Nische               | ★★★★☆     | ~150 €             | Lokal, zuverlässig; kleinere Community in DE                   |
 | **ioBroker / openHAB**                | Open Source, lokal        | y                    | ★★★★☆     | Hardware ~80–200 € | Sehr mächtig, steilere Lernkurve; läuft z. B. auf Raspberry Pi |
+| **Aqara Hub (M2/M3)**                 | Zigbee + Matter/HomeKit   | mittel               | ★★★★☆     | Hub 40–70 €        | Leichte Zentrale, exportiert per Matter; guter Einstieg        |
+| **Amazon Echo (Hub)**                 | Matter/Thread/Zigbee      | hoch                 | ★★★☆☆     | 60–130 €           | Bequemer Einstiegs-Hub, aber cloud-lastig                      |
 
+
+**Herstellerübergreifend anbindbare Komponenten** (laufen über die Zentrale, siehe Gewerke oben): tado° & AVM FRITZ!DECT (Heizung/Stecker), Meross & TP-Link Tapo (Stecker), Aqara/Bosch/Homematic IP (Sensoren), Somfy (Rollläden).
 
 ### Pro (feste Installation, ohne KNX)
 
@@ -207,16 +250,20 @@ Preis ca.-Werte **pro Unterputz-Modul/Aktor** (ohne Montage).
 
 ---
 
+
+
 ## Schnellauswahl
 
 
-| Kategorie  | Basic (Funk/WLAN)             | Advanced (Zentrale, Zigbee/Matter)    | Pro (fest, 230 V)                       |
-| ---------- | ----------------------------- | ------------------------------------- | --------------------------------------- |
-| Licht      | Philips Hue, WiZ, Nanoleaf    | Zigbee/Matter-Lampen gemischt         | Shelly Dimmer, Homematic IP Aktor       |
-| Heizung    | tado°, FRITZ!DECT, Eve Thermo | Thermostate zentral geregelt          | Homematic IP FBH-Aktor, Shelly          |
-| Sensoren   | Aqara/Hue Einzelsensoren      | Aqara/Bosch/HmIP zentral ausgewertet  | funkvernetzte Rauch-/Wassermelder       |
-| Steckdosen | Meross, Tapo, FRITZ!DECT 200  | Aqara/IKEA Zigbee-Stecker mit Messung | Shelly 1PM, Homematic IP Unterputz      |
-| Rollläden  | Somfy TaHoma, SwitchBot       | Somfy io/Zigbee in Zentrale           | Homematic IP Rollladenaktor, Shelly 2PM |
+| Kategorie  | Basic (ein Anbieter, nur Licht)    | Advanced (Zentrale, Zigbee/Matter)    | Pro (fest, 230 V)                       |
+| ---------- | ---------------------------------- | ------------------------------------- | --------------------------------------- |
+| Licht      | Hue **oder** WiZ **oder** Nanoleaf | Zigbee/Matter-Lampen gemischt         | Shelly Dimmer, Homematic IP Aktor       |
+| Heizung    | – (ab Advanced)                    | Heizkörperthermostate (tado°/FRITZ!DECT/Eve) zentral geregelt | Heizkörper- **oder** Raumthermostate (Homematic IP), Shelly |
+| Sensoren   | – (ab Advanced)                    | Aqara/Bosch/HmIP zentral ausgewertet  | funkvernetzte Rauch-/Wassermelder       |
+| Steckdosen | – (ab Advanced)                    | Meross/Tapo/Aqara-Stecker in Zentrale | Shelly 1PM, Homematic IP Unterputz      |
+| Rollläden  | – (ab Advanced)                    | Somfy io/Zigbee in Zentrale           | Homematic IP Rollladenaktor, Shelly 2PM |
+
+
 
 
 ## Hinweise

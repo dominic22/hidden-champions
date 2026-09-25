@@ -1,0 +1,266 @@
+# Lovelace view: "GoodWe" – Wechselrichter (Leistung, Batterie, Tageswerte)
+#
+# Entitäts-IDs: sensor.goodwe_… (Gerätename beim Anlegen ist "GoodWe";
+# die spätere Umbenennung zu "GoodWe Inverter" ändert die IDs nicht).
+# Fehlen sie weiterhin, sind es die alten IDs ohne Präfix
+# (sensor.pv_power statt sensor.goodwe_pv_power).
+#
+# HOW TO ADD (recommended – per-view YAML editor):
+#   1. Dashboard -> top-right 3-dot menu -> "Edit dashboard".
+#   2. Click the "+" tab to add a new view -> pick any type -> save the empty view.
+#   3. Open that view's settings (pencil) -> 3-dot menu -> "Edit in YAML".
+#   4. Select all, delete, and paste this whole file. Save.
+#
+# ALTERNATIVE (Raw configuration editor = the WHOLE dashboard):
+#   The raw editor holds one big object with a top-level `views:` list.
+#   Do NOT replace everything with this file. Instead add it as a list item:
+#   indent every line of this file by 4 spaces and prefix the first line with
+#   "  - " so it nests under `views:`. The per-view editor above avoids this.
+#
+# Vorzeichen (ET/Hybrid): Active Power > 0 = Netzeinspeisung.
+# Battery Power > 0 = Entladen, < 0 = Laden.
+#
+title: GoodWe
+path: goodwe
+cards:
+  # ---------- Leistungsfluss ----------
+  - type: glance
+    title: Leistung jetzt
+    show_state: true
+    columns: 4
+    entities:
+      - entity: sensor.goodwe_pv_power
+        name: PV
+        icon: mdi:solar-power
+      - entity: sensor.goodwe_house_consumption
+        name: Haus
+        icon: mdi:home-lightning-bolt
+      - entity: sensor.goodwe_active_power
+        name: Netz
+        icon: mdi:transmission-tower
+      - entity: sensor.goodwe_battery_power
+        name: Batterie
+        icon: mdi:battery-charging
+
+  - type: horizontal-stack
+    cards:
+      - type: gauge
+        entity: sensor.goodwe_battery_state_of_charge
+        name: Batterie
+        min: 0
+        max: 100
+        needle: true
+        severity:
+          green: 50
+          yellow: 20
+          red: 0
+        card_mod:
+          style: |
+            ha-card {
+              height: 100%;
+              display: flex;
+              flex-direction: column;
+              justify-content: center;
+            }
+      - type: entities
+        title: Batterie
+        card_mod:
+          style: |
+            ha-card {
+              height: 100%;
+            }
+        entities:
+          - entity: sensor.goodwe_battery_mode
+            name: Modus
+          - entity: sensor.goodwe_battery_status
+            name: Status
+          - entity: sensor.goodwe_battery_state_of_health
+            name: Zustand (SOH)
+          - entity: sensor.goodwe_battery_temperature
+            name: Temperatur
+          - entity: sensor.goodwe_on_grid_mode
+            name: Netzrichtung
+
+  # ---------- Heute ----------
+  - type: glance
+    title: Heute
+    show_state: true
+    columns: 4
+    entities:
+      - entity: sensor.goodwe_todays_pv_generation
+        name: PV
+      - entity: sensor.goodwe_today_load
+        name: Verbrauch
+      - entity: sensor.goodwe_today_energy_export
+        name: Einspeisung
+      - entity: sensor.goodwe_today_energy_import
+        name: Bezug
+      - entity: sensor.goodwe_today_battery_charge
+        name: Akku geladen
+      - entity: sensor.goodwe_today_battery_discharge
+        name: Akku entladen
+
+  # Eine Karte, damit das Masonry-Layout die 30-Tage-Zeile nicht
+  # neben die Tageskurven setzt. 5-Minuten-Statistik, weil Stundenwerte
+  # erst nach einer vollen Stunde existieren. SEMS-Altdaten fehlen.
+  - type: vertical-stack
+    cards:
+      - type: horizontal-stack
+        cards:
+          - type: history-graph
+            title: Leistung, heute
+            hours_to_show: 24
+            card_mod:
+              style: |
+                ha-card {
+                  height: 100%;
+                }
+            entities:
+              - entity: sensor.goodwe_pv_power
+                name: PV
+              - entity: sensor.goodwe_house_consumption
+                name: Haus
+              - entity: sensor.goodwe_active_power
+                name: Netz
+              - entity: sensor.goodwe_battery_power
+                name: Batterie
+          - type: history-graph
+            title: Batteriestand, heute
+            hours_to_show: 24
+            card_mod:
+              style: |
+                ha-card {
+                  height: 100%;
+                }
+            entities:
+              - entity: sensor.goodwe_battery_state_of_charge
+                name: SOC
+      - type: horizontal-stack
+        cards:
+          - type: statistics-graph
+            title: Leistung, 30 Tage
+            days_to_show: 30
+            period: 5minute
+            chart_type: line
+            stat_types:
+              - mean
+            card_mod:
+              style: |
+                ha-card {
+                  height: 100%;
+                }
+            entities:
+              - sensor.goodwe_pv_power
+              - sensor.goodwe_house_consumption
+              - sensor.goodwe_active_power
+              - sensor.goodwe_battery_power
+          - type: statistics-graph
+            title: Batteriestand, 30 Tage
+            days_to_show: 30
+            period: 5minute
+            chart_type: line
+            stat_types:
+              - mean
+            card_mod:
+              style: |
+                ha-card {
+                  height: 100%;
+                }
+            entities:
+              - sensor.goodwe_battery_state_of_charge
+
+  # ---------- PV-Stränge ----------
+  - type: glance
+    title: PV-Stränge
+    show_state: true
+    columns: 4
+    entities:
+      - entity: sensor.goodwe_pv1_power
+        name: PV1
+      - entity: sensor.goodwe_pv2_power
+        name: PV2
+      - entity: sensor.goodwe_pv3_power
+        name: PV3
+      - entity: sensor.goodwe_pv4_power
+        name: PV4
+
+  # ---------- Netz phasenweise ----------
+  - type: glance
+    title: Netz je Phase
+    show_state: true
+    columns: 3
+    entities:
+      - entity: sensor.goodwe_active_power_l1
+        name: L1
+      - entity: sensor.goodwe_active_power_l2
+        name: L2
+      - entity: sensor.goodwe_active_power_l3
+        name: L3
+      - entity: sensor.goodwe_active_power_total
+        name: Summe
+
+  # ---------- Notstrom ----------
+  - type: glance
+    title: Notstrom (Back-up)
+    show_state: true
+    columns: 4
+    entities:
+      - entity: sensor.goodwe_back_up_load
+        name: Last gesamt
+      - entity: sensor.goodwe_back_up_l1_power
+        name: L1
+      - entity: sensor.goodwe_back_up_l2_power
+        name: L2
+      - entity: sensor.goodwe_back_up_l3_power
+        name: L3
+
+  # ---------- Steuerung ----------
+  - type: entities
+    title: Steuerung
+    entities:
+      - entity: select.goodwe_inverter_operation_mode
+        name: Betriebsmodus
+      - entity: number.goodwe_depth_of_discharge_on_grid
+        name: Entladetiefe (Netz)
+      - entity: number.goodwe_grid_export_limit
+        name: Exportlimit
+
+  # ---------- Batterie-Details ----------
+  - type: entities
+    title: Batterie-Details
+    state_color: true
+    entities:
+      - entity: sensor.goodwe_battery_voltage
+        name: Spannung
+      - entity: sensor.goodwe_battery_current
+        name: Strom
+      - entity: sensor.goodwe_battery_charge_limit
+        name: Ladelimit
+      - entity: sensor.goodwe_battery_discharge_limit
+        name: Entladelimit
+      - entity: sensor.goodwe_battery_bms
+        name: BMS
+      - entity: sensor.goodwe_battery_warning
+        name: Warnung
+      - entity: sensor.goodwe_battery_error
+        name: Fehler
+      - entity: sensor.goodwe_battery_max_cell_temperature
+        name: Zelle max. Temperatur
+      - entity: sensor.goodwe_battery_min_cell_temperature
+        name: Zelle min. Temperatur
+      - entity: sensor.goodwe_battery_max_cell_voltage
+        name: Zelle max. Spannung
+      - entity: sensor.goodwe_battery_min_cell_voltage
+        name: Zelle min. Spannung
+
+  - type: entities
+    title: Wechselrichter
+    entities:
+      - entity: sensor.goodwe_inverter_temperature_air
+        name: Temperatur Luft
+      - entity: sensor.goodwe_inverter_temperature_radiator
+        name: Temperatur Kühler
+      - entity: sensor.goodwe_total_pv_generation
+        name: PV gesamt
+      - entity: sensor.goodwe_work_mode
+        name: Arbeitsmodus
