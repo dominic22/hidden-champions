@@ -47,7 +47,7 @@ export const comparisonSystems: ComparisonSystem[] = [
   {
     id: "pro",
     name: "Pro",
-    tagline: "Homematic IP / Shelly – Gewerbe-Installation",
+    tagline: "Homematic IP – Gewerbe-Installation",
     accent: "sky",
   },
 ];
