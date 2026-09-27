@@ -21,7 +21,7 @@ const steps = [
   {
     icon: LuWrench,
     title: "Integration vor Ort",
-    text: "Wir richten alles ein. Die feste 230V-Installation übernimmt eine qualifizierte Elektrofachkraft.",
+    text: "Wir richten alles ein und übernehmen auch die feste 230V-Installation.",
   },
   {
     icon: LuKeyRound,

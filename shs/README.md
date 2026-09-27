@@ -4,7 +4,7 @@ Es soll 3 Service Modelle geben, die wir anbieten:
 
 Basic-Modell (Plug & Play – Ohne Elektriker):
 
-Produkte: Philips Hue oder IKEA Dirigera.
+Produkte: Philips Hue oder IKEA Dirigera. Dazu Nuki Smart Lock (mieterfreundlich: innen auf dem bestehenden Zylinder, keine Bohrung, beim Auszug abnehmbar).
 
 Ziel: Der unkomplizierte Einstieg für Beleuchtung und einfache Automationen. Keine Installation, sofort betriebsbereit.
 

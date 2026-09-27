@@ -30,8 +30,8 @@ export default function CostComparison() {
             Was kostet ein Smart Home für 90 m²?
           </h2>
           <p className="mt-4 text-terracotta-800/80">
-            Transparenter Kostenvergleich unserer drei Modelle – und im direkten
-            Vergleich zum kabelgebundenen KNX-Bus.
+            Transparenter Kostenvergleich unserer drei Modelle – von der
+            Funk-Zentrale bis zur festen Bus-Verdrahtung mit Loxone oder KNX.
           </p>
         </div>
 

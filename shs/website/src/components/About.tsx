@@ -16,7 +16,7 @@ const values = [
   {
     icon: LuShieldCheck,
     title: "Fachgerecht & sicher",
-    text: "Die feste 230V-Installation wird ausschließlich von einer qualifizierten Elektrofachkraft ausgeführt.",
+    text: "Die feste 230V-Installation führen wir selbst fachgerecht aus.",
   },
 ];
 

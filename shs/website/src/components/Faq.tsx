@@ -4,23 +4,23 @@ import { Accordion, AccordionItem, Chip } from "@heroui/react";
 const faqs = [
   {
     q: "Brauche ich für den Einstieg einen Elektriker?",
-    a: "Nein. Das Basic-Modell mit Philips Hue oder IKEA DIRIGERA ist Plug & Play und ohne Elektriker sofort betriebsbereit. Einen Elektriker benötigen Sie erst beim Pro-Modell mit fester 230V-Installation.",
+    a: "Nein. Das Basic-Modell mit Home Assistant oder Homey Pro arbeitet per Funk und braucht keine feste Verdrahtung. Sobald Aktoren unter Putz sitzen oder ein Bus verlegt wird, übernehmen wir die Elektroarbeiten selbst.",
   },
   {
     q: "Bin ich an eine bestimmte Marke gebunden?",
-    a: "Nein. Besonders beim Advanced-Modell verknüpfen wir verschiedene Marken (Zigbee/Matter) in einer App – ganz ohne teure Hersteller-Zentrale. Wir beraten herstellerübergreifend.",
+    a: "Im Basic-Modell verknüpfen wir verschiedene Marken über Zigbee und Matter in einer App. Im Pro-Modell wählen Sie zwischen Loxone und dem herstellerübergreifenden KNX-Bus.",
   },
   {
-    q: "Was kostet der Support beim Basic-Modell?",
-    a: "Für das Basic-Modell bieten wir einen kostenlosen E-Mail-Support an. So kommen Sie auch ohne Vor-Ort-Termin gut zurecht.",
+    q: "Wann lohnt sich das Pro-Modell?",
+    a: "Wenn Licht, Rollläden und Heizung fest verdrahtet werden sollen – im Neubau oder bei einer Sanierung. Wir setzen dafür Loxone oder KNX ein und übernehmen die Verdrahtung selbst.",
   },
   {
     q: "Wer übernimmt die Installation an der 230V-Netzspannung?",
-    a: "Beim Pro-Modell wird die fachgerechte Montage und der Anschluss an das Stromnetz von einer qualifizierten Elektrofachkraft ausgeführt. Wir richten das System anschließend ein und übergeben es Ihnen.",
+    a: "Wir. Beim Advanced-Modell (Unterputz) und beim Pro-Modell (Loxone oder KNX) montieren und schließen wir selbst an, richten das System ein und übergeben es Ihnen.",
   },
   {
     q: "Läuft mein Smart Home auch ohne Cloud?",
-    a: "Ja. Mit einer lokalen Zentrale wie Home Assistant oder Homey Pro läuft Ihr System weitgehend lokal – das ist gut für Datenschutz und Zuverlässigkeit.",
+    a: "Ja. Home Assistant, Homey Pro, Loxone und KNX laufen lokal – das ist gut für Datenschutz und Zuverlässigkeit.",
   },
 ];
 

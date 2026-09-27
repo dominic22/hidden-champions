@@ -13,6 +13,11 @@ Recherchierte **Geräte-/Materialpreise** für unsere spezifischen Modelle. Erg�
 | Advanced | (Alt.) Homey Pro                      | ~400 €      | Funkstandards eingebaut                          |
 | Pro      | Homematic IP Home Control Unit (HCU1) | ~290 €      | reichelt/Amazon 290–300 €, UVP 299,95 €          |
 | Pro      | (günstiger) HmIP Access Point (HAP)   | ~50 €       | UVP 49,95 €                                      |
+| Advanced | (opt.) Aqara Hub E1                   | 23–32 €     | Zigbee, Matter-Brücke; comparu ab 22,95 €        |
+| Advanced | (opt.) Aqara Hub M100                 | 17–30 €     | Matter + Thread, max. 20+20 Geräte               |
+| Advanced | (opt.) Aqara Hub M2                   | ~50 €       | Zigbee + IR + Ethernet; comparu ab 47,30 €       |
+| Advanced | (opt.) Aqara Hub M200                 | ~60 €       | Matter + Thread + IR + PoE; comparu ab 59,95 €   |
+| Advanced | (opt.) Aqara Hub M3                   | 105–120 €   | Edge-Hub, 127+127 Geräte; heise ab 103,95 €      |
 
 ## Licht (je Leuchtmittel/Kanal)
 
@@ -45,10 +50,10 @@ Recherchierte **Geräte-/Materialpreise** für unsere spezifischen Modelle. Erg�
 
 | Variante                        | Preis ca. je Stück | Quelle/Hinweis                                  |
 | ------------------------------- | ------------------ | ----------------------------------------------- |
-| tado° X Heizkörperthermostat    | 53–100 €           | Geizhals ab 52,99 €, UVP 99,99 €; **Bridge nötig** |
-| tado° X Bridge (einmalig)       | ~70 €              | UVP 69,99 € (bzw. Starter-Set ~93 €)            |
-| tado° V3+ Zusatzthermostat      | ~90 €              | shop.tado.com                                   |
-| Eve Thermo (Matter/Thread)      | ~70 €              | ohne separate Bridge                            |
+| tado° X Heizkörperthermostat    | 53–100 €           | Geizhals ab 52,99 €, UVP 99,99 €. Bridge X, wenn die tado-App genutzt wird |
+| tado° X Bridge (einmalig)       | ~55–70 €           | Shop 54,99 €, UVP 69,99 €. Entfällt bei Eve; bei tado° X siehe Vergleich in `produkte-nach-kategorie.md` |
+| tado° V3+ Zusatzthermostat      | ~90 €              | nur Bestand, Internet Bridge Pflicht, shop.tado.com |
+| Eve Thermo (Matter/Thread)      | ~80 €              | UVP 79,95 €. Keine eigene Bridge, kein Abo      |
 | AVM FRITZ!DECT 301/302          | ~55 €              | im FRITZ!-Umfeld                                |
 | Pro: HmIP Heizkörper-/FBH-Aktor | 40–70 €            | über HCU/AP                                     |
 
@@ -74,10 +79,10 @@ Konkret berücksichtigte Komponenten (Funk, herstellerübergreifend über Home A
 | Licht: **Zigbee/Matter-Lampen gemischt** (z. B. Hue White, IKEA, Innr) | 10 | 15–35 € | 150–350 € |
 | Steckdosen: **Meross/TP-Link Tapo (Matter)** oder **Shelly Plus Plug S** | 5 | 15–25 € | 75–125 € |
 | Heizung: **tado° X** *oder* **Eve Thermo** (Matter) | 5     | 55–90 €    | 275–450 €   |
-| Heizung-Zentrale: **tado° Bridge** (nur falls tado°; Eve braucht keine) | 1 | ~70 € | 0–70 € |
+| Heizung-Zentrale: **tado° Bridge X** (nur tado° X mit tado-App; Eve ohne) | 1 | ~55–70 € | 0–70 € |
 | **Hardware gesamt**                               |       |            | **≈ 725–1.220 €** |
 
-> **Auslegung Advanced:** alles **funkbasiert, kein Elektriker**. Ökosystem-Entscheidung pro Gewerk: entweder Matter-Geräte (Eve, Tapo) direkt in HA – dann **keine Zusatz-Bridges** – oder tado° (dann tado°-Bridge nötig). Sensoren/Taster sind hier **nicht** eingerechnet (separat).
+> **Auslegung Advanced:** alles **funkbasiert, kein Elektriker**. Eve Thermo hängt direkt an der Zentrale (Thread Border Router), ohne Zusatz-Bridge und ohne Abo. tado° X ebenso per Matter; die Bridge X kommt dazu, wenn die tado-App laufen soll. AI Assist (3,99 €/Monat oder 29,99 €/Jahr) ist optional. Sensoren/Taster sind hier **nicht** eingerechnet (separat).
 
 ### Pro – HCU + 10 Lichter + 5 Steckdosen + 5 Rollläden + 5 Heizungen
 
@@ -114,6 +119,7 @@ w
 ## Quellen
 
 - Hue Bridge/Lampen: philips-hue.com, geizhals.de
+- Aqara-Hubs: aqara.com (M200-Vergleichstabelle), heise Preisvergleich (M3), comparu.de (E1, M2, M100, M200), Stand 2026
 - HA Green / ZBT-2: raspberry.tips (Hardware-Vergleich 2026)
 - Homematic IP HCU1/HAP/FROLL: reichelt.de, kelkoo.de, selfio.de, HmIP-Produktpreisliste (03/2026)
 - Shelly (2PM, Dimmer, Plug S): reichelt.de, omg.de, mex.de, kelkoo.de

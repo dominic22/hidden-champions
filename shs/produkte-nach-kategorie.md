@@ -4,7 +4,7 @@
 
 ## Unsere Modelle (Kurzüberblick)
 
-- **Basic (eine Marke, nur Licht):** Reine **Lichtsteuerung mit einem einzigen Anbieter/Ökosystem** (z. B. nur Philips Hue). Funk/WLAN, kein Elektriker, **keine übergreifende Zentrale, kein Home Assistant**.
+- **Basic (eine Marke, nur Licht, plus Türschloss):** Reine **Lichtsteuerung mit einem einzigen Anbieter/Ökosystem** (z. B. nur Philips Hue). Funk/WLAN, kein Elektriker, **keine übergreifende Zentrale, kein Home Assistant**. Zusätzlich das **Nuki Smart Lock**, mieterfreundlich in der eigenen App.
 - **Advanced (Zentrale, mehrere Hersteller):** Ab hier **herstellerübergreifend** – mehrere Marken laufen über eine Zentrale (**Home Assistant** oder **Homey Pro**) via Zigbee/Matter/Thread. Erst hier kommen weitere Gewerke (Heizung, Sensoren, Steckdosen, Rollläden) smart dazu.
 - **Pro (feste Installation):** Unterputz-Aktoren/Relais, 230 V, Montage durch eine Elektrofachkraft.
 
@@ -27,7 +27,7 @@ Faustregel: **Funk zuerst.** Wo möglich Funk-/WLAN-Komponenten (Basic/Advanced)
 - **Nanoleaf Essentials** (Matter/Thread) – Lampen & Panels.
 - **LEDVANCE Smart+** *oder* **Innr** *oder* **Sengled** *oder* **Govee** – preiswerte Leuchtmittel.
 
-> Steuerung nur in der App/Bridge des **einen** gewählten Anbieters. Sobald du Marken mischst oder andere Gewerke smart machst → **Advanced**.
+> Steuerung nur in der App/Bridge des **einen** gewählten Anbieters. Sobald du Marken mischst oder andere Gewerke smart machst → **Advanced**. Ausnahme: das **Nuki Smart Lock** (eigene App, siehe Zutritt).
 
 
 
@@ -55,7 +55,17 @@ Faustregel: **Funk zuerst.** Wo möglich Funk-/WLAN-Komponenten (Basic/Advanced)
 
 
 
-## 2. Heizung
+## 2. Zutritt
+
+### Basic (mieterfreundlich, ohne Elektriker)
+
+- **Nuki Smart Lock** – sitzt innen auf dem bestehenden Schließzylinder. Keine Bohrung, der Schlüssel funktioniert weiter, beim Auszug abnehmen. Eigene Nuki-App, keine Zentrale.
+
+---
+
+
+
+## 3. Heizung
 
 > Fokus auf Bestand ohne KNX: Heizkörper-Thermostate (Funk) und Fußbodenheizung/Warmwasser über Relais.
 
@@ -65,12 +75,27 @@ Faustregel: **Funk zuerst.** Wo möglich Funk-/WLAN-Komponenten (Basic/Advanced)
 
 > **Standard hier: Heizkörperthermostate** (Funk-Ventilantriebe, ohne Elektriker) – zusätzlich Raumthermostate/-fühler möglich.
 
-- **tado°** – Heizkörper-Thermostate & Raumthermostate, Zeit-/Geofencing, App.
+- **Eve Thermo** (Matter/Thread) – Heizkörperthermostat, lokal, ohne Abo und ohne eigene Bridge.
+- **tado° X** – Heizkörper- und Raumthermostate, Matter/Thread. Grundfunktion ohne Abo; Geofencing und Fenster-offen über AI Assist.
 - **AVM FRITZ!DECT 301/302** – solide im FRITZ!-Umfeld.
 - **Aqara**, **Bosch Smart Home**, **Homematic IP** (Funk) – Heizkörperthermostate mit Zigbee/eigenem Funk.
-- **Eve Thermo** (Matter/Thread) – ohne separate Bridge nutzbar.
 
-Steuerzentrale: In **Advanced** laufen die Thermostate mit in Home Assistant/Homey (Zeitpläne, Präsenz, Fenster-offen-Erkennung).
+Steuerzentrale: In **Advanced** laufen die Thermostate mit in Home Assistant oder Homey (Zeitpläne, Präsenz, Fenster-offen).
+
+#### Eve Thermo und tado°
+
+Beide sind Heizkörperthermostate für Advanced und laufen auf **Home Assistant** und auf **Homey Pro**. tado° gibt es in zwei Generationen, die sich nicht mischen lassen. Für Neuanlagen **tado° X**. **V3+** nur im Bestand: eigener Funk, eigene Internet Bridge, Anbindung in HA über HomeKit oder die Cloud-Integration, in Homey über die tado-App.
+
+| | **Eve Thermo** | **tado° X** | **tado° V3+** (nur Bestand) |
+| --- | --- | --- | --- |
+| **Home Assistant** | ja, Matter, lokal. Der Connect ZBT-2 ist der Thread Border Router | ja, Matter, lokal. tado nennt ausdrücklich Connect ZBT-1 und Yellow (Stand 29.01.2026), nicht den ZBT-2 | ja. Lokal über HomeKit, sonst Cloud. Ohne Abo 100 API-Abrufe/Tag, mit Auto-Assist 20.000 |
+| **Homey Pro** | ja, Matter. Homey Pro ist Matter-Controller und Thread Border Router | tado listet Homey Pro nicht als Ersatz für die Bridge X. Mit Homey die Bridge X einplanen; Steuerung zusätzlich per Matter | ja, offizielle tado-App (Cloud) |
+| **Eigene Bridge** | keine. Es reicht die Zentrale (HA mit ZBT-2 oder Homey Pro) | Bridge X (~55–70 €), wenn die tado-App und der tado-Support laufen sollen. Als Ersatz nennt tado u. a. Connect ZBT-1, HA Yellow, HomePod, Apple TV 4K, Dirigera. Ohne NAT64 am fremden Border Router sieht die tado-App die Geräte nicht | Internet Bridge, eine pro Haus. Die V3+-Bridge spricht nicht mit X |
+| **Laufende Kosten** | keine. Kein Konto, keine Eve-Cloud | Grundsteuerung und Zeitpläne in der tado-App kostenlos, Konto nötig. **AI Assist** 3,99 €/Monat oder 29,99 €/Jahr: Geofencing, Fenster-offen, adaptive Heizung | Zeitpläne kostenlos. **Auto-Assist** im selben Preisrahmen für Geofencing und Fenster-offen. AI Assist gibt es für V3+ nicht |
+| **Was ohne Abo fehlt** | nichts am Gerät. Zeitpläne, die Eve auf dem Thermostat speichert, legt die Eve-App an und nur zusammen mit Apple Home oder Google Home. In HA und Homey liegen die Zeitpläne in der Zentrale | Geofencing, automatische Fenster-offen-Erkennung, AI Assist. Sollwert und Zeitplan bleiben | wie bei X, ohne die KI-Funktionen |
+| **Fenster-offen** | im Gerät enthalten (Temperatursturz). Optional schärfer mit Eve Door & Window | nur mit AI Assist | nur mit Auto-Assist |
+
+**Für Angebote:** Eve Thermo, wenn keine laufenden Kosten und keine Zusatz-Bridge gewünscht sind. tado° X, wenn die tado-App mit Geofencing gewünscht ist; dann Bridge X kalkulieren und AI Assist als Option nennen, nicht als Pflicht.
 
 ### Pro (feste Installation)
 
@@ -84,7 +109,7 @@ Je nach Heizungsart **entweder … oder**:
 
 
 
-## 3. Sensoren
+## 4. Sensoren
 
 Rein per Funk, aber **ab Advanced** – Sensoren brauchen die Zentrale (Home Assistant/Homey), um Aktionen auszulösen. Sie sind der „Auslöser" für Automationen – je nach Sensortyp lassen sich Licht, Heizung, Rollläden, Meldungen usw. steuern. (Ausnahme: ein Sensor im selben Licht-Ökosystem, z. B. Hue Motion → Hue, funktioniert auch ohne Zentrale.)
 
@@ -135,7 +160,7 @@ Anbindung: Zigbee/Matter/Thread über die **Advanced-Zentrale**. Hinweis: Für r
 
 
 
-## 4. Steckdosen
+## 5. Steckdosen
 
 
 
@@ -157,7 +182,7 @@ Anbindung: Zigbee/Matter/Thread über die **Advanced-Zentrale**. Hinweis: Für r
 
 
 
-## 5. Rollläden
+## 6. Rollläden
 
 
 
@@ -180,7 +205,7 @@ Anbindung: Zigbee/Matter/Thread über die **Advanced-Zentrale**. Hinweis: Für r
 
 
 
-## 6. Systeme im Überblick
+## 7. Systeme im Überblick
 
 Verbreitung und Bewertung grob eingeschätzt für den DE-Markt; Preise sind ca.-Werte (Stand 2026) und schwanken je nach Händler und Variante.
 
@@ -215,9 +240,32 @@ Preis ca. für die **Zentrale/Hardware** (ohne angebundene Funk-Komponenten).
 | **Homey Pro**                         | kommerziell, lokal        | mittel               | ★★★★☆     | ~400 €             | Sehr viele Funkstandards eingebaut, poliertes UI               |
 | **Hubitat Elevation**                 | kommerziell, lokal        | Nische               | ★★★★☆     | ~150 €             | Lokal, zuverlässig; kleinere Community in DE                   |
 | **ioBroker / openHAB**                | Open Source, lokal        | y                    | ★★★★☆     | Hardware ~80–200 € | Sehr mächtig, steilere Lernkurve; läuft z. B. auf Raspberry Pi |
-| **Aqara Hub (M2/M3)**                 | Zigbee + Matter/HomeKit   | mittel               | ★★★★☆     | Hub 40–70 €        | Leichte Zentrale, exportiert per Matter; guter Einstieg        |
+| **Aqara Hub** (E1/M100/M2/M200/M3)   | Zigbee, je Modell Matter/Thread | mittel         | ★★★★☆     | 17–120 €           | Leichte Zentrale oder Brücke; Modelle unten                     |
 | **Amazon Echo (Hub)**                 | Matter/Thread/Zigbee      | hoch                 | ★★★☆☆     | 60–130 €           | Bequemer Einstiegs-Hub, aber cloud-lastig                      |
 
+
+#### Aqara-Hubs
+
+Dieselbe Rolle: Aqara-Zigbee an die Aqara-Home-App und per Matter an Apple Home, Google, Alexa, SmartThings oder Home Assistant. Sie ersetzen bei uns **nicht** die Advanced-Zentrale (HA Green / Homey). Die meisten Aqara-Zigbee-Sensoren paaren direkt an den Zigbee-Stick der Zentrale; ein Aqara-Hub lohnt sich, wenn Aqara selbst die leichte Zentrale sein soll, oder für Matter-Brücke, Thread Border Router und Infrarot.
+
+| Hub | Funk | Matter / Thread | Geräte ca. | IR | Anschluss | Automationen | Preis ca. |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **E1** | Zigbee 3.0, WLAN-Repeater 2,4 GHz | nur Brücke, kein Thread | bis 128 Zigbee | nein | USB-A | lokal nicht beworben | 23–32 € |
+| **M100** | Zigbee + Thread, WLAN 2,4 GHz | Controller, Brücke, Thread Border Router | 20 Zigbee + 20 Thread, nur Aqara-Zigbee | nein | USB-A-Stecker | lokal (Kernroutinen) | 17–30 € |
+| **M2** | Zigbee 3.0, WLAN, Ethernet | nur Brücke, kein Thread | bis 128 Zigbee (mit Repeatern) | ja | Netzteil + RJ45, Lautsprecher | in der Aqara-Cloud | ~50 € |
+| **M200** | Zigbee + Thread, WLAN 2,4/5 GHz | Controller, Brücke, Thread Border Router | 40 Aqara-Zigbee + 40 Thread | ja, 360° | USB-C oder PoE, Lautsprecher 90 dB | lokal | ~60 € |
+| **M3** | Zigbee + Thread, WLAN 2,4/5 GHz | Controller, Brücke, Thread Border Router; führt andere Aqara-Hubs | 127 Zigbee + 127 Thread | ja | USB-C oder PoE, 8 GB Speicher, Lautsprecher 95 dB | lokal (Edge-Modus einschalten) | 105–120 € |
+
+Unterschiede, die die Wahl bestimmen:
+
+- **Protokoll:** E1 und M2 sind Zigbee-Hubs mit Matter-Brücke (Aqara-Geräte nach außen). M100, M200 und M3 sind zusätzlich Matter-Controller und Thread Border Router (Fremdgeräte per Matter/Thread hinein).
+- **Kapazität:** M100 deckelt bei 20+20 und nur Aqara-Zigbee. M200 bei 40+40. M3 bei 127+127 und kann andere Aqara-Hubs führen. E1/M2 gehen Richtung 128 Zigbee, ohne Thread.
+- **Lokal vs. Cloud:** M2-Automationen laufen auf Aqara-Servern und stoppen ohne Cloud. M100 und M200 rechnen lokal. M3 zusätzlich als Edge-Hub, sobald der Edge-Modus in der App an ist. Einrichtung aller Hubs einmalig mit Aqara-Konto und Internet.
+- **Extras:** IR (Klima/TV) haben M2, M200 und M3. PoE haben M200 und M3. E1 ist der einzige mit WLAN-Repeater.
+
+**Für uns:** kleines Aqara-Set mit Matter/Thread → **M100**. Aqara als leichte Zentrale → **M200**. Viele Geräte oder lokale Aqara-Automationen → **M3**. **M2** nur, wenn die Logik in Home Assistant liegt und IR plus viele Zigbee-Geräte gebraucht werden. **E1** für ein günstiges zweites Zigbee-Netz.
+
+Nicht im Standardsortiment: Kamerahubs (G3, G5 Pro, Doorbell Hub G410) und Panel Hub S1 Plus (Kamera bzw. Wandpanel mit Hub-Funktion). **Edge Hub M300** ist ein Integratoren-Gerät (bis ca. 500 Geräte, dazu KNX IP, BACnet IP, Modbus TCP) und fällt unter den KNX-Ausschluss.
 
 **Herstellerübergreifend anbindbare Komponenten** (laufen über die Zentrale, siehe Gewerke oben): tado° & AVM FRITZ!DECT (Heizung/Stecker), Meross & TP-Link Tapo (Stecker), Aqara/Bosch/Homematic IP (Sensoren), Somfy (Rollläden).
 
@@ -255,9 +303,10 @@ Preis ca.-Werte **pro Unterputz-Modul/Aktor** (ohne Montage).
 ## Schnellauswahl
 
 
-| Kategorie  | Basic (ein Anbieter, nur Licht)    | Advanced (Zentrale, Zigbee/Matter)    | Pro (fest, 230 V)                       |
+| Kategorie  | Basic (eine Marke Licht, plus Nuki) | Advanced (Zentrale, Zigbee/Matter)    | Pro (fest, 230 V)                       |
 | ---------- | ---------------------------------- | ------------------------------------- | --------------------------------------- |
 | Licht      | Hue **oder** WiZ **oder** Nanoleaf | Zigbee/Matter-Lampen gemischt         | Shelly Dimmer, Homematic IP Aktor       |
+| Zutritt    | **Nuki Smart Lock** (mieterfreundlich) | –                                  | –                                       |
 | Heizung    | – (ab Advanced)                    | Heizkörperthermostate (tado°/FRITZ!DECT/Eve) zentral geregelt | Heizkörper- **oder** Raumthermostate (Homematic IP), Shelly |
 | Sensoren   | – (ab Advanced)                    | Aqara/Bosch/HmIP zentral ausgewertet  | funkvernetzte Rauch-/Wassermelder       |
 | Steckdosen | – (ab Advanced)                    | Meross/Tapo/Aqara-Stecker in Zentrale | Shelly 1PM, Homematic IP Unterputz      |

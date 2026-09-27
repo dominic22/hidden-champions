@@ -33,8 +33,8 @@ export default function Services() {
             Drei Modelle – für jeden Anspruch das Richtige
           </h2>
           <p className="mt-4 text-terracotta-800/80">
-            Ob unkomplizierter Einstieg, flexible Zentrale oder feste
-            Installation: Wir finden die passende Lösung für Ihr Zuhause.
+            Ob Funk-Zentrale, feste Unterputz-Installation oder
+            Bus-Verdrahtung: Wir finden die passende Lösung für Ihr Zuhause.
           </p>
         </div>
 

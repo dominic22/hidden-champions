@@ -92,7 +92,7 @@ export default function Hero() {
               </div>
               <div className="col-span-2 rounded-3xl bg-sky p-6">
                 <p className="text-sm text-terracotta-800/80">
-                  Zigbee · Matter · Homematic IP · Shelly · Philips Hue
+                  Home Assistant · Homey · Homematic IP · Loxone · KNX
                 </p>
               </div>
             </div>
