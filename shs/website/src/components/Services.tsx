@@ -30,11 +30,11 @@ export default function Services() {
             Unsere Leistungen
           </Chip>
           <h2 className="font-serif text-3xl font-semibold text-terracotta-700 text-balance sm:text-4xl">
-            Drei Modelle – für jeden Anspruch das Richtige
+            Drei Pakete – für jeden Anspruch das Richtige
           </h2>
           <p className="mt-4 text-terracotta-800/80">
-            Ob Funk-Zentrale, feste Unterputz-Installation oder
-            Bus-Verdrahtung: Wir finden die passende Lösung für Ihr Zuhause.
+            Egal ob erste smarte Geräte, feste Installation oder
+            komplette Hausvernetzung: Wir finden das passende Paket für Ihr Zuhause.
           </p>
         </div>
 
@@ -65,7 +65,7 @@ export default function Services() {
                     <service.icon aria-hidden className="h-7 w-7" />
                   </span>
                   <span className="text-xs font-medium uppercase tracking-widest text-terracotta-400">
-                    Modell {service.tier}
+                    Paket {service.tier}
                   </span>
                 </div>
                 <div>

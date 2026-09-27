@@ -1,6 +1,6 @@
 import React from "react";
 import { Chip } from "@heroui/react";
-import { LuHouse, LuInfo } from "react-icons/lu";
+import { LuHouse, LuInfo, LuCheck } from "react-icons/lu";
 import {
   referenceScope,
   comparisonSystems,
@@ -27,11 +27,11 @@ export default function CostComparison() {
             Kosten & Vergleich
           </Chip>
           <h2 className="font-serif text-3xl font-semibold text-terracotta-700 text-balance sm:text-4xl">
-            Was kostet ein Smart Home für 90 m²?
+            Was kostet smart werden?
           </h2>
           <p className="mt-4 text-terracotta-800/80">
-            Transparenter Kostenvergleich unserer drei Modelle – von der
-            Funk-Zentrale bis zur festen Bus-Verdrahtung mit Loxone oder KNX.
+            Transparenter Kostenvergleich unserer drei Pakete – von der
+            Funk-Zentrale bis zur gewerblichen KNX-Installation.
           </p>
         </div>
 
@@ -42,7 +42,7 @@ export default function CostComparison() {
           </span>
           <div className="text-center sm:text-left">
             <p className="font-serif text-lg font-semibold text-terracotta-700">
-              Referenzwohnung: 90 m², 4 Zimmer
+              Referenzprojekt: ca. 5 Räume / vergleichbare Gewerbefläche
             </p>
             <p className="mt-1 text-sm text-terracotta-800/70">
               {referenceScope.join(" · ")}
@@ -133,7 +133,18 @@ export default function CostComparison() {
                             : ""
                         }`}
                       >
-                        {value}
+                        {Array.isArray(value) ? (
+                          <ul className="flex flex-col gap-1.5">
+                            {value.map((item) => (
+                              <li key={item} className="flex items-center gap-1.5">
+                                <LuCheck aria-hidden className="h-3.5 w-3.5 flex-none text-terracotta-500" />
+                                {item}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          value
+                        )}
                       </td>
                     );
                   })}

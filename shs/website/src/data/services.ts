@@ -9,6 +9,7 @@ import {
   LuToggleLeft,
   LuCircuitBoard,
   LuNetwork,
+  LuCheckCheck,
 } from "react-icons/lu";
 import type { IconType } from "react-icons";
 
@@ -38,27 +39,38 @@ export const services: Service[] = [
     id: "basic",
     tier: "01",
     name: "Basic",
-    tagline: "Die Smart-Home-Zentrale",
+    tagline: "Funk-Geräte. Eine App. Kein Chaos.",
     accent: "sage",
     highlight: false,
     icon: LuServer,
     intro:
-      "Die herstellerübergreifende Plattform für alle, die verschiedene Marken in einer App verknüpfen wollen – ganz ohne teure Hersteller-Zentrale.",
-    products: ["Home Assistant (Mini-PC)", "Homey Pro", "Zigbee / Matter"],
+      "Sie haben bereits smarte Geräte oder möchten erste Automationen einrichten – ohne Umbauarbeiten. Alles läuft per Funk und wird von uns in einer zentralen App zusammengeführt.",
+    products: ["Home Assistant", "Homey Pro", "Nuki"],
     features: [
       {
-        icon: LuServer,
-        text: "Zentrale auf Basis von Home Assistant oder Homey Pro",
+        icon: LuRadioTower,
+        text: "Heizung automatisch regeln – z. B. nachts kühler, tagsüber warm",
       },
       {
-        icon: LuRadioTower,
-        text: "Flexible Funkkomponenten: tado° Thermostate, Aqara Sensoren, smarte Steckdosen",
+        icon: LuPlugZap,
+        text: "Smarte Steckdosen: Geräte nach Zeit oder Verbrauch ein- und ausschalten",
+      },
+      {
+        icon: LuToggleLeft,
+        text: "Präsenzmelder: Licht geht an, wenn jemand den Raum betritt – und selbst aus",
       },
       {
         icon: LuAppWindow,
-        text: "Herstellerübergreifend in einer App vereint",
+        text: "Smart Lock (z. B. Nuki): Tür per App öffnen, Codes vergeben, Zutritt protokollieren",
       },
-      { icon: LuWrench, text: "Einrichtung & Vor-Ort-Integration inklusive" },
+      {
+        icon: LuAppWindow,
+        text: "Alle Geräte verschiedener Marken in einer einzigen App bedienen",
+      },
+      {
+        icon: LuWrench,
+        text: "Einrichtung & Inbetriebnahme durch uns – kein Aufwand für Sie",
+      },
     ],
     cta: "Beratung anfragen",
   },
@@ -66,23 +78,33 @@ export const services: Service[] = [
     id: "advanced",
     tier: "02",
     name: "Advanced",
-    tagline: "Feste Installation für Ihr Zuhause",
+    tagline: "Rollläden, Licht & Heizung – fest verbaut.",
     accent: "butter",
     highlight: true,
     icon: LuPlugZap,
     intro:
-      "Die professionelle Lösung für die feste Hausinstallation. Wir übernehmen die fachgerechte Montage, richten das System ein und übergeben es.",
-    products: ["Homematic IP", "Shelly Relais"],
+      "Wir bauen Aktoren fest in die vorhandenen Elektroinstallation ein. Danach lassen sich Rollläden, Licht und Fussbodenheizung automatisch steuern – ganz ohne sichtbare Zusatzgeräte.",
+    products: ["Homematic IP", "Shelly"],
     features: [
-      { icon: LuBlinds, text: "Wand- & Rollladensteuerung mit Homematic IP" },
-      { icon: LuToggleLeft, text: "Unterputz-Rollladenaktoren und Wandtaster" },
+      {
+        icon: LuCheckCheck,
+        text: "Beinhaltet alle Funktionen aus dem Basic-Paket",
+      },
+      {
+        icon: LuBlinds,
+        text: "Rollläden fahren automatisch – z. B. bei Sonne, Regen oder zur eingestellten Uhrzeit",
+      },
+      {
+        icon: LuToggleLeft,
+        text: "Bestehende Lichtschalter bleiben erhalten und werden zusätzlich smart",
+      },
       {
         icon: LuCircuitBoard,
-        text: "Alternativ Shelly-Relais hinter Bestands-Schaltern",
+        text: 'Szenen einrichten: z. B. "Guten Morgen" schaltet Licht und Heizung auf einmal',
       },
       {
         icon: LuPlugZap,
-        text: "Fachgerechte 230V-Montage durch uns",
+        text: "Fachgerechter Einbau durch uns – kein Elektriker extra nötig",
       },
     ],
     cta: "Projekt besprechen",
@@ -91,26 +113,33 @@ export const services: Service[] = [
     id: "pro",
     tier: "03",
     name: "Pro",
-    tagline: "Feste Verdrahtung per Bus",
+    tagline: "Gewerbliche Automation für Betriebe.",
     accent: "sky",
     highlight: false,
     icon: LuCable,
     intro:
-      "Die feste Gebäudeinstallation über ein Bussystem. Wir planen und verdrahten Loxone oder KNX, nehmen das System in Betrieb und übergeben es.",
-    products: ["Loxone", "KNX"],
+      "Für kleine Gewerbebetriebe – Bar, Bäckerei, Café oder Büro: Wir verdrahten und automatisieren Beleuchtung, Zugang, Heizung und Sicherheit in einem durchgängigen System.",
+    products: ["Homematic IP", "Shelly"],
     features: [
       {
+        icon: LuCheckCheck,
+        text: "Beinhaltet alle Funktionen aus Basic & Advanced",
+      },
+      {
         icon: LuNetwork,
-        text: "Feste Bus-Verdrahtung mit Loxone oder KNX",
+        text: "Beleuchtung nach Öffnungszeiten automatisch ein- und ausschalten",
       },
       {
         icon: LuBlinds,
-        text: "Licht, Rollläden, Heizung und Szenen über den Bus",
+        text: "Zugangskontrolle, Alarmanlage und Rollläden zentral gesteuert",
       },
-      { icon: LuServer, text: "Lokaler Betrieb ohne Cloud-Zwang" },
+      {
+        icon: LuServer,
+        text: "Läuft lokal – kein Internet nötig, keine monatlichen Abogebühren",
+      },
       {
         icon: LuCable,
-        text: "Planung, Verdrahtung und Inbetriebnahme durch uns",
+        text: "Planung, Verdrahtung und Inbetriebnahme komplett durch uns",
       },
     ],
     cta: "Projekt besprechen",

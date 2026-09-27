@@ -16,16 +16,16 @@ export interface ComparisonSystem {
 
 export interface ComparisonRow {
   label: string;
-  values: string[];
+  values: (string | string[])[];
   highlightRow?: boolean;
 }
 
-// Kurzbeschreibung der zugrunde gelegten Wohnung, damit die Zahlen
+// Kurzbeschreibung des Referenzprojekts, damit die Zahlen
 // nachvollziehbar bleiben.
 export const referenceScope: string[] = [
-  "ca. 7 Räume (4 Zimmer + Küche, Bad, Flur)",
-  "ca. 8 Fenster/Rollläden",
-  "ca. 7 Heizkörper",
+  "ca. 5 Räume bzw. vergleichbare Gewerbefläche",
+  "ca. 8 steuerbare Punkte (Rollläden, Tore, Zugänge)",
+  "ca. 7 Heizkreise",
   "ca. 12–15 Lichtpunkte",
 ];
 
@@ -47,7 +47,7 @@ export const comparisonSystems: ComparisonSystem[] = [
   {
     id: "pro",
     name: "Pro",
-    tagline: "Loxone / KNX – feste Bus-Verdrahtung",
+    tagline: "Homematic IP / Shelly – Gewerbe-Installation",
     accent: "sky",
   },
 ];
@@ -56,23 +56,53 @@ export const comparisonSystems: ComparisonSystem[] = [
 export const comparisonRows: ComparisonRow[] = [
   {
     label: "Materialkosten",
-    values: ["1.500 – 3.000 €", "1.500 – 2.800 €", "6.000 – 14.000 €"],
+    values: ["1.500 – 3.000 €", "1.500 – 2.800 €", "2.000 – 4.500 €"],
   },
   {
     label: "Installation & Einrichtung",
-    values: ["800 – 2.000 €", "1.500 – 3.500 €", "4.000 – 10.000 €"],
+    values: ["800 – 2.000 €", "1.500 – 3.500 €", "2.000 – 4.500 €"],
   },
   {
     label: "Gesamtkosten (Richtwert)",
     highlightRow: true,
-    values: ["2.500 – 5.000 €", "3.500 – 6.500 €", "10.000 – 22.000 €"],
+    values: ["2.500 – 5.000 €", "3.500 – 6.500 €", "4.500 – 9.000 €"],
   },
   {
     label: "Steuert",
     values: [
-      "Licht, Heizung, Sensoren, Steckdosen",
-      "Rollläden, Licht, Heizung, Wandtaster",
-      "Licht, Rollläden, Heizung, HLK, Szenen",
+      ["Licht", "Heizung", "Steckdosen", "Türschloss"],
+      [
+        "Licht",
+        "Fussbodenheizung",
+        "Steckdosen",
+        "Rollläden",
+        "Wandtaster",
+        "Türschloss",
+      ],
+      [
+        "Licht",
+        "Fussbodenheizung",
+        "Steckdosen",
+        "Rollläden",
+        "Alarmanlage",
+        "Zugang",
+      ],
+    ],
+  },
+  {
+    label: "Geeignet für",
+    values: [
+      "Mietwohnung",
+      "Eigentumswohnung / Haus",
+      "Gewerbe (Bar, Bäckerei, Büro …)",
+    ],
+  },
+  {
+    label: "Nachrüstbar ohne Umbau",
+    values: [
+      "Ja",
+      "Ja (Austausch der Schalter)",
+      "Ja (Austausch der Schalter)",
     ],
   },
   {
@@ -80,21 +110,39 @@ export const comparisonRows: ComparisonRow[] = [
     values: ["Nein", "Ja, durch uns", "Ja, durch uns"],
   },
   {
-    label: "Für Mietwohnung",
-    values: ["Sehr gut", "Bedingt", "Nein (Umbau nötig)"],
-  },
-  {
     label: "Läuft lokal / ohne Cloud",
     values: ["Ja", "Ja", "Ja"],
   },
   {
     label: "Erweiterbarkeit",
-    values: ["Sehr einfach", "Gut", "Sehr gut, aber aufwendig"],
+    values: ["Sehr einfach", "Gut", "Gut"],
+  },
+  {
+    label: "Beispiel-Automationen",
+    values: [
+      [
+        "Heizung nachts absenken",
+        "Licht bei Bewegung an/aus",
+        "Kaffeemaschine per Zeitplan",
+        // "Tür per App öffnen",
+      ],
+      [
+        "Rollläden bei Sonnenuntergang schließen",
+        "Licht beim Betreten eines Raums an",
+        '"Guten Morgen"-Szene (Licht + Heizung)',
+        "Rollläden bei Sturm automatisch einfahren",
+      ],
+      [
+        "Licht nach Öffnungszeiten schalten",
+        "Alarm bei unbefugtem Zutritt",
+        "Zugangscode für Mitarbeiter",
+        "Energie-Auswertung nach Betriebszeiten",
+      ],
+    ],
   },
 ];
 
 export const comparisonNote: string =
-  "Richtwerte für eine typische 90-m²-Wohnung mit 4 Zimmern (Stand 2026). " +
-  "Die tatsächlichen Kosten hängen von Raumzahl, Rollläden, Heizkreisen und " +
-  "Ausstattung ab. Das Pro-Modell mit Loxone oder KNX lohnt sich vor allem " +
-  "im Neubau oder bei einer Kernsanierung.";
+  "Richtwerte für ein typisches Projekt mit ca. 5 Räumen oder vergleichbarer Gewerbefläche (Stand 2026). " +
+  "Die tatsächlichen Kosten hängen von Raumzahl, steuerbaren Punkten und Ausstattung ab. " +
+  "Das Pro-Paket basiert auf derselben Technologie wie Advanced – der Mehrpreis entsteht durch mehr Geräte und komplexere Konfiguration (Öffnungszeiten, Zugangskontrolle, Alarmsystem).";
