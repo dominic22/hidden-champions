@@ -1,0 +1,307 @@
+
+views:
+
+  - title: Lichter
+    path: lichter
+    icon: mdi:lightbulb-group
+    cards:
+      # ---------- Zeile 1: Alles / EG / OG ----------
+      - type: horizontal-stack
+        cards:
+          - type: button
+            name: Alles aus/ein
+            icon: mdi:lightbulb-group
+            card_mod: &equal-button
+              style: |
+                :host {
+                  height: 112px !important;
+                  min-height: 112px !important;
+                  max-height: 112px !important;
+                }
+                ha-card {
+                  height: 112px !important;
+                  min-height: 112px !important;
+                  max-height: 112px !important;
+                  box-sizing: border-box;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  justify-content: center;
+                  overflow: hidden;
+                }
+                .name {
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                  max-width: 100%;
+                  line-height: 1.2em;
+                }
+            tap_action:
+              action: perform-action
+              perform_action: homeassistant.toggle
+              target:
+                entity_id:
+                  - switch.homematic_hcu_buro_eg_group
+                  - switch.homematic_hcu_esszimmer_group
+                  - switch.homematic_hcu_flur_eg_group
+                  - switch.homematic_hcu_eg_garderobe_group
+                  - switch.homematic_hcu_kuche_group
+                  - switch.homematic_hcu_terrasse_limburghalle_group
+                  - switch.homematic_hcu_wohnzimmer_group
+                  - switch.homematic_hcu_passives_licht_wohnzimmer_group
+                  - light.kuche_deckenleuchte
+                  - light.kucheninsel
+                  - light.shellydimmerg3_28372f20f13c
+                  - light.kuche_regalbrett
+                  - switch.homematic_hcu_ankleide_og_group
+                  - switch.homematic_hcu_bad_og_group
+                  - switch.homematic_hcu_buro_og_group
+                  - switch.homematic_hcu_schlafzimmer_og_group
+                  - switch.homematic_hcu_schlafzimmer_licht_group
+                  - switch.homematic_hcu_treppenhaus_group
+                  - light.homematic_hcu_leselampe
+                  - light.homematic_hcu_dimmer
+                  - light.homematic_hcu_licht
+                  - light.homematic_hcu_licht_2
+          - type: button
+            name: EG aus/ein
+            icon: mdi:home-floor-0
+            card_mod: *equal-button
+            tap_action:
+              action: perform-action
+              perform_action: homeassistant.toggle
+              target:
+                entity_id:
+                  - switch.homematic_hcu_buro_eg_group
+                  - switch.homematic_hcu_esszimmer_group
+                  - switch.homematic_hcu_flur_eg_group
+                  - switch.homematic_hcu_eg_garderobe_group
+                  - switch.homematic_hcu_kuche_group
+                  - switch.homematic_hcu_terrasse_limburghalle_group
+                  - switch.homematic_hcu_wohnzimmer_group
+                  - switch.homematic_hcu_passives_licht_wohnzimmer_group
+                  - light.kuche_deckenleuchte
+                  - light.kucheninsel
+                  - light.shellydimmerg3_28372f20f13c
+                  - light.kuche_regalbrett
+          - type: button
+            name: OG aus/ein
+            icon: mdi:home-floor-1
+            card_mod: *equal-button
+            tap_action:
+              action: perform-action
+              perform_action: homeassistant.toggle
+              target:
+                entity_id:
+                  - switch.homematic_hcu_ankleide_og_group
+                  - switch.homematic_hcu_bad_og_group
+                  - switch.homematic_hcu_buro_og_group
+                  - switch.homematic_hcu_schlafzimmer_og_group
+                  - switch.homematic_hcu_schlafzimmer_licht_group
+
+      # ---------- Zeile 2: nur angeschaltete Lichter ----------
+      - type: entity-filter
+        show_empty: false
+        state_filter:
+          - "on"
+        card:
+          type: glance
+          title: An
+          show_state: false
+          columns: 4
+          card_mod:
+            style: |
+              .entity {
+                height: 84px;
+                margin-bottom: 0;
+              }
+        entities:
+          - entity: switch.homematic_hcu_buro_eg_group
+            name: Büro EG
+          - entity: switch.homematic_hcu_esszimmer_group
+            name: Esszimmer
+          - entity: light.homematic_hcu_esszimmer_lampe
+            name: Esszimmer Lampe
+          - entity: switch.homematic_hcu_flur_eg_group
+            name: Flur EG
+          - entity: switch.homematic_hcu_eg_garderobe_group
+            name: Garderobe
+          - entity: switch.homematic_hcu_kuche_group
+            name: Küche
+          - entity: light.kuche_deckenleuchte
+            name: Küche Decke
+          - entity: light.kucheninsel
+            name: Kücheninsel
+          - entity: light.shellydimmerg3_28372f20f13c
+            name: Küche Hochschrank
+          - entity: light.kuche_regalbrett
+            name: Küche Regalbrett
+          - entity: switch.homematic_hcu_terrasse_limburghalle_group
+            name: Terrasse
+          - entity: light.homematic_hcu_aussenlicht_limburg
+            name: Außenlicht Limburg
+          - entity: light.homematic_hcu_licht_terasse_garten
+            name: Terrasse Garten
+          - entity: switch.homematic_hcu_wohnzimmer_group
+            name: Wohnzimmer
+          - entity: light.homematic_hcu_wohnzimmer_lampe
+            name: Wohnzimmer Lampe
+          - entity: switch.homematic_hcu_passives_licht_wohnzimmer_group
+            name: Wohnzimmer passiv
+          - entity: switch.homematic_hcu_ankleide_og_group
+            name: Ankleide OG
+          - entity: switch.homematic_hcu_bad_og_group
+            name: Bad OG
+          - entity: switch.homematic_hcu_buro_og_group
+            name: Büro OG
+          - entity: switch.homematic_hcu_schlafzimmer_og_group
+            name: Schlafzimmer OG
+          - entity: switch.homematic_hcu_schlafzimmer_licht_group
+            name: Schlafzimmer Licht
+          - entity: switch.homematic_hcu_treppenhaus_group
+            name: Treppenhaus
+          - entity: light.homematic_hcu_licht_treppenhaus
+            name: Treppenhaus Licht
+          - entity: light.homematic_hcu_leselampe
+            name: Leselampe
+          - entity: light.homematic_hcu_dimmer
+            name: Dimmer
+          - entity: light.homematic_hcu_licht
+            name: Licht
+          - entity: light.homematic_hcu_licht_2
+            name: Licht 2
+
+      # ---------- Erdgeschoss, nach Bereich ----------
+      - type: glance
+        title: Büro EG
+        show_state: false
+        card_mod: &equal-row
+          style: |
+            ha-card {
+              height: 168px;
+            }
+            .entity {
+              height: 84px;
+              margin-bottom: 0;
+            }
+        entities:
+          - entity: switch.homematic_hcu_buro_eg_group
+            name: Büro
+      - type: glance
+        title: Esszimmer
+        show_state: false
+        card_mod: *equal-row
+        entities:
+          - entity: switch.homematic_hcu_esszimmer_group
+            name: Gruppe
+          - entity: light.homematic_hcu_esszimmer_lampe
+            name: Lampe
+      - type: glance
+        title: Flur EG
+        show_state: false
+        card_mod: *equal-row
+        entities:
+          - entity: switch.homematic_hcu_flur_eg_group
+            name: Flur
+      - type: glance
+        title: Garderobe EG
+        show_state: false
+        card_mod: *equal-row
+        entities:
+          - entity: switch.homematic_hcu_eg_garderobe_group
+            name: Garderobe
+      - type: glance
+        title: Küche
+        show_state: false
+        card_mod: *equal-row
+        columns: 5
+        entities:
+          - entity: switch.homematic_hcu_kuche_group
+            name: Gruppe
+          - entity: light.kuche_deckenleuchte
+            name: Decke
+          - entity: light.kucheninsel
+            name: Insel
+          - entity: light.shellydimmerg3_28372f20f13c
+            name: Hochschrank
+          - entity: light.kuche_regalbrett
+            name: Regalbrett
+      - type: glance
+        title: Terrasse Limburghalle
+        show_state: false
+        card_mod: *equal-row
+        entities:
+          - entity: switch.homematic_hcu_terrasse_limburghalle_group
+            name: Gruppe
+          - entity: light.homematic_hcu_aussenlicht_limburg
+            name: Limburg
+          - entity: light.homematic_hcu_licht_terasse_garten
+            name: Garten
+      - type: glance
+        title: Wohnzimmer
+        show_state: false
+        card_mod: *equal-row
+        entities:
+          - entity: switch.homematic_hcu_wohnzimmer_group
+            name: Gruppe
+          - entity: light.homematic_hcu_wohnzimmer_lampe
+            name: Lampe
+          - entity: switch.homematic_hcu_passives_licht_wohnzimmer_group
+            name: Passiv
+
+      # ---------- Obergeschoss, nach Bereich ----------
+      - type: glance
+        title: Ankleide OG
+        show_state: false
+        card_mod: *equal-row
+        entities:
+          - entity: switch.homematic_hcu_ankleide_og_group
+            name: Ankleide
+      - type: glance
+        title: Bad OG
+        show_state: false
+        card_mod: *equal-row
+        entities:
+          - entity: switch.homematic_hcu_bad_og_group
+            name: Bad
+      - type: glance
+        title: Büro OG
+        show_state: false
+        card_mod: *equal-row
+        entities:
+          - entity: switch.homematic_hcu_buro_og_group
+            name: Büro
+      - type: glance
+        title: Schlafzimmer OG
+        show_state: false
+        card_mod: *equal-row
+        entities:
+          - entity: switch.homematic_hcu_schlafzimmer_og_group
+            name: Gruppe
+          - entity: switch.homematic_hcu_schlafzimmer_licht_group
+            name: Licht
+
+      # ---------- ohne Geschoss ----------
+      - type: glance
+        title: Treppenhaus
+        show_state: false
+        card_mod: *equal-row
+        entities:
+          - entity: switch.homematic_hcu_treppenhaus_group
+            name: Gruppe
+          - entity: light.homematic_hcu_licht_treppenhaus
+            name: Licht
+      - type: glance
+        title: Ohne Bereich
+        show_state: false
+        card_mod: *equal-row
+        columns: 4
+        entities:
+          - entity: light.homematic_hcu_leselampe
+            name: Leselampe
+          - entity: light.homematic_hcu_dimmer
+            name: Dimmer
+          - entity: light.homematic_hcu_licht
+            name: Licht
+          - entity: light.homematic_hcu_licht_2
+            name: Licht 2
