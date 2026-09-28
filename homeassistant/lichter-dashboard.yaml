@@ -54,9 +54,7 @@ views:
                   - switch.homematic_hcu_schlafzimmer_og_group
                   - switch.homematic_hcu_schlafzimmer_licht_group
                   - switch.homematic_hcu_treppenhaus_group
-                  - light.homematic_hcu_leselampe
                   - light.homematic_hcu_dimmer
-                  - light.homematic_hcu_licht
                   - light.homematic_hcu_licht_2
           - type: button
             name: EG aus/ein
@@ -81,6 +79,7 @@ views:
                   - light.kucheninsel
                   - light.shellydimmerg3_28372f20f13c
                   - light.kuche_regalbrett
+                  - light.homematic_hcu_licht_2
           - type: button
             name: OG aus/ein
             icon: mdi:home-floor-1
@@ -147,28 +146,41 @@ views:
                 name: Wohnzimmer passiv
                 tap_action:
                   action: toggle
-              - entity: light.homematic_hcu_licht_treppenhaus
-                name: Treppenhaus Licht
+              - entity: switch.homematic_hcu_sofa_steckdose
+                name: Sofa Steckdose
+                icon: mdi:power-socket-de
                 tap_action:
                   action: toggle
-              - entity: light.homematic_hcu_leselampe
-                name: Leselampe
+              - entity: switch.homematic_hcu_tv_steckdose
+                name: TV Steckdose
+                icon: mdi:power-socket-de
+                tap_action:
+                  action: toggle
+              - entity: light.homematic_hcu_licht_treppenhaus
+                name: Treppenhaus Licht
                 tap_action:
                   action: toggle
               - entity: light.homematic_hcu_dimmer
                 name: Dimmer
                 tap_action:
                   action: toggle
-              - entity: light.homematic_hcu_licht
-                name: Licht
-                tap_action:
-                  action: toggle
               - entity: light.homematic_hcu_licht_2
-                name: Licht 2
+                name: Büro EG
                 tap_action:
                   action: toggle
 
           # ---------- Bereiche mit eigenen Lampen ----------
+          - type: glance
+            title: Büro EG
+            show_state: false
+            grid_options:
+              columns: 12
+              rows: 3
+            entities:
+              - entity: light.homematic_hcu_licht_2
+                name: Licht 2
+                tap_action:
+                  action: toggle
           - type: glance
             title: Esszimmer
             show_state: false
@@ -222,6 +234,7 @@ views:
           - type: glance
             title: Wohnzimmer
             show_state: false
+            columns: 4
             grid_options:
               columns: 12
               rows: 3
@@ -232,6 +245,16 @@ views:
                   action: toggle
               - entity: switch.homematic_hcu_passives_licht_wohnzimmer_group
                 name: Passiv
+                tap_action:
+                  action: toggle
+              - entity: switch.homematic_hcu_sofa_steckdose
+                name: Sofa
+                icon: mdi:power-socket-de
+                tap_action:
+                  action: toggle
+              - entity: switch.homematic_hcu_tv_steckdose
+                name: TV
+                icon: mdi:power-socket-de
                 tap_action:
                   action: toggle
           - type: glance
@@ -248,24 +271,11 @@ views:
           - type: glance
             title: Ohne Bereich
             show_state: false
-            columns: 4
             grid_options:
               columns: 12
               rows: 3
             entities:
-              - entity: light.homematic_hcu_leselampe
-                name: Leselampe
-                tap_action:
-                  action: toggle
               - entity: light.homematic_hcu_dimmer
                 name: Dimmer
-                tap_action:
-                  action: toggle
-              - entity: light.homematic_hcu_licht
-                name: Licht
-                tap_action:
-                  action: toggle
-              - entity: light.homematic_hcu_licht_2
-                name: Licht 2
                 tap_action:
                   action: toggle
