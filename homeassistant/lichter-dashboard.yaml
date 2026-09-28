@@ -143,6 +143,10 @@ views:
                 name: Wohnzimmer Lampe
                 tap_action:
                   action: toggle
+              - entity: switch.homematic_hcu_passives_licht_wohnzimmer_group
+                name: Wohnzimmer passiv
+                tap_action:
+                  action: toggle
               - entity: light.homematic_hcu_licht_treppenhaus
                 name: Treppenhaus Licht
                 tap_action:
@@ -224,6 +228,10 @@ views:
             entities:
               - entity: light.homematic_hcu_wohnzimmer_lampe
                 name: Lampe
+                tap_action:
+                  action: toggle
+              - entity: switch.homematic_hcu_passives_licht_wohnzimmer_group
+                name: Passiv
                 tap_action:
                   action: toggle
           - type: glance
