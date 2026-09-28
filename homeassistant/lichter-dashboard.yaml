@@ -7,25 +7,23 @@
 #
 # Zeile 1: Alles / EG / OG.
 # Zeile 2: nur Lichter, die gerade an sind.
-# Danach eine Karte pro Bereich, erst Erdgeschoss, dann Obergeschoss.
+# Danach eine Karte pro Bereich mit eigenen Lampen, erst Erdgeschoss, dann Obergeschoss.
+# Räume, die nur eine Homematic-Gruppe haben, stehen hier nicht.
 #
 # Die Geschoss-Buttons treffen die Raumgruppe, nicht zusätzlich die einzelne
 # Lampe darin — sonst schaltet ein Tipp die Lampe zweimal und sie bleibt an.
 # Küchen-Shellys und „Passives Licht“ hängen an keiner Raumgruppe und sind
 # deshalb extra dabei.
 views:
-
   - title: Lichter
     path: lichter
     icon: mdi:lightbulb-group
     type: sections
     max_columns: 3
     sections:
-
       - type: grid
         column_span: 3
         cards:
-
           # ---------- Zeile 1: Alles / EG / OG, gleiche Höhe ----------
           - type: button
             name: Alles aus/ein
@@ -113,28 +111,8 @@ views:
               show_state: false
               columns: 4
             entities:
-              - entity: switch.homematic_hcu_buro_eg_group
-                name: Büro EG
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_esszimmer_group
-                name: Esszimmer
-                tap_action:
-                  action: toggle
               - entity: light.homematic_hcu_esszimmer_lampe
                 name: Esszimmer Lampe
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_flur_eg_group
-                name: Flur EG
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_eg_garderobe_group
-                name: Garderobe
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_kuche_group
-                name: Küche
                 tap_action:
                   action: toggle
               - entity: light.kuche_deckenleuchte
@@ -153,10 +131,6 @@ views:
                 name: Küche Regalbrett
                 tap_action:
                   action: toggle
-              - entity: switch.homematic_hcu_terrasse_limburghalle_group
-                name: Terrasse
-                tap_action:
-                  action: toggle
               - entity: light.homematic_hcu_aussenlicht_limburg
                 name: Außenlicht Limburg
                 tap_action:
@@ -165,40 +139,8 @@ views:
                 name: Terrasse Garten
                 tap_action:
                   action: toggle
-              - entity: switch.homematic_hcu_wohnzimmer_group
-                name: Wohnzimmer
-                tap_action:
-                  action: toggle
               - entity: light.homematic_hcu_wohnzimmer_lampe
                 name: Wohnzimmer Lampe
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_passives_licht_wohnzimmer_group
-                name: Wohnzimmer passiv
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_ankleide_og_group
-                name: Ankleide OG
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_bad_og_group
-                name: Bad OG
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_buro_og_group
-                name: Büro OG
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_schlafzimmer_og_group
-                name: Schlafzimmer OG
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_schlafzimmer_licht_group
-                name: Schlafzimmer Licht
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_treppenhaus_group
-                name: Treppenhaus
                 tap_action:
                   action: toggle
               - entity: light.homematic_hcu_licht_treppenhaus
@@ -222,18 +164,7 @@ views:
                 tap_action:
                   action: toggle
 
-          # ---------- Bereiche, jede Karte gleich hoch ----------
-          - type: glance
-            title: Büro EG
-            show_state: false
-            grid_options:
-              columns: 12
-              rows: 3
-            entities:
-              - entity: switch.homematic_hcu_buro_eg_group
-                name: Büro
-                tap_action:
-                  action: toggle
+          # ---------- Bereiche mit eigenen Lampen ----------
           - type: glance
             title: Esszimmer
             show_state: false
@@ -241,48 +172,18 @@ views:
               columns: 12
               rows: 3
             entities:
-              - entity: switch.homematic_hcu_esszimmer_group
-                name: Gruppe
-                tap_action:
-                  action: toggle
               - entity: light.homematic_hcu_esszimmer_lampe
                 name: Lampe
                 tap_action:
                   action: toggle
           - type: glance
-            title: Flur EG
-            show_state: false
-            grid_options:
-              columns: 12
-              rows: 3
-            entities:
-              - entity: switch.homematic_hcu_flur_eg_group
-                name: Flur
-                tap_action:
-                  action: toggle
-          - type: glance
-            title: Garderobe EG
-            show_state: false
-            grid_options:
-              columns: 12
-              rows: 3
-            entities:
-              - entity: switch.homematic_hcu_eg_garderobe_group
-                name: Garderobe
-                tap_action:
-                  action: toggle
-          - type: glance
             title: Küche
             show_state: false
-            columns: 5
+            columns: 4
             grid_options:
               columns: 12
               rows: 3
             entities:
-              - entity: switch.homematic_hcu_kuche_group
-                name: Gruppe
-                tap_action:
-                  action: toggle
               - entity: light.kuche_deckenleuchte
                 name: Decke
                 tap_action:
@@ -306,10 +207,6 @@ views:
               columns: 12
               rows: 3
             entities:
-              - entity: switch.homematic_hcu_terrasse_limburghalle_group
-                name: Gruppe
-                tap_action:
-                  action: toggle
               - entity: light.homematic_hcu_aussenlicht_limburg
                 name: Limburg
                 tap_action:
@@ -325,64 +222,8 @@ views:
               columns: 12
               rows: 3
             entities:
-              - entity: switch.homematic_hcu_wohnzimmer_group
-                name: Gruppe
-                tap_action:
-                  action: toggle
               - entity: light.homematic_hcu_wohnzimmer_lampe
                 name: Lampe
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_passives_licht_wohnzimmer_group
-                name: Passiv
-                tap_action:
-                  action: toggle
-          - type: glance
-            title: Ankleide OG
-            show_state: false
-            grid_options:
-              columns: 12
-              rows: 3
-            entities:
-              - entity: switch.homematic_hcu_ankleide_og_group
-                name: Ankleide
-                tap_action:
-                  action: toggle
-          - type: glance
-            title: Bad OG
-            show_state: false
-            grid_options:
-              columns: 12
-              rows: 3
-            entities:
-              - entity: switch.homematic_hcu_bad_og_group
-                name: Bad
-                tap_action:
-                  action: toggle
-          - type: glance
-            title: Büro OG
-            show_state: false
-            grid_options:
-              columns: 12
-              rows: 3
-            entities:
-              - entity: switch.homematic_hcu_buro_og_group
-                name: Büro
-                tap_action:
-                  action: toggle
-          - type: glance
-            title: Schlafzimmer OG
-            show_state: false
-            grid_options:
-              columns: 12
-              rows: 3
-            entities:
-              - entity: switch.homematic_hcu_schlafzimmer_og_group
-                name: Gruppe
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_schlafzimmer_licht_group
-                name: Licht
                 tap_action:
                   action: toggle
           - type: glance
@@ -392,10 +233,6 @@ views:
               columns: 12
               rows: 3
             entities:
-              - entity: switch.homematic_hcu_treppenhaus_group
-                name: Gruppe
-                tap_action:
-                  action: toggle
               - entity: light.homematic_hcu_licht_treppenhaus
                 name: Licht
                 tap_action:
