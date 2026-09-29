@@ -1,19 +1,13 @@
-# COMPLETE dashboard config for the dedicated "Lichter" dashboard.
-# In that dashboard: Edit dashboard -> 3-dot menu -> Raw configuration editor
-# -> select ALL, delete, paste this whole file, Save.
+# COMPLETE dashboard – "Lichter"
+# Benötigt: Mushroom Cards (HACS → Frontend → Mushroom)
+# Einfügen: Dashboard 3-Dot → Rohkonfigurationseditor → Alles ersetzen, Speichern.
 #
-# Sections-Ansicht über die ganze Breite.
-# Der Abschnitt spannt alle Spalten. columns: 12 ist dabei ein Drittel, rows gleich = gleiche Höhe.
-#
-# Zeile 1: Alles / EG / OG.
-# Zeile 2: nur Lichter, die gerade an sind.
-# Danach eine Karte pro Bereich mit eigenen Lampen, erst Erdgeschoss, dann Obergeschoss.
-# Räume, die nur eine Homematic-Gruppe haben, stehen hier nicht.
-#
-# Die Geschoss-Buttons treffen die Raumgruppe, nicht zusätzlich die einzelne
-# Lampe darin — sonst schaltet ein Tipp die Lampe zweimal und sie bleibt an.
-# Küchen-Shellys und „Passives Licht“ hängen an keiner Raumgruppe und sind
-# deshalb extra dabei.
+# Aufbau:
+# - Steuerleiste (volle Breite): Alles/EG/OG ein und aus.
+#   Desktop: 2 Reihen à 3 Knöpfe. Mobil: 2 Reihen à 3 kleine Knöpfe.
+# - An: nur aktuell eingeschaltete Lichter/Steckdosen.
+# - Pro Bereich eine eigene Sektion (je 1/3 der Breite auf Desktop).
+
 views:
   - title: Lichter
     path: lichter
@@ -21,21 +15,26 @@ views:
     type: sections
     max_columns: 3
     sections:
+
+      # ══════════════════════════════════════════════════════════════
+      # Steuerleiste
+      # ══════════════════════════════════════════════════════════════
       - type: grid
         column_span: 3
         cards:
-          # ---------- Zeile 1: Alles / EG / OG, gleiche Höhe ----------
-          - type: button
-            name: Alles aus/ein
+
+          - type: custom:mushroom-template-card
+            primary: Alles ein
             icon: mdi:lightbulb-group
+            icon_color: amber
             grid_options:
-              columns: 12
+              columns: 4
               rows: 2
             tap_action:
               action: perform-action
-              perform_action: homeassistant.toggle
+              perform_action: homeassistant.turn_on
               target:
-                entity_id:
+                entity_id: &alles
                   - switch.homematic_hcu_buro_eg_group
                   - switch.homematic_hcu_esszimmer_group
                   - switch.homematic_hcu_flur_eg_group
@@ -56,17 +55,19 @@ views:
                   - switch.homematic_hcu_treppenhaus_group
                   - light.homematic_hcu_dimmer
                   - light.homematic_hcu_licht_2
-          - type: button
-            name: EG aus/ein
+
+          - type: custom:mushroom-template-card
+            primary: EG ein
             icon: mdi:home-floor-0
+            icon_color: green
             grid_options:
-              columns: 12
+              columns: 4
               rows: 2
             tap_action:
               action: perform-action
-              perform_action: homeassistant.toggle
+              perform_action: homeassistant.turn_on
               target:
-                entity_id:
+                entity_id: &eg
                   - switch.homematic_hcu_buro_eg_group
                   - switch.homematic_hcu_esszimmer_group
                   - switch.homematic_hcu_flur_eg_group
@@ -80,24 +81,66 @@ views:
                   - light.shellydimmerg3_28372f20f13c
                   - light.kuche_regalbrett
                   - light.homematic_hcu_licht_2
-          - type: button
-            name: OG aus/ein
+
+          - type: custom:mushroom-template-card
+            primary: OG ein
             icon: mdi:home-floor-1
+            icon_color: blue
             grid_options:
-              columns: 12
+              columns: 4
               rows: 2
             tap_action:
               action: perform-action
-              perform_action: homeassistant.toggle
+              perform_action: homeassistant.turn_on
               target:
-                entity_id:
+                entity_id: &og
                   - switch.homematic_hcu_ankleide_og_group
                   - switch.homematic_hcu_bad_og_group
                   - switch.homematic_hcu_buro_og_group
                   - switch.homematic_hcu_schlafzimmer_og_group
                   - switch.homematic_hcu_schlafzimmer_licht_group
 
-          # ---------- Zeile 2: nur angeschaltete Lichter ----------
+          - type: custom:mushroom-template-card
+            primary: Alles aus
+            icon: mdi:lightbulb-group-off
+            icon_color: red
+            grid_options:
+              columns: 4
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: homeassistant.turn_off
+              target:
+                entity_id: *alles
+
+          - type: custom:mushroom-template-card
+            primary: EG aus
+            icon: mdi:home-floor-0
+            icon_color: red
+            grid_options:
+              columns: 4
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: homeassistant.turn_off
+              target:
+                entity_id: *eg
+
+          - type: custom:mushroom-template-card
+            primary: OG aus
+            icon: mdi:home-floor-1
+            icon_color: red
+            grid_options:
+              columns: 4
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: homeassistant.turn_off
+              target:
+                entity_id: *og
+
+          # ── An: eingeschaltete Lichter & Steckdosen ─────────────────
+
           - type: entity-filter
             show_empty: false
             state_filter:
@@ -110,6 +153,10 @@ views:
               show_state: false
               columns: 4
             entities:
+              - entity: light.homematic_hcu_licht_2
+                name: Büro EG
+                tap_action:
+                  action: toggle
               - entity: light.homematic_hcu_esszimmer_lampe
                 name: Esszimmer Lampe
                 tap_action:
@@ -147,12 +194,12 @@ views:
                 tap_action:
                   action: toggle
               - entity: switch.homematic_hcu_sofa_steckdose
-                name: Sofa Steckdose
+                name: Sofa
                 icon: mdi:power-socket-de
                 tap_action:
                   action: toggle
               - entity: switch.homematic_hcu_tv_steckdose
-                name: TV Steckdose
+                name: TV
                 icon: mdi:power-socket-de
                 tap_action:
                   action: toggle
@@ -164,118 +211,184 @@ views:
                 name: Dimmer
                 tap_action:
                   action: toggle
-              - entity: light.homematic_hcu_licht_2
-                name: Büro EG
-                tap_action:
-                  action: toggle
 
-          # ---------- Bereiche mit eigenen Lampen ----------
-          - type: glance
+      # ══════════════════════════════════════════════════════════════
+      # Bereiche – je column_span: 1 → 3 pro Reihe auf Desktop
+      # ══════════════════════════════════════════════════════════════
+
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:mushroom-title-card
             title: Büro EG
-            show_state: false
             grid_options:
               columns: 12
-              rows: 3
-            entities:
-              - entity: light.homematic_hcu_licht_2
-                name: Licht 2
-                tap_action:
-                  action: toggle
-          - type: glance
+              rows: 1
+          - type: custom:mushroom-light-card
+            entity: light.homematic_hcu_licht_2
+            name: Licht 2
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 12
+              rows: 2
+
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:mushroom-title-card
             title: Esszimmer
-            show_state: false
             grid_options:
               columns: 12
-              rows: 3
-            entities:
-              - entity: light.homematic_hcu_esszimmer_lampe
-                name: Lampe
-                tap_action:
-                  action: toggle
-          - type: glance
+              rows: 1
+          - type: custom:mushroom-light-card
+            entity: light.homematic_hcu_esszimmer_lampe
+            name: Lampe
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 12
+              rows: 2
+
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:mushroom-title-card
             title: Küche
-            show_state: false
-            columns: 4
             grid_options:
               columns: 12
-              rows: 3
-            entities:
-              - entity: light.kuche_deckenleuchte
-                name: Decke
-                tap_action:
-                  action: toggle
-              - entity: light.kucheninsel
-                name: Insel
-                tap_action:
-                  action: toggle
-              - entity: light.shellydimmerg3_28372f20f13c
-                name: Hochschrank
-                tap_action:
-                  action: toggle
-              - entity: light.kuche_regalbrett
-                name: Regalbrett
-                tap_action:
-                  action: toggle
-          - type: glance
+              rows: 1
+          - type: custom:mushroom-light-card
+            entity: light.kuche_deckenleuchte
+            name: Decke
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: custom:mushroom-light-card
+            entity: light.kucheninsel
+            name: Insel
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: custom:mushroom-light-card
+            entity: light.shellydimmerg3_28372f20f13c
+            name: Hochschrank
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: custom:mushroom-light-card
+            entity: light.kuche_regalbrett
+            name: Regalbrett
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+              rows: 2
+
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:mushroom-title-card
             title: Terrasse Limburghalle
-            show_state: false
             grid_options:
               columns: 12
-              rows: 3
-            entities:
-              - entity: light.homematic_hcu_aussenlicht_limburg
-                name: Limburg
-                tap_action:
-                  action: toggle
-              - entity: light.homematic_hcu_licht_terasse_garten
-                name: Garten
-                tap_action:
-                  action: toggle
-          - type: glance
+              rows: 1
+          - type: custom:mushroom-light-card
+            entity: light.homematic_hcu_aussenlicht_limburg
+            name: Limburg
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: custom:mushroom-light-card
+            entity: light.homematic_hcu_licht_terasse_garten
+            name: Garten
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+              rows: 2
+
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:mushroom-title-card
             title: Wohnzimmer
-            show_state: false
-            columns: 4
             grid_options:
               columns: 12
-              rows: 3
-            entities:
-              - entity: light.homematic_hcu_wohnzimmer_lampe
-                name: Lampe
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_passives_licht_wohnzimmer_group
-                name: Passiv
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_sofa_steckdose
-                name: Sofa
-                icon: mdi:power-socket-de
-                tap_action:
-                  action: toggle
-              - entity: switch.homematic_hcu_tv_steckdose
-                name: TV
-                icon: mdi:power-socket-de
-                tap_action:
-                  action: toggle
-          - type: glance
+              rows: 1
+          - type: custom:mushroom-light-card
+            entity: light.homematic_hcu_wohnzimmer_lampe
+            name: Lampe
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: custom:mushroom-entity-card
+            entity: switch.homematic_hcu_passives_licht_wohnzimmer_group
+            name: Passiv
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: custom:mushroom-entity-card
+            entity: switch.homematic_hcu_sofa_steckdose
+            name: Sofa
+            icon: mdi:power-socket-de
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: custom:mushroom-entity-card
+            entity: switch.homematic_hcu_tv_steckdose
+            name: TV
+            icon: mdi:power-socket-de
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 6
+              rows: 2
+
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:mushroom-title-card
             title: Treppenhaus
-            show_state: false
             grid_options:
               columns: 12
-              rows: 3
-            entities:
-              - entity: light.homematic_hcu_licht_treppenhaus
-                name: Licht
-                tap_action:
-                  action: toggle
-          - type: glance
+              rows: 1
+          - type: custom:mushroom-light-card
+            entity: light.homematic_hcu_licht_treppenhaus
+            name: Licht
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 12
+              rows: 2
+
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:mushroom-title-card
             title: Ohne Bereich
-            show_state: false
             grid_options:
               columns: 12
-              rows: 3
-            entities:
-              - entity: light.homematic_hcu_dimmer
-                name: Dimmer
-                tap_action:
-                  action: toggle
+              rows: 1
+          - type: custom:mushroom-light-card
+            entity: light.homematic_hcu_dimmer
+            name: Dimmer
+            tap_action:
+              action: toggle
+            grid_options:
+              columns: 12
+              rows: 2
