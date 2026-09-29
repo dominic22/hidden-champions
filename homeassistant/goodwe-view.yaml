@@ -1,266 +1,480 @@
-# Lovelace view: "GoodWe" – Wechselrichter (Leistung, Batterie, Tageswerte)
+# COMPLETE dashboard config – "GoodWe"
+# Requires Mushroom Cards (HACS → Frontend → Mushroom)
+# Paste into: Dashboard 3-Dot → Rohkonfigurationseditor → Alles ersetzen, Speichern.
 #
-# Entitäts-IDs: sensor.goodwe_… (Gerätename beim Anlegen ist "GoodWe";
-# die spätere Umbenennung zu "GoodWe Inverter" ändert die IDs nicht).
-# Fehlen sie weiterhin, sind es die alten IDs ohne Präfix
-# (sensor.pv_power statt sensor.goodwe_pv_power).
-#
-# HOW TO ADD (recommended – per-view YAML editor):
-#   1. Dashboard -> top-right 3-dot menu -> "Edit dashboard".
-#   2. Click the "+" tab to add a new view -> pick any type -> save the empty view.
-#   3. Open that view's settings (pencil) -> 3-dot menu -> "Edit in YAML".
-#   4. Select all, delete, and paste this whole file. Save.
-#
-# ALTERNATIVE (Raw configuration editor = the WHOLE dashboard):
-#   The raw editor holds one big object with a top-level `views:` list.
-#   Do NOT replace everything with this file. Instead add it as a list item:
-#   indent every line of this file by 4 spaces and prefix the first line with
-#   "  - " so it nests under `views:`. The per-view editor above avoids this.
-#
-# Vorzeichen (ET/Hybrid): Active Power > 0 = Netzeinspeisung.
+# Vorzeichen: Active Power > 0 = Netzeinspeisung.
 # Battery Power > 0 = Entladen, < 0 = Laden.
-#
-title: GoodWe
-path: goodwe
-cards:
-  # ---------- Leistungsfluss ----------
-  - type: glance
-    title: Leistung jetzt
-    show_state: true
-    columns: 4
-    entities:
-      - entity: sensor.goodwe_pv_power
-        name: PV
-        icon: mdi:solar-power
-      - entity: sensor.goodwe_house_consumption
-        name: Haus
-        icon: mdi:home-lightning-bolt
-      - entity: sensor.goodwe_active_power
-        name: Netz
-        icon: mdi:transmission-tower
-      - entity: sensor.goodwe_battery_power
-        name: Batterie
-        icon: mdi:battery-charging
 
-  - type: horizontal-stack
-    cards:
-      - type: gauge
-        entity: sensor.goodwe_battery_state_of_charge
-        name: Batterie
-        min: 0
-        max: 100
-        needle: true
-        severity:
-          green: 50
-          yellow: 20
-          red: 0
-        card_mod:
-          style: |
-            ha-card {
-              height: 100%;
-              display: flex;
-              flex-direction: column;
-              justify-content: center;
-            }
-      - type: entities
-        title: Batterie
-        card_mod:
-          style: |
-            ha-card {
-              height: 100%;
-            }
-        entities:
-          - entity: sensor.goodwe_battery_mode
-            name: Modus
-          - entity: sensor.goodwe_battery_status
-            name: Status
-          - entity: sensor.goodwe_battery_state_of_health
-            name: Zustand (SOH)
-          - entity: sensor.goodwe_battery_temperature
-            name: Temperatur
-          - entity: sensor.goodwe_on_grid_mode
-            name: Netzrichtung
+views:
+  - title: GoodWe
+    path: goodwe
+    icon: mdi:solar-power
+    type: sections
+    max_columns: 3
+    sections:
 
-  # ---------- Heute ----------
-  - type: glance
-    title: Heute
-    show_state: true
-    columns: 4
-    entities:
-      - entity: sensor.goodwe_todays_pv_generation
-        name: PV
-      - entity: sensor.goodwe_today_load
-        name: Verbrauch
-      - entity: sensor.goodwe_today_energy_export
-        name: Einspeisung
-      - entity: sensor.goodwe_today_energy_import
-        name: Bezug
-      - entity: sensor.goodwe_today_battery_charge
-        name: Akku geladen
-      - entity: sensor.goodwe_today_battery_discharge
-        name: Akku entladen
+    # ══════════════════════════════════════════════════════════════
+    # Live-Leistungsfluss (volle Breite)
+    # ══════════════════════════════════════════════════════════════
+    - type: grid
+      column_span: 3
+      cards:
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_pv_power
+          name: PV
+          icon: mdi:solar-power
+          icon_color: yellow
+          grid_options:
+            columns: 9
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_house_consumption
+          name: Haus
+          icon: mdi:home-lightning-bolt
+          icon_color: blue
+          grid_options:
+            columns: 9
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_active_power
+          name: Netz
+          icon: mdi:transmission-tower
+          icon_color: orange
+          grid_options:
+            columns: 9
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_power
+          name: Batterie
+          icon: mdi:battery-charging
+          icon_color: green
+          grid_options:
+            columns: 9
+            rows: 2
 
-  # Eine Karte, damit das Masonry-Layout die 30-Tage-Zeile nicht
-  # neben die Tageskurven setzt. 5-Minuten-Statistik, weil Stundenwerte
-  # erst nach einer vollen Stunde existieren. SEMS-Altdaten fehlen.
-  - type: vertical-stack
-    cards:
-      - type: horizontal-stack
-        cards:
-          - type: history-graph
-            title: Leistung, heute
-            hours_to_show: 24
-            card_mod:
-              style: |
-                ha-card {
-                  height: 100%;
-                }
-            entities:
-              - entity: sensor.goodwe_pv_power
-                name: PV
-              - entity: sensor.goodwe_house_consumption
-                name: Haus
-              - entity: sensor.goodwe_active_power
-                name: Netz
-              - entity: sensor.goodwe_battery_power
-                name: Batterie
-          - type: history-graph
-            title: Batteriestand, heute
-            hours_to_show: 24
-            card_mod:
-              style: |
-                ha-card {
-                  height: 100%;
-                }
-            entities:
-              - entity: sensor.goodwe_battery_state_of_charge
-                name: SOC
-      - type: horizontal-stack
-        cards:
-          - type: statistics-graph
-            title: Leistung, 30 Tage
-            days_to_show: 30
-            period: 5minute
-            chart_type: line
-            stat_types:
-              - mean
-            card_mod:
-              style: |
-                ha-card {
-                  height: 100%;
-                }
-            entities:
-              - sensor.goodwe_pv_power
-              - sensor.goodwe_house_consumption
-              - sensor.goodwe_active_power
-              - sensor.goodwe_battery_power
-          - type: statistics-graph
-            title: Batteriestand, 30 Tage
-            days_to_show: 30
-            period: 5minute
-            chart_type: line
-            stat_types:
-              - mean
-            card_mod:
-              style: |
-                ha-card {
-                  height: 100%;
-                }
-            entities:
-              - sensor.goodwe_battery_state_of_charge
+    # ══════════════════════════════════════════════════════════════
+    # Batterie | Heute | Steuerung
+    # ══════════════════════════════════════════════════════════════
 
-  # ---------- PV-Stränge ----------
-  - type: glance
-    title: PV-Stränge
-    show_state: true
-    columns: 4
-    entities:
-      - entity: sensor.goodwe_pv1_power
-        name: PV1
-      - entity: sensor.goodwe_pv2_power
-        name: PV2
-      - entity: sensor.goodwe_pv3_power
-        name: PV3
-      - entity: sensor.goodwe_pv4_power
-        name: PV4
+    - type: grid
+      column_span: 1
+      cards:
+        - type: custom:mushroom-title-card
+          title: Batterie
+          grid_options:
+            columns: 12
+            rows: 1
+        - type: gauge
+          entity: sensor.goodwe_battery_state_of_charge
+          name: Ladestand
+          min: 0
+          max: 100
+          needle: true
+          severity:
+            green: 50
+            yellow: 20
+            red: 0
+          grid_options:
+            columns: 12
+            rows: 3
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_mode
+          name: Modus
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_status
+          name: Status
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_state_of_health
+          name: Zustand (SOH)
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_temperature
+          name: Temperatur
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_on_grid_mode
+          name: Netzrichtung
+          grid_options:
+            columns: 12
+            rows: 2
 
-  # ---------- Netz phasenweise ----------
-  - type: glance
-    title: Netz je Phase
-    show_state: true
-    columns: 3
-    entities:
-      - entity: sensor.goodwe_active_power_l1
-        name: L1
-      - entity: sensor.goodwe_active_power_l2
-        name: L2
-      - entity: sensor.goodwe_active_power_l3
-        name: L3
-      - entity: sensor.goodwe_active_power_total
-        name: Summe
+    - type: grid
+      column_span: 1
+      cards:
+        - type: custom:mushroom-title-card
+          title: Heute
+          grid_options:
+            columns: 12
+            rows: 1
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_today_s_pv_generation
+          name: PV
+          icon: mdi:solar-power
+          icon_color: yellow
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_today_load
+          name: Verbrauch
+          icon: mdi:home-lightning-bolt
+          icon_color: blue
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_today_energy_export
+          name: Einspeisung
+          icon: mdi:transmission-tower-export
+          icon_color: green
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_today_energy_import
+          name: Bezug
+          icon: mdi:transmission-tower-import
+          icon_color: red
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_today_battery_charge
+          name: Akku geladen
+          icon: mdi:battery-plus
+          icon_color: green
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_today_battery_discharge
+          name: Akku entladen
+          icon: mdi:battery-minus
+          icon_color: orange
+          grid_options:
+            columns: 6
+            rows: 2
 
-  # ---------- Notstrom ----------
-  - type: glance
-    title: Notstrom (Back-up)
-    show_state: true
-    columns: 4
-    entities:
-      - entity: sensor.goodwe_back_up_load
-        name: Last gesamt
-      - entity: sensor.goodwe_back_up_l1_power
-        name: L1
-      - entity: sensor.goodwe_back_up_l2_power
-        name: L2
-      - entity: sensor.goodwe_back_up_l3_power
-        name: L3
+    # ══════════════════════════════════════════════════════════════
+    # Verlauf 24h
+    # ══════════════════════════════════════════════════════════════
 
-  # ---------- Steuerung ----------
-  - type: entities
-    title: Steuerung
-    entities:
-      - entity: select.goodwe_inverter_operation_mode
-        name: Betriebsmodus
-      - entity: number.goodwe_depth_of_discharge_on_grid
-        name: Entladetiefe (Netz)
-      - entity: number.goodwe_grid_export_limit
-        name: Exportlimit
+    - type: grid
+      column_span: 2
+      cards:
+        - type: custom:mushroom-title-card
+          title: Leistung, heute
+          grid_options:
+            columns: 24
+            rows: 1
+        - type: history-graph
+          hours_to_show: 24
+          grid_options:
+            columns: 24
+            rows: 5
+          entities:
+            - entity: sensor.goodwe_pv_power
+              name: PV
+            - entity: sensor.goodwe_house_consumption
+              name: Haus
+            - entity: sensor.goodwe_active_power
+              name: Netz
+            - entity: sensor.goodwe_battery_power
+              name: Batterie
 
-  # ---------- Batterie-Details ----------
-  - type: entities
-    title: Batterie-Details
-    state_color: true
-    entities:
-      - entity: sensor.goodwe_battery_voltage
-        name: Spannung
-      - entity: sensor.goodwe_battery_current
-        name: Strom
-      - entity: sensor.goodwe_battery_charge_limit
-        name: Ladelimit
-      - entity: sensor.goodwe_battery_discharge_limit
-        name: Entladelimit
-      - entity: sensor.goodwe_battery_bms
-        name: BMS
-      - entity: sensor.goodwe_battery_warning
-        name: Warnung
-      - entity: sensor.goodwe_battery_error
-        name: Fehler
-      - entity: sensor.goodwe_battery_max_cell_temperature
-        name: Zelle max. Temperatur
-      - entity: sensor.goodwe_battery_min_cell_temperature
-        name: Zelle min. Temperatur
-      - entity: sensor.goodwe_battery_max_cell_voltage
-        name: Zelle max. Spannung
-      - entity: sensor.goodwe_battery_min_cell_voltage
-        name: Zelle min. Spannung
+    - type: grid
+      column_span: 1
+      cards:
+        - type: custom:mushroom-title-card
+          title: Batteriestand, heute
+          grid_options:
+            columns: 12
+            rows: 1
+        - type: history-graph
+          hours_to_show: 24
+          grid_options:
+            columns: 12
+            rows: 5
+          entities:
+            - entity: sensor.goodwe_battery_state_of_charge
+              name: SOC
 
-  - type: entities
-    title: Wechselrichter
-    entities:
-      - entity: sensor.goodwe_inverter_temperature_air
-        name: Temperatur Luft
-      - entity: sensor.goodwe_inverter_temperature_radiator
-        name: Temperatur Kühler
-      - entity: sensor.goodwe_total_pv_generation
-        name: PV gesamt
-      - entity: sensor.goodwe_work_mode
-        name: Arbeitsmodus
+    # ══════════════════════════════════════════════════════════════
+    # Statistik 30 Tage
+    # ══════════════════════════════════════════════════════════════
+
+    - type: grid
+      column_span: 2
+      cards:
+        - type: custom:mushroom-title-card
+          title: Leistung, 30 Tage
+          grid_options:
+            columns: 24
+            rows: 1
+        - type: statistics-graph
+          days_to_show: 30
+          period: 5minute
+          chart_type: line
+          stat_types:
+            - mean
+          grid_options:
+            columns: 24
+            rows: 5
+          entities:
+            - sensor.goodwe_pv_power
+            - sensor.goodwe_house_consumption
+            - sensor.goodwe_active_power
+            - sensor.goodwe_battery_power
+
+    - type: grid
+      column_span: 1
+      cards:
+        - type: custom:mushroom-title-card
+          title: Batteriestand, 30 Tage
+          grid_options:
+            columns: 12
+            rows: 1
+        - type: statistics-graph
+          days_to_show: 30
+          period: 5minute
+          chart_type: line
+          stat_types:
+            - mean
+          grid_options:
+            columns: 12
+            rows: 5
+          entities:
+            - sensor.goodwe_battery_state_of_charge
+
+    # ══════════════════════════════════════════════════════════════
+    # PV-Stränge | Netz je Phase | Notstrom
+    # ══════════════════════════════════════════════════════════════
+
+    - type: grid
+      column_span: 1
+      cards:
+        - type: custom:mushroom-title-card
+          title: PV-Stränge
+          grid_options:
+            columns: 12
+            rows: 1
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_pv1_power
+          name: PV1
+          icon: mdi:solar-panel
+          icon_color: yellow
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_pv2_power
+          name: PV2
+          icon: mdi:solar-panel
+          icon_color: yellow
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_pv3_power
+          name: PV3
+          icon: mdi:solar-panel
+          icon_color: amber
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_pv4_power
+          name: PV4
+          icon: mdi:solar-panel
+          icon_color: amber
+          grid_options:
+            columns: 6
+            rows: 2
+
+    - type: grid
+      column_span: 1
+      cards:
+        - type: custom:mushroom-title-card
+          title: Netz je Phase
+          grid_options:
+            columns: 12
+            rows: 1
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_active_power_l1
+          name: L1
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_active_power_l2
+          name: L2
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_active_power_l3
+          name: L3
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_active_power_total
+          name: Summe
+          grid_options:
+            columns: 12
+            rows: 2
+
+    - type: grid
+      column_span: 1
+      cards:
+        - type: custom:mushroom-title-card
+          title: Notstrom (Back-up)
+          grid_options:
+            columns: 12
+            rows: 1
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_back_up_load
+          name: Last gesamt
+          grid_options:
+            columns: 12
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_back_up_l1_power
+          name: L1
+          grid_options:
+            columns: 4
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_back_up_l2_power
+          name: L2
+          grid_options:
+            columns: 4
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_back_up_l3_power
+          name: L3
+          grid_options:
+            columns: 4
+            rows: 2
+
+    # ══════════════════════════════════════════════════════════════
+    # Batterie-Details | Wechselrichter
+    # ══════════════════════════════════════════════════════════════
+
+    - type: grid
+      column_span: 2
+      cards:
+        - type: custom:mushroom-title-card
+          title: Batterie-Details
+          grid_options:
+            columns: 24
+            rows: 1
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_voltage
+          name: Spannung
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_current
+          name: Strom
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_charge_limit
+          name: Ladelimit
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_discharge_limit
+          name: Entladelimit
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_bms
+          name: BMS
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_warning
+          name: Warnung
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_error
+          name: Fehler
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_max_cell_temperature
+          name: Zelle max. Temp
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_min_cell_temperature
+          name: Zelle min. Temp
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_max_cell_voltage
+          name: Zelle max. U
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_battery_min_cell_voltage
+          name: Zelle min. U
+          grid_options:
+            columns: 6
+            rows: 2
+
+    - type: grid
+      column_span: 1
+      cards:
+        - type: custom:mushroom-title-card
+          title: Wechselrichter
+          grid_options:
+            columns: 12
+            rows: 1
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_inverter_temperature_air
+          name: Temperatur Luft
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_inverter_temperature_radiator
+          name: Temperatur Kühler
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_total_pv_generation
+          name: PV gesamt
+          grid_options:
+            columns: 6
+            rows: 2
+        - type: custom:mushroom-entity-card
+          entity: sensor.goodwe_work_mode
+          name: Arbeitsmodus
+          grid_options:
+            columns: 6
+            rows: 2
