@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+:root {
+  --ml-night: #090c11;
+  --ml-ink: #10151f;
+  --ml-panel: #151b27;
+  --ml-panel-hoch: #1b2231;
+  --ml-line: #28324a;
+  --ml-cream: #e9e2d0;
+  --ml-muted: #8b93a3;
+  --ml-gold: #c9a24b;
+  --ml-blood: #a34a44;
+  --ml-moss: #5d7a5f;
+  --ml-blue: #5a7d9c;
+}
+
+@theme inline {
+  --color-night: var(--ml-night);
+  --color-ink: var(--ml-ink);
+  --color-panel: var(--ml-panel);
+  --color-panel-hoch: var(--ml-panel-hoch);
+  --color-line: var(--ml-line);
+  --color-cream: var(--ml-cream);
+  --color-muted: var(--ml-muted);
+  --color-gold: var(--ml-gold);
+  --color-blood: var(--ml-blood);
+  --color-moss: var(--ml-moss);
+  --color-blue: var(--ml-blue);
+  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-figtree);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--ml-night);
+  color: var(--ml-cream);
+}
+
+/* Subtle paper edge for dossier cards. */
+.ml-karte {
+  border: 1px solid var(--ml-line);
+  background: var(--ml-panel);
+}
+
+/* Eliminated faces: tilted and dimmed. */
+.ml-gekippt {
+  transform: rotate(-4deg) translateY(3px);
+  opacity: 0.45;
+}
+
+/* Rubber-stamp effect for the accusation stamp. */
+.ml-stempel {
+  border: 2px solid var(--ml-blood);
+  color: var(--ml-blood);
+  transform: rotate(-6deg);
+}

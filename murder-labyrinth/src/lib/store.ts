@@ -1,0 +1,150 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+import {
+  accuse,
+  chainProgress,
+  concludeAction,
+  createInitialState,
+  nextNight,
+  runAction,
+  surrenderCase,
+  type AccusationResult,
+} from "@/lib/engine";
+import type { Case, GameState } from "@/lib/types";
+
+const STORAGE_KEY = (caseId: string) => `murder-labyrinth:${caseId}:v1`;
+
+export interface LastAction {
+  locationName: string;
+  personName?: string;
+  type: "interrogation" | "search";
+  clueIds: string[];
+  foundSomething: boolean;
+  changes: import("@/lib/types").BoardChanges;
+}
+
+export function useGame(caseData: Case) {
+  const [state, setState] = useState<GameState | null>(null);
+  const [ready, setReady] = useState(false);
+  const [lastAction, setLastAction] = useState<LastAction | null>(null);
+  const [lastAccusation, setLastAccusation] = useState<AccusationResult | null>(null);
+
+  // Load the saved state (browser only). Deferred via a timeout so the
+  // setState does not fire synchronously inside the effect.
+  useEffect(() => {
+    const load = () => {
+      const raw = window.localStorage.getItem(STORAGE_KEY(caseData.id));
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw) as GameState;
+          if (parsed?.caseId === caseData.id) setState(parsed);
+        } catch {
+          // Corrupted state → start fresh.
+        }
+      }
+      setReady(true);
+    };
+    const timer = window.setTimeout(load, 0);
+    return () => window.clearTimeout(timer);
+  }, [caseData.id]);
+
+  // Persist every state change.
+  useEffect(() => {
+    if (state) window.localStorage.setItem(STORAGE_KEY(caseData.id), JSON.stringify(state));
+  }, [state, caseData.id]);
+
+  const start = useCallback(() => {
+    setLastAction(null);
+    setLastAccusation(null);
+    setState(createInitialState(caseData));
+  }, [caseData]);
+
+  const reset = useCallback(() => {
+    window.localStorage.removeItem(STORAGE_KEY(caseData.id));
+    setLastAction(null);
+    setLastAccusation(null);
+    setState(null);
+  }, [caseData.id]);
+
+  const act = useCallback(
+    (type: "interrogation" | "search", locationId: string, personId?: string) => {
+      setState((prev) => {
+        if (!prev || prev.phase !== "planning") return prev;
+        const next: GameState = structuredClone(prev);
+        const result = runAction(caseData, next, { type, locationId, personId });
+        const location = caseData.locations.find((l) => l.id === locationId);
+        const person = personId
+          ? [...caseData.suspects, ...caseData.witnesses].find((p) => p.id === personId)
+          : undefined;
+        setLastAction({
+          locationName: location?.name ?? locationId,
+          personName: person?.name,
+          type,
+          clueIds: result.clues.map((c) => c.id),
+          foundSomething: result.foundSomething,
+          changes: result.boardChanges,
+        });
+        return next;
+      });
+    },
+    [caseData],
+  );
+
+  const proceed = useCallback(() => {
+    setState((prev) => {
+      if (!prev || prev.phase !== "result") return prev;
+      const next: GameState = structuredClone(prev);
+      return concludeAction(caseData, next);
+    });
+  }, [caseData]);
+
+  const beginNextNight = useCallback(() => {
+    setState((prev) => {
+      if (!prev || prev.phase !== "night-end") return prev;
+      const next: GameState = structuredClone(prev);
+      return nextNight(caseData, next);
+    });
+  }, [caseData]);
+
+  const makeAccusation = useCallback(
+    (suspectId: string) => {
+      let result: AccusationResult | null = null;
+      setState((prev) => {
+        if (!prev) return prev;
+        const next: GameState = structuredClone(prev);
+        result = accuse(caseData, next, suspectId);
+        return next;
+      });
+      if (result) setLastAccusation(result);
+      return result;
+    },
+    [caseData],
+  );
+
+  const giveUp = useCallback(() => {
+    setState((prev) => {
+      if (!prev) return prev;
+      const next: GameState = structuredClone(prev);
+      return surrenderCase(next);
+    });
+  }, []);
+
+  const evidence = state ? chainProgress(caseData, state) : { collected: [], total: 0 };
+
+  return {
+    state,
+    ready,
+    lastAction,
+    lastAccusation,
+    evidence,
+    start,
+    reset,
+    act,
+    proceed,
+    beginNextNight,
+    makeAccusation,
+    giveUp,
+  };
+}
