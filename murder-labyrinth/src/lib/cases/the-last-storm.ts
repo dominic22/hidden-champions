@@ -370,7 +370,7 @@ export const theLastStorm: Case = {
             "holzer",
             "stern",
           ],
-          reason: "Ohne den zweiten Schreibtischschlüssel — ausgeschlossen durch das abgeschlossene Fach",
+          reason: "Kein Zugang zum zweiten Sammlungsfach-Schlüssel — der Täter verschloss das Fach damit",
         },
       ],
     },
@@ -547,7 +547,7 @@ export const theLastStorm: Case = {
         {
           type: "suspicion",
           suspectId: "kovac",
-          reason: "War am Tatabend im Wintergarten — gegen ihre Aussage (Aussage Katharina)",
+          reason: "Sah Kovac am Tatabend im Wintergarten — widerspricht deren Aussage (Aussage Katharina)",
         },
       ],
     },
@@ -998,7 +998,7 @@ export const theLastStorm: Case = {
     courseOfEvents: [
       "21:05 — Harlfinger ruft wutentbrannt in München an: Lindqvists Vorab-Gutachten bestätigt seinen Verdacht. Der Anruf endet mit der toten Leitung des Sturms. (Frau Brunner hörte „Schwindler“ — Katharina, auf dem Dachboden, hörte das Ende: „Lügnerin“. Beides war wahr.)",
       "21:15 — Harlfinger lässt das Telegramm und seine eigene Silbernotiz auf den Schreibtisch legen: „Sonnabend. F.“ Er klingelt nach der Restauratorin. Isabelle Fontaine kommt hoch.",
-      "21:25 — Konfrontation: Er zeigt auf die Denkerin — „Von Ihnen“. Er kündigt das Ende der Auktion, die Anzeige, das Ende ihres Namens an. Neun Jahre lang hat sie die Sammlung dieses Hauses überlebt gelogen — mit ihm, für ihn, für Reiss.",
+      "21:25 — Konfrontation: Er zeigt auf die Denkerin — „Von Ihnen“. Er kündigt das Ende der Auktion, die Anzeige, das Ende ihres Namens an. Neun Jahre lang hat sie diese Sammlung mit Lügen am Leben gehalten — mit ihm, für ihn, für Reiss.",
       "21:40 — Fontaine hebt die Denkerin — sie weiß, wie man sie trägt — und schlägt zu. Harlfinger fällt gegen die Tischkante; sein Ärmel streift im Fallen den Wachsmantel, Wachstropfen fallen auf die Kante. Blut spritzt auf ihren Ärmelaufschlag.",
       "21:45 — Sie räumt auf: Blut mit dem Werkstattwischtuch, das Sammlungsfach schließt sie mit ihrem zweiten Schlüssel — die rote Bommel, unter den Polierkissen. Die gelben Handschuhe: das linke Paar in die Retuschierlade, das rechte verschwindet. Die Denkerin zurück aufs Podest.",
       "21:50 — Durch den Wintergarten zur Garderobe, den Mantel hinter die Gästemäntel. Steffi Kovac, Zigarette im Verborgenen, sieht die Silhouette — gebückt, groß durch den Mantel — und rennt zurück in die Küche. Ihre „Küche, den ganzen Abend“-Version ist geboren.",

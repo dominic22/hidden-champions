@@ -5,12 +5,24 @@ import { useState } from "react";
 import { HouseMap } from "@/components/house-map";
 import { avatarDataUri } from "@/lib/avatars";
 import { isStanding, peopleAtLocation } from "@/lib/engine";
-import type { Case, GameState, Group, Night, Slot, Suspect, Witness } from "@/lib/types";
+import type { LastAction } from "@/lib/store";
+import type {
+  Case,
+  Clue,
+  GameState,
+  Group,
+  Night,
+  Slot,
+  Suspect,
+  Witness,
+} from "@/lib/types";
 
 interface PlanningProps {
   caseData: Case;
   state: GameState;
+  lastAction: LastAction | null;
   onAction: (type: "interrogation" | "search", locationId: string, personId?: string) => void;
+  onProceed: () => void;
 }
 
 const GROUP_LABELS: Record<Group, string> = {
@@ -53,9 +65,113 @@ function locationIdOf(
   return caseData.positions[night]?.[personId]?.[slot];
 }
 
-export function Planning({ caseData, state, onAction }: PlanningProps) {
+interface ActionResultProps {
+  caseData: Case;
+  slotLabel: string;
+  action: LastAction;
+  onProceed: () => void;
+}
+
+/** The burned time window's outcome — shown in the details panel, not on a page of its own. */
+function ActionResult({ caseData, slotLabel, action, onProceed }: ActionResultProps) {
+  const clues = action.clueIds
+    .map((id) => caseData.clues.find((c) => c.id === id))
+    .filter((c): c is Clue => Boolean(c));
+  const suspectName = (id: string) =>
+    caseData.suspects.find((s) => s.id === id)?.name ?? id;
+  const hasChanges =
+    action.changes.eliminated.length > 0 ||
+    action.changes.restored.length > 0 ||
+    action.changes.suspicions.length > 0;
+
+  return (
+    <div>
+      <p className="text-[10px] uppercase tracking-[0.25em] text-muted">
+        {slotLabel} · verbrannt
+      </p>
+      <h4 className="font-display text-lg">
+        {action.type === "interrogation"
+          ? `Verhör: ${action.personName}`
+          : `Durchsuchung: ${action.locationName}`}
+      </h4>
+
+      {!action.foundSomething && (
+        <p className="mt-2 text-sm italic leading-relaxed text-muted">
+          {action.type === "interrogation"
+            ? "„Ich habe Ihnen alles gesagt, was ich zu sagen habe.“"
+            : "Nichts. Staub, Boden, Stille."}
+        </p>
+      )}
+
+      {clues.map((clue) => (
+        <div
+          key={clue.id}
+          className="mt-3 rounded-sm border border-line/60 bg-ink/40 p-3"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h5 className="font-display text-sm text-gold">{clue.title}</h5>
+            {clue.chain && (
+              <span className="rounded-sm border border-gold/50 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-gold">
+                Beweiskette
+              </span>
+            )}
+          </div>
+          <p className="mt-1.5 text-sm leading-relaxed text-cream/90">{clue.text}</p>
+        </div>
+      ))}
+
+      {hasChanges && (
+        <div className="mt-3">
+          <p className="font-display text-xs uppercase tracking-widest text-gold">
+            Das Netz zieht sich enger
+          </p>
+          <ul className="mt-1.5 flex flex-col gap-1.5 text-sm">
+            {action.changes.eliminated.map((c, i) => (
+              <li key={`e-${i}`}>
+                <span className="text-blood">✕ kippt</span>{" "}
+                <span className="font-display">{suspectName(c.suspectId)}</span>
+                <span className="block text-xs leading-snug text-muted">{c.reason}</span>
+              </li>
+            ))}
+            {action.changes.restored.map((c, i) => (
+              <li key={`r-${i}`}>
+                <span className="text-gold">↺ steht wieder auf</span>{" "}
+                <span className="font-display">{suspectName(c.suspectId)}</span>
+                <span className="block text-xs leading-snug text-muted">{c.reason}</span>
+              </li>
+            ))}
+            {action.changes.suspicions.map((c, i) => (
+              <li key={`s-${i}`}>
+                <span className="text-blood">⚠ Verdachtsmoment</span>{" "}
+                <span className="font-display">{suspectName(c.suspectId)}</span>
+                <span className="block text-xs leading-snug text-muted">{c.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={onProceed}
+        className="mt-4 w-full rounded-sm border border-gold bg-gold/10 px-4 py-2 font-display text-sm uppercase tracking-widest text-gold transition-colors hover:bg-gold hover:text-night"
+      >
+        Nächstes Zeitfenster
+      </button>
+    </div>
+  );
+}
+
+export function Planning({
+  caseData,
+  state,
+  lastAction,
+  onAction,
+  onProceed,
+}: PlanningProps) {
   const nightDef = caseData.nights.find((n) => n.number === state.night);
   const slotLabel = caseData.slots[state.slot].label;
+  const inResult = state.phase === "result";
 
   // Default to the crime scene if it exists — otherwise the first room.
   const defaultRoom =
@@ -104,15 +220,18 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
   const suspectState = selectedSuspect ? state.board[selectedSuspect.id] : undefined;
   const standing = isStanding(suspectState);
 
+  /** While a window is burned, the board freezes — read the report, then move on. */
+  const frozen = inResult ? "pointer-events-none opacity-60" : "";
+
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)_330px] xl:grid-cols-[260px_minmax(0,1fr)_360px]">
+    <div className="grid items-start gap-4 lg:grid-cols-[240px_minmax(0,1fr)_340px] xl:grid-cols-[260px_minmax(0,1fr)_380px]">
       {/* ── Left: the people in the house ──────────────────────────────── */}
-      <aside className="ml-karte rounded-sm p-3">
+      <aside className={`ml-karte rounded-sm p-3 ${frozen}`}>
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="font-display text-sm uppercase tracking-[0.2em] text-gold">
             Personen im Haus
           </h3>
-          <span className="text-[10px] text-muted">
+          <span className="text-[11px] text-muted">
             {peopleTonight(caseData, state.night).length}
           </span>
         </div>
@@ -158,7 +277,7 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
                 </span>
                 <span className="w-full min-w-0">
                   <span
-                    className={`block truncate font-display text-[10px] leading-tight ${
+                    className={`block truncate font-display text-[11px] leading-tight ${
                       fallenHere
                         ? "text-muted line-through decoration-blood/70"
                         : "text-cream"
@@ -166,11 +285,11 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
                   >
                     {data.name}
                   </span>
-                  <span className="mt-0.5 block text-[9px] leading-tight text-muted">
+                  <span className="mt-0.5 block text-[10px] leading-tight text-muted">
                     {data.role}
                   </span>
                   {kind === "witness" && (
-                    <span className="mt-0.5 block text-[8px] uppercase tracking-widest text-gold">
+                    <span className="mt-0.5 block text-[9px] uppercase tracking-widest text-gold">
                       Zeuge
                     </span>
                   )}
@@ -187,7 +306,7 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
         <div className="ml-karte rounded-sm p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-[0.25em] text-muted">
+              <p className="text-[11px] uppercase tracking-[0.25em] text-muted">
                 Was geschah diese Nacht
               </p>
               <h3 className="font-display text-lg">
@@ -212,10 +331,10 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
             </div>
           </div>
 
-          <p className="mt-2 text-xs leading-relaxed text-muted">{nightDef?.intro}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{nightDef?.intro}</p>
 
           {state.night === 1 ? (
-            <p className="mt-3 rounded-sm border border-line/60 bg-ink/40 p-2 text-[11px] leading-relaxed text-muted">
+            <p className="mt-3 rounded-sm border border-line/60 bg-ink/40 p-2 text-xs leading-relaxed text-muted">
               <span className="text-blood">Das Opfer:</span> {caseData.victim.name} —{" "}
               {caseData.victim.description} Gefunden: {caseData.victim.foundAt}, Todeszeit{" "}
               {caseData.victim.timeOfDeathRough}.
@@ -223,10 +342,10 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
           ) : (
             worldChangesSoFar.length > 0 && (
               <div className="mt-3 rounded-sm border border-line/60 bg-ink/40 p-2">
-                <p className="text-[10px] uppercase tracking-widest text-muted">
+                <p className="text-[11px] uppercase tracking-widest text-muted">
                   Was sich seither verändert hat
                 </p>
-                <ul className="mt-1 flex flex-col gap-1 text-[11px] leading-relaxed text-muted">
+                <ul className="mt-1 flex flex-col gap-1 text-xs leading-relaxed text-muted">
                   {worldChangesSoFar.map((change, i) => (
                     <li key={i} className="flex gap-1.5">
                       <span className="shrink-0 text-gold/70">Nacht {change.night}:</span>
@@ -240,24 +359,35 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
         </div>
 
         {/* The house: rooms and who is where */}
-        <HouseMap
-          caseData={caseData}
-          state={state}
-          selectedLocationId={selectedLocationId}
-          selectedPersonId={selectedPersonId}
-          onSelectLocation={selectLocation}
-          onSelectPerson={selectPerson}
-        />
+        <div className={frozen}>
+          <HouseMap
+            caseData={caseData}
+            state={state}
+            selectedLocationId={selectedLocationId}
+            selectedPersonId={selectedPersonId}
+            onSelectLocation={selectLocation}
+            onSelectPerson={selectPerson}
+          />
+        </div>
 
-        <p className="text-center text-[10px] text-muted">
-          Jede Handlung verbraucht das aktuelle Zeitfenster. Was Sie nicht tun, tun andere.
-        </p>
+        {!inResult && (
+          <p className="text-center text-[11px] text-muted">
+            Jede Handlung verbraucht das aktuelle Zeitfenster. Was Sie nicht tun, tun andere.
+          </p>
+        )}
       </div>
 
-      {/* ── Right: details of a person or room ────────────────────────── */}
-      <aside className="flex min-w-0 flex-col gap-4">
+      {/* ── Right: details of a person or room — or the burned window's report ── */}
+      <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
         <div className="ml-karte rounded-sm p-4">
-          {selectedSuspect ? (
+          {inResult && lastAction ? (
+            <ActionResult
+              caseData={caseData}
+              slotLabel={slotLabel}
+              action={lastAction}
+              onProceed={onProceed}
+            />
+          ) : selectedSuspect ? (
             /* ── Person details (suspect) ── */
             <div>
               <div className="flex items-center gap-3">
@@ -266,27 +396,27 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
                   src={avatarDataUri(selectedSuspect.id)}
                   alt=""
                   aria-hidden
-                  className={`size-14 shrink-0 rounded-full border ${
+                  className={`size-16 shrink-0 rounded-full border ${
                     AVATAR_FRAME[selectedSuspect.group]
                   } ${!standing ? "opacity-40" : ""}`}
                 />
                 <div className="min-w-0">
-                  <p className="font-display text-base">{selectedSuspect.name}</p>
-                  <p className="text-[10px] text-muted">{selectedSuspect.role}</p>
-                  <p className="text-[9px] uppercase tracking-widest text-gold/80">
+                  <p className="font-display text-lg leading-tight">{selectedSuspect.name}</p>
+                  <p className="text-xs text-muted">{selectedSuspect.role}</p>
+                  <p className="mt-0.5 text-[10px] uppercase tracking-widest text-gold/80">
                     {GROUP_LABELS[selectedSuspect.group]}
                   </p>
                 </div>
               </div>
 
-              <p className="mt-2 text-xs leading-relaxed text-muted">
+              <p className="mt-3 text-sm leading-relaxed text-muted">
                 {selectedSuspect.profile}
               </p>
-              <p className="mt-2 rounded-sm border border-line/60 bg-ink/40 p-2 text-[11px] italic leading-relaxed text-cream/80">
+              <p className="mt-2 rounded-sm border border-line/60 bg-ink/40 p-2 text-sm italic leading-relaxed text-cream/80">
                 {selectedSuspect.claim}
               </p>
 
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[9px] uppercase tracking-widest">
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] uppercase tracking-widest">
                 {isInterrogated(selectedSuspect.id) && (
                   <span className="rounded-sm border border-gold/60 px-1.5 py-0.5 text-gold">
                     heute verhört
@@ -310,7 +440,7 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
               {!standing &&
                 !suspectState?.acquitted &&
                 suspectState?.activeEliminations.length ? (
-                  <ul className="mt-1.5 list-disc pl-4 text-[10px] leading-snug text-muted">
+                  <ul className="mt-2 list-disc pl-4 text-xs leading-snug text-muted">
                     {suspectState.activeEliminations.map((entry) => (
                       <li key={entry.clueId}>{entry.reason}</li>
                     ))}
@@ -318,7 +448,7 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
                 ) : null}
 
               {suspectState?.suspicions.length ? (
-                <ul className="mt-1.5 list-disc pl-4 text-[10px] leading-snug text-muted">
+                <ul className="mt-2 list-disc pl-4 text-xs leading-snug text-muted">
                   {suspectState.suspicions.map((reason) => (
                     <li key={reason}>{reason}</li>
                   ))}
@@ -326,7 +456,7 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
               ) : null}
 
               {selectedPersonRoom && (
-                <p className="mt-2 text-[10px] text-muted">
+                <p className="mt-2 text-xs text-muted">
                   Jetzt im{" "}
                   <button
                     type="button"
@@ -346,7 +476,7 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
                   selectedPersonRoom &&
                   onAction("interrogation", selectedPersonRoom.id, selectedSuspect.id)
                 }
-                className="mt-3 w-full rounded-sm border border-line px-2.5 py-1.5 text-xs uppercase tracking-widest text-muted transition-colors hover:border-gold hover:text-gold disabled:opacity-40"
+                className="mt-3 w-full rounded-sm border border-line px-2.5 py-2 text-xs uppercase tracking-widest text-muted transition-colors hover:border-gold hover:text-gold disabled:opacity-40"
               >
                 {isInterrogated(selectedSuspect.id) ? "erneut verhören" : "verhören"}
               </button>
@@ -360,24 +490,24 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
                   src={avatarDataUri(selectedWitness.id)}
                   alt=""
                   aria-hidden
-                  className={`size-14 shrink-0 rounded-full border ${AVATAR_FRAME.witness}`}
+                  className={`size-16 shrink-0 rounded-full border ${AVATAR_FRAME.witness}`}
                 />
                 <div className="min-w-0">
-                  <p className="font-display text-base">{selectedWitness.name}</p>
-                  <p className="text-[10px] text-muted">{selectedWitness.role}</p>
-                  <p className="text-[9px] uppercase tracking-widest text-gold/80">
+                  <p className="font-display text-lg leading-tight">{selectedWitness.name}</p>
+                  <p className="text-xs text-muted">{selectedWitness.role}</p>
+                  <p className="mt-0.5 text-[10px] uppercase tracking-widest text-gold/80">
                     Zeuge — kein Verdächtiger
                   </p>
                 </div>
               </div>
 
               {selectedWitness.description && (
-                <p className="mt-2 text-xs leading-relaxed text-muted">
+                <p className="mt-3 text-sm leading-relaxed text-muted">
                   {selectedWitness.description}
                 </p>
               )}
 
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[9px] uppercase tracking-widest">
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] uppercase tracking-widest">
                 {isInterrogated(selectedWitness.id) && (
                   <span className="rounded-sm border border-gold/60 px-1.5 py-0.5 text-gold">
                     heute verhört
@@ -389,7 +519,7 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
               </div>
 
               {selectedPersonRoom && (
-                <p className="mt-2 text-[10px] text-muted">
+                <p className="mt-2 text-xs text-muted">
                   Jetzt im{" "}
                   <button
                     type="button"
@@ -409,7 +539,7 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
                   selectedPersonRoom &&
                   onAction("interrogation", selectedPersonRoom.id, selectedWitness.id)
                 }
-                className="mt-3 w-full rounded-sm border border-line px-2.5 py-1.5 text-xs uppercase tracking-widest text-muted transition-colors hover:border-gold hover:text-gold disabled:opacity-40"
+                className="mt-3 w-full rounded-sm border border-line px-2.5 py-2 text-xs uppercase tracking-widest text-muted transition-colors hover:border-gold hover:text-gold disabled:opacity-40"
               >
                 {isInterrogated(selectedWitness.id) ? "erneut verhören" : "verhören"}
               </button>
@@ -418,20 +548,20 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
             /* ── Room details ── */
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h4 className="font-display">
+                <h4 className="font-display text-lg">
                   {location.name}{" "}
                   <span className="ml-1 text-xs text-muted">{location.short}</span>
                 </h4>
                 {location.id === "study" && (
-                  <span className="rounded-sm border border-blood/60 px-1 text-[9px] uppercase tracking-widest text-blood">
+                  <span className="rounded-sm border border-blood/60 px-1 text-[10px] uppercase tracking-widest text-blood">
                     Tatort
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+              <p className="mt-1 text-sm leading-relaxed text-muted">
                 {location.description}
               </p>
-              <p className="mt-1 text-[10px] uppercase tracking-widest text-muted">
+              <p className="mt-1 text-[11px] uppercase tracking-widest text-muted">
                 {peopleInRoom.length === 0
                   ? "niemand ist hier"
                   : `${peopleInRoom.length} ${
@@ -440,7 +570,7 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
               </p>
 
               {/* People present — click for details, verhören directly */}
-              <div className="mt-3 flex flex-col gap-1.5">
+              <div className="mt-3 flex flex-col gap-2">
                 {peopleInRoom.map((person) => {
                   const personSuspect = caseData.suspects.find((s) => s.id === person.id);
                   const personState = personSuspect
@@ -460,7 +590,7 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
                           alt=""
                           aria-hidden
                           loading="lazy"
-                          className={`size-8 rounded-full border ${
+                          className={`size-9 rounded-full border ${
                             personSuspect
                               ? AVATAR_FRAME[personSuspect.group]
                               : AVATAR_FRAME.witness
@@ -472,15 +602,15 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
                         onClick={() => selectPerson(person.id)}
                         className="min-w-0 flex-1 text-left"
                       >
-                        <span className="block truncate text-xs">
+                        <span className="block truncate text-sm">
                           {person.name}{" "}
                           {person.witness && (
-                            <span className="text-[9px] uppercase tracking-widest text-gold">
+                            <span className="text-[10px] uppercase tracking-widest text-gold">
                               Zeuge
                             </span>
                           )}
                         </span>
-                        <span className="block truncate text-[10px] text-muted">
+                        <span className="block truncate text-xs text-muted">
                           {person.role}
                         </span>
                       </button>
@@ -501,12 +631,12 @@ export function Planning({ caseData, state, onAction }: PlanningProps) {
                 <button
                   type="button"
                   onClick={() => onAction("search", location.id)}
-                  className="mt-3 w-full rounded-sm border border-line px-2.5 py-1.5 text-xs uppercase tracking-widest text-muted transition-colors hover:border-gold hover:text-gold"
+                  className="mt-3 w-full rounded-sm border border-line px-2.5 py-2 text-xs uppercase tracking-widest text-muted transition-colors hover:border-gold hover:text-gold"
                 >
                   {alreadySearched ? "erneut durchsuchen" : "durchsuchen"}
                 </button>
               ) : (
-                <p className="mt-3 text-center text-[10px] uppercase tracking-widest text-muted/70">
+                <p className="mt-3 text-center text-[11px] uppercase tracking-widest text-muted/70">
                   Hier gibt es nichts zu durchsuchen
                 </p>
               )}

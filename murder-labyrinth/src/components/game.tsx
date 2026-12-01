@@ -9,7 +9,6 @@ import { Identification } from "@/components/identification";
 import { NightEnd } from "@/components/night-end";
 import { Notebook } from "@/components/notebook";
 import { Planning } from "@/components/planning";
-import { Result } from "@/components/result";
 import { chainProgress } from "@/lib/engine";
 import type { IdentificationResult } from "@/lib/engine";
 import type { Case, GameState } from "@/lib/types";
@@ -120,22 +119,19 @@ export function Game({
         </div>
       )}
 
-      {state.phase === "planning" ? (
-        /* Planning owns the full width: people | night + map | details + board. */
-        <Planning caseData={caseData} state={state} onAction={onAction} />
+      {state.phase === "planning" || state.phase === "result" ? (
+        /* Planning owns the full width — results appear in its details panel. */
+        <Planning
+          caseData={caseData}
+          state={state}
+          lastAction={lastAction}
+          onAction={onAction}
+          onProceed={onProceed}
+        />
       ) : (
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
           {/* Play area */}
           <main className="min-w-0">
-            {state.phase === "result" && (
-              <Result
-                caseData={caseData}
-                night={state.night}
-                slotLabel={caseData.slots[state.slot].label}
-                action={lastAction}
-                onProceed={onProceed}
-              />
-            )}
             {state.phase === "night-end" && (
               <NightEnd
                 caseData={caseData}

@@ -170,16 +170,16 @@ export function HouseMap({
       >
         {/* Room header */}
         <span className="flex flex-wrap items-baseline gap-x-1.5">
-          <span className="font-display text-[11px] uppercase tracking-widest text-cream">
+          <span className="font-display text-xs uppercase tracking-widest text-cream">
             {location.name}
           </span>
           {isCrimeScene && (
-            <span className="rounded-sm border border-blood/60 px-1 text-[9px] uppercase tracking-widest text-blood">
+            <span className="rounded-sm border border-blood/60 px-1 text-[10px] uppercase tracking-widest text-blood">
               Tatort
             </span>
           )}
           {alreadySearched && (
-            <span className="text-[10px] text-gold" title="Heute durchsucht">
+            <span className="text-[11px] text-gold" title="Heute durchsucht">
               ✓
             </span>
           )}
@@ -188,7 +188,7 @@ export function HouseMap({
         {/* People tokens at their position */}
         <span className="mt-1.5 flex flex-wrap content-start gap-1">
           {people.length === 0 && (
-            <span className="text-[10px] italic text-muted/60">niemand hier</span>
+            <span className="text-[11px] italic text-muted/60">niemand hier</span>
           )}
           {people.map((person) => {
             const suspect = suspectById.get(person.id);
@@ -265,7 +265,7 @@ export function HouseMap({
       )}
 
       {/* Map legend */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
         <span className="flex items-center gap-1">
           <span className="size-2 rounded-full border border-gold" /> Familie
         </span>

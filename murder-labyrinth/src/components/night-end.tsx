@@ -35,7 +35,7 @@ export function NightEnd({
 
       {/* Route recap */}
       <div className="ml-karte rounded-sm p-4">
-        <p className="font-display text-sm uppercase tracking-widest text-gold">Deine Route</p>
+        <p className="font-display text-sm uppercase tracking-widest text-gold">Ihre Route</p>
         <ul className="mt-2 flex flex-col gap-1.5 text-sm">
           {actions.map((entry, i) => {
             const location = caseData.locations.find((l) => l.id === entry.locationId);
