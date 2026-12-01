@@ -39,6 +39,14 @@ body {
   color: var(--ml-cream);
 }
 
+/* Everything clickable shows the pointer — Tailwind v4's preflight
+   does not set this for buttons. Disabled controls stay as-is. */
+button:not(:disabled),
+[role="button"]:not(:disabled),
+label:has(input:not(:disabled)) {
+  cursor: pointer;
+}
+
 /* Subtle paper edge for dossier cards. */
 .ml-karte {
   border: 1px solid var(--ml-line);

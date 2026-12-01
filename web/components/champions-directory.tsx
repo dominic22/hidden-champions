@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Chip,
   Label,
   ListBox,
   Pagination,
@@ -12,13 +11,16 @@ import {
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import type { ChampionSummary } from "@/lib/data";
+import { Avatar } from "@/components/avatar";
 import {
-  formatCitizenship,
+  formatCitizenshipFlags,
   formatNetWorth,
   formatRank,
   formatWealthSource,
 } from "@/components/format";
+import { IconChip } from "@/components/icon-chip";
+import { wealthSourceIcon } from "@/components/icons";
+import type { ChampionSummary } from "@/lib/data";
 
 const PAGE_SIZE = 25;
 
@@ -169,25 +171,35 @@ export function ChampionsDirectory({ champions }: ChampionsDirectoryProps) {
                       {formatRank(champion.rank)}
                     </Table.Cell>
                     <Table.Cell>
-                      <Link
-                        href={`/people/${champion.id}`}
-                        className="font-medium text-[var(--hc-ink)] underline-offset-4 transition-colors hover:text-[var(--hc-gold)] hover:underline"
-                      >
-                        {champion.name}
-                      </Link>
+                      <div className="flex items-center gap-3">
+                        <Avatar
+                          seed={champion.id}
+                          className="size-9 shrink-0 rounded-full bg-[var(--hc-mist)] object-cover ring-1 ring-[var(--hc-ink)]/10"
+                        />
+                        <Link
+                          href={`/people/${champion.id}`}
+                          className="font-medium text-[var(--hc-ink)] underline-offset-4 transition-colors hover:text-[var(--hc-gold)] hover:underline"
+                        >
+                          {champion.name}
+                        </Link>
+                      </div>
                     </Table.Cell>
                     <Table.Cell className="tabular-nums font-medium">
                       {formatNetWorth(champion.netWorthUsd)}
                     </Table.Cell>
                     <Table.Cell>
-                      <Chip size="sm" variant="soft">
-                        <Chip.Label>
-                          {formatWealthSource(champion.primaryWealthSource)}
-                        </Chip.Label>
-                      </Chip>
+                      <IconChip
+                        icon={wealthSourceIcon(champion.primaryWealthSource)}
+                        label={formatWealthSource(champion.primaryWealthSource)}
+                      />
                     </Table.Cell>
                     <Table.Cell className="text-[var(--hc-muted)]">
-                      {formatCitizenship(champion.citizenship)}
+                      <span
+                        className="text-base leading-none"
+                        title={champion.citizenship.join(", ") || undefined}
+                      >
+                        {formatCitizenshipFlags(champion.citizenship)}
+                      </span>
                     </Table.Cell>
                   </Table.Row>
                 ))

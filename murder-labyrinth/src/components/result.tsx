@@ -84,7 +84,7 @@ export function Result({ caseData, night, slotLabel, action, onProceed }: Result
       {hasChanges && action && (
         <div className="ml-karte rounded-sm p-4">
           <p className="font-display text-sm uppercase tracking-widest text-gold">
-            Das Raster reagiert
+            Das Netz zieht sich enger
           </p>
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {action.changes.eliminated.map((c, i) => (

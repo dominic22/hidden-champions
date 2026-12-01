@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { Accusation } from "@/components/accusation";
 import { Board } from "@/components/board";
 import { Ending } from "@/components/ending";
+import { Identification } from "@/components/identification";
 import { NightEnd } from "@/components/night-end";
 import { Notebook } from "@/components/notebook";
 import { Planning } from "@/components/planning";
 import { Result } from "@/components/result";
 import { chainProgress } from "@/lib/engine";
-import type { AccusationResult } from "@/lib/engine";
+import type { IdentificationResult } from "@/lib/engine";
 import type { Case, GameState } from "@/lib/types";
 import type { LastAction } from "@/lib/store";
 
@@ -22,7 +22,7 @@ interface GameProps {
   onAction: (type: "interrogation" | "search", locationId: string, personId?: string) => void;
   onProceed: () => void;
   onNextNight: () => void;
-  onAccuse: (suspectId: string) => AccusationResult | null;
+  onIdentify: (suspectId: string) => IdentificationResult | null;
   onSurrender: () => void;
   onRestart: () => void;
 }
@@ -34,19 +34,21 @@ export function Game({
   onAction,
   onProceed,
   onNextNight,
-  onAccuse,
+  onIdentify,
   onSurrender,
   onRestart,
 }: GameProps) {
-  const [accusationOpen, setAccusationOpen] = useState(false);
+  const [identificationOpen, setIdentificationOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
-  const [accusationResult, setAccusationResult] = useState<AccusationResult | null>(null);
+  const [identificationResult, setIdentificationResult] = useState<IdentificationResult | null>(
+    null,
+  );
 
   const chain = chainProgress(caseData, state);
-  const canAccuse = state.phase === "planning" || state.phase === "night-end";
+  const canIdentify = state.phase === "planning" || state.phase === "night-end";
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6">
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div>
@@ -69,7 +71,7 @@ export function Game({
             </span>
           </span>
           <span className="rounded-sm border border-line px-2 py-1">
-            Fehlanklagen{" "}
+            Fehlgriffe{" "}
             <span className="font-display text-blood">{state.strikes.length}/3</span>
           </span>
           <button
@@ -81,90 +83,96 @@ export function Game({
           </button>
           <button
             type="button"
-            disabled={!canAccuse}
+            disabled={!canIdentify}
             onClick={() => {
-              setAccusationResult(null);
-              setAccusationOpen(true);
+              setIdentificationResult(null);
+              setIdentificationOpen(true);
             }}
             className="rounded-sm border border-blood px-2.5 py-1 text-blood transition-colors hover:bg-blood hover:text-cream disabled:opacity-40"
           >
-            Anklage
+            Täter benennen
           </button>
         </div>
       </header>
 
-      {/* Accusation result banner */}
-      {accusationResult && (
+      {/* Identification result banner */}
+      {identificationResult && (
         <div
           className={`rounded-sm border p-3 text-center text-sm ${
-            accusationResult.correct ? "border-gold bg-gold/10" : "border-blood bg-blood/10"
+            identificationResult.correct
+              ? "border-gold bg-gold/10"
+              : "border-blood bg-blood/10"
           }`}
         >
-          {accusationResult.correct ? (
+          {identificationResult.correct ? (
             <p>
-              Die Anklage trifft. <span className="font-display">{accusationResult.name}</span>{" "}
-              bricht zusammen — Sie haben den Fall.
+              Sie haben den Mörder. <span className="font-display">{identificationResult.name}</span>{" "}
+              bricht zusammen — der Fall ist Ihr.
             </p>
           ) : (
             <p>
-              Falsch. <span className="font-display">{accusationResult.name}</span> hat ein Alibi,
-              das hält — vor Gericht jedenfalls. Fehlanklagen:{" "}
-              <span className="font-display">{accusationResult.strikes}/3</span>. Das Gesicht wird
-              freigesprochen und kippt endgültig.
+              Falsch. <span className="font-display">{identificationResult.name}</span> hat ein
+              Alibi, das hält — und Sie haben soeben Unschuld belastet. Fehlgriffe:{" "}
+              <span className="font-display">{identificationResult.strikes}/3</span>. Die Person
+              gilt als entlastet und kippt endgültig.
             </p>
           )}
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-        {/* Play area */}
-        <main className="min-w-0">
-          {state.phase === "planning" && (
-            <Planning caseData={caseData} state={state} onAction={onAction} />
-          )}
-          {state.phase === "result" && (
-            <Result
-              caseData={caseData}
-              night={state.night}
-              slotLabel={caseData.slots[state.slot].label}
-              action={lastAction}
-              onProceed={onProceed}
-            />
-          )}
-          {state.phase === "night-end" && (
-            <NightEnd
-              caseData={caseData}
-              state={state}
-              onNextNight={onNextNight}
-              onOpenAccusation={() => {
-                setAccusationResult(null);
-                setAccusationOpen(true);
-              }}
-              canSurrender={!state.accusation}
-              onSurrender={onSurrender}
-            />
-          )}
-          {state.phase === "end" && <Ending caseData={caseData} state={state} onRestart={onRestart} />}
-        </main>
+      {state.phase === "planning" ? (
+        /* Planning owns the full width: people | night + map | details + board. */
+        <Planning caseData={caseData} state={state} onAction={onAction} />
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
+          {/* Play area */}
+          <main className="min-w-0">
+            {state.phase === "result" && (
+              <Result
+                caseData={caseData}
+                night={state.night}
+                slotLabel={caseData.slots[state.slot].label}
+                action={lastAction}
+                onProceed={onProceed}
+              />
+            )}
+            {state.phase === "night-end" && (
+              <NightEnd
+                caseData={caseData}
+                state={state}
+                onNextNight={onNextNight}
+                onOpenIdentification={() => {
+                  setIdentificationResult(null);
+                  setIdentificationOpen(true);
+                }}
+                canSurrender={!state.identification}
+                onSurrender={onSurrender}
+              />
+            )}
+            {state.phase === "end" && (
+              <Ending caseData={caseData} state={state} onRestart={onRestart} />
+            )}
+          </main>
 
-        {/* Board — the map of the labyrinth */}
-        <aside className="lg:sticky lg:top-6 lg:self-start">
-          <div className="ml-karte rounded-sm p-4">
-            <Board caseData={caseData} state={state} />
-          </div>
-        </aside>
-      </div>
+          {/* Board — the map of the labyrinth */}
+          <aside className="lg:sticky lg:top-6 lg:self-start">
+            <div className="ml-karte rounded-sm p-4">
+              <Board caseData={caseData} state={state} />
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* Modals */}
-      {accusationOpen && canAccuse && (
-        <Accusation
+      {identificationOpen && canIdentify && (
+        <Identification
           caseData={caseData}
           state={state}
-          onClose={() => setAccusationOpen(false)}
-          onAccuse={(suspectId) => {
-            const result = onAccuse(suspectId);
-            setAccusationOpen(false);
-            if (result) setAccusationResult(result);
+          onClose={() => setIdentificationOpen(false)}
+          onIdentify={(suspectId) => {
+            const result = onIdentify(suspectId);
+            setIdentificationOpen(false);
+            if (result) setIdentificationResult(result);
           }}
         />
       )}

@@ -53,6 +53,22 @@ export function formatCitizenship(codes: string[]): string {
   return codes.join(", ");
 }
 
+/** ISO 3166-1 alpha-2 code → regional-indicator flag emoji, e.g. "US" → 🇺🇸. */
+export function flagEmoji(code: string): string {
+  if (!/^[a-zA-Z]{2}$/.test(code)) return code;
+  return code
+    .toUpperCase()
+    .replaceAll(/./g, (char) =>
+      String.fromCodePoint(0x1f1e6 + char.charCodeAt(0) - 65),
+    );
+}
+
+/** Flag emojis for a list of codes; falls back to text when not renderable. */
+export function formatCitizenshipFlags(codes: string[]): string {
+  if (codes.length === 0) return "—";
+  return codes.map(flagEmoji).join(" ");
+}
+
 export function formatLocation(location: {
   label?: string;
   city?: string;

@@ -1,4 +1,6 @@
 import { buttonVariants } from "@heroui/react";
+import { ArrowLeft } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -21,7 +23,8 @@ export function DetailShell({
             href={backHref}
             className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
-            ← {backLabel}
+            <ArrowLeft className="size-4" aria-hidden />
+            {backLabel}
           </Link>
         </div>
       </div>
@@ -34,13 +37,17 @@ export function DetailShell({
 
 type SectionProps = {
   title: string;
+  icon?: LucideIcon;
   children: ReactNode;
 };
 
-export function DetailSection({ title, children }: SectionProps) {
+export function DetailSection({ title, icon: Icon, children }: SectionProps) {
   return (
     <section className="mt-14 border-t border-[var(--hc-ink)]/10 pt-10">
-      <h2 className="font-display text-xl font-semibold text-[var(--hc-ink)]">
+      <h2 className="flex items-center gap-2.5 font-display text-xl font-semibold text-[var(--hc-ink)]">
+        {Icon ? (
+          <Icon className="size-5 text-[var(--hc-gold)]" aria-hidden />
+        ) : null}
         {title}
       </h2>
       <div className="mt-4">{children}</div>

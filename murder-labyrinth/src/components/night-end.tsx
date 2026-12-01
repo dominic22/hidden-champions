@@ -6,7 +6,7 @@ interface NightEndProps {
   caseData: Case;
   state: GameState;
   onNextNight: () => void;
-  onOpenAccusation: () => void;
+  onOpenIdentification: () => void;
   canSurrender: boolean;
   onSurrender: () => void;
 }
@@ -16,7 +16,7 @@ export function NightEnd({
   caseData,
   state,
   onNextNight,
-  onOpenAccusation,
+  onOpenIdentification,
   canSurrender,
   onSurrender,
 }: NightEndProps) {
@@ -98,10 +98,10 @@ export function NightEnd({
           <>
             <button
               type="button"
-              onClick={onOpenAccusation}
+              onClick={onOpenIdentification}
               className="rounded-sm border border-blood px-4 py-2 font-display text-sm uppercase tracking-widest text-blood transition-colors hover:bg-blood hover:text-cream"
             >
-              Jetzt anklagen
+              Jetzt benennen
             </button>
             <button
               type="button"
@@ -115,10 +115,10 @@ export function NightEnd({
           <>
             <button
               type="button"
-              onClick={onOpenAccusation}
+              onClick={onOpenIdentification}
               className="rounded-sm border border-blood px-4 py-2 font-display text-sm uppercase tracking-widest text-blood transition-colors hover:bg-blood hover:text-cream"
             >
-              Letzte Chance: Anklage erheben
+              Letzte Chance: Täter benennen
             </button>
             {canSurrender && (
               <button

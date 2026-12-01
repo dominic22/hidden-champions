@@ -17,9 +17,9 @@ export default function Home() {
       </header>
 
       <p className="max-w-xl text-base leading-relaxed text-cream/90">
-        Detektivspiel für einen — und Gespräche für alle. Jede Nacht ein Raster aus Orten,
+        Detektivspiel für einen — und Gespräche für alle. Jede Nacht ein Labyrinth aus Orten,
         Zeitfenstern und Zeugen: Wer zuerst den Pförtner verhört, verpasst den Arzt, der bei
-        Morgengrauen abreist. Das Raster der Verdächtigen ist deine Karte. Und am Ende nimmst du
+        Morgengrauen abreist. Die zwölf Gesichter sind deine Karte. Und am Ende nimmst du
         deine Route mit — als Fingerabdruck zum Vergleichen.
       </p>
 
@@ -47,9 +47,9 @@ export default function Home() {
           </p>
         </div>
         <div>
-          <p className="font-display uppercase tracking-widest text-cream">Anklage jederzeit</p>
+          <p className="font-display uppercase tracking-widest text-cream">Täter benennen jederzeit</p>
           <p className="mt-1 leading-relaxed">
-            Dünner Beweis, frühe Anklage: ein Wagnis. Wer dreimal falsch anklagt, verliert den Fall
+            Dünner Beweis, frühe Benennung: ein Wagnis. Wer dreimal falsch liegt, verliert den Fall
             an die Staatsanwaltschaft.
           </p>
         </div>
@@ -61,6 +61,10 @@ export default function Home() {
           </p>
         </div>
       </footer>
+
+      <p className="text-center text-[10px] text-muted/60">
+        Gesichter: DiceBear · „Micah“ von Micah Lanier (CC BY 4.0) — dicebear.com
+      </p>
     </div>
   );
 }

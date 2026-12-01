@@ -1,7 +1,7 @@
 // Consistency check for the case "Der letzte Sturm" (not production code).
 // Run with: npx tsx scripts/check-case.ts
 import {
-  accuse,
+  identify,
   concludeAction,
   createInitialState,
   isStanding,
@@ -98,7 +98,7 @@ step("search", "salon");
 
 state = nextNight(caseData, state!);
 
-// Night 3: Eleanore (recants cover), studio (spare key — checkmate), Reiss (confession), accuse.
+// Night 3: Eleanore (recants cover), studio (spare key — checkmate), Reiss (confession), identify.
 step("interrogation", "salon", "eleanore");
 step("search", "studio");
 step("interrogation", "salon", "reiss");
@@ -110,17 +110,17 @@ if (standingAtEnd.length !== 1 || standingAtEnd[0].id !== caseData.truth.culprit
   );
 }
 
-const verdict = accuse(caseData, state!, "fontaine");
-if (!verdict.correct) problems.push("Accusing the culprit must succeed");
+const verdict = identify(caseData, state!, "fontaine");
+if (!verdict.correct) problems.push("Identifying the culprit must succeed");
 
-// 5. Wrong accusations: strikes + acquittal
+// 5. Wrong identifications: strikes + acquittal
 const state2 = createInitialState(caseData);
-const first = accuse(caseData, state2, "vogel");
-if (first.correct || state2.strikes.length !== 1) problems.push("Strike logic: 1st wrong accusation");
-accuse(caseData, state2, "brunner");
-const third = accuse(caseData, state2, "stern");
+const first = identify(caseData, state2, "vogel");
+if (first.correct || state2.strikes.length !== 1) problems.push("Strike logic: 1st wrong identification");
+identify(caseData, state2, "brunner");
+const third = identify(caseData, state2, "stern");
 if (!third.lost || state2.phase !== "end") problems.push("After 3 strikes the case must be lost");
-if (isStanding(state2.board["vogel"])) problems.push("Wrongly accused must be acquitted");
+if (isStanding(state2.board["vogel"])) problems.push("Wrongly identified must be acquitted");
 
 // 6. Summary output
 const culprit = suspectById(caseData, caseData.truth.culpritId);

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { avatarDataUri } from "@/lib/avatars";
 import { isStanding } from "@/lib/engine";
 import type { Case, GameState, Suspect, SuspectState } from "@/lib/types";
 
@@ -45,14 +46,15 @@ function Token({ suspect, state, selected, onClick }: TokenProps) {
       } ${selected ? "outline outline-2 outline-gold" : ""}`}
       title={`${suspect.name} — ${suspect.role}`}
     >
-      {/* Initial tokens, murdoku style */}
-      <span className="font-display text-2xl leading-none">
-        {suspect.name
-          .split(" ")
-          .map((part) => part[0])
-          .slice(0, 2)
-          .join("")}
-      </span>
+      {/* DiceBear face — deterministic per person, murdoku style */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- inline data URI, no optimization needed */}
+      <img
+        src={avatarDataUri(suspect.id)}
+        alt=""
+        aria-hidden
+        loading="lazy"
+        className="size-11 rounded-full ring-1 ring-cream/10"
+      />
       <span className="w-full truncate text-[10px] leading-tight text-muted">{suspect.role}</span>
 
       {suspicionCount > 0 && (
@@ -119,14 +121,25 @@ export function Board({ caseData, state, compact = false }: BoardProps) {
 
       {!compact && selected && selectedState && (
         <div className="ml-karte rounded-sm p-3 text-sm leading-relaxed">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-display text-base">
-              {selected.name}{" "}
-              <span className="text-xs text-muted">· {GROUP_LABELS[selected.group]}</span>
-            </span>
-            <span className="text-xs text-muted">„{selected.claim}“</span>
+        <div className="flex items-start gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- inline data URI, no optimization needed */}
+          <img
+            src={avatarDataUri(selected.id)}
+            alt=""
+            aria-hidden
+            className="size-14 shrink-0 rounded-full ring-1 ring-gold/40"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-display text-base">
+                {selected.name}{" "}
+                <span className="text-xs text-muted">· {GROUP_LABELS[selected.group]}</span>
+              </span>
+              <span className="text-xs text-muted">{selected.claim}</span>
+            </div>
+            <p className="mt-1 text-muted">{selected.profile}</p>
           </div>
-          <p className="mt-1 text-muted">{selected.profile}</p>
+        </div>
 
           {selectedState.activeEliminations.length > 0 && (
             <div className="mt-2">
@@ -164,7 +177,7 @@ export function Board({ caseData, state, compact = false }: BoardProps) {
           )}
           {selectedState.acquitted && (
             <p className="ml-stempel mt-2 inline-block px-2 py-0.5 text-xs font-bold uppercase tracking-widest">
-              freigesprochen (Nacht {selectedState.acquitted.night})
+              entlastet (Nacht {selectedState.acquitted.night})
             </p>
           )}
         </div>

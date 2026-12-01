@@ -293,7 +293,7 @@ export function concludeAction(caseData: Case, state: GameState): GameState {
 export function nextNight(caseData: Case, state: GameState): GameState {
   if (state.night >= 3) {
     state.phase = "end";
-    state.endType = state.accusation?.correct ? "won" : "lost-time";
+    state.endType = state.identification?.correct ? "won" : "lost-time";
     return state;
   }
   state.night = (state.night + 1) as Night;
@@ -309,7 +309,7 @@ export function surrenderCase(state: GameState): GameState {
   return state;
 }
 
-export interface AccusationResult {
+export interface IdentificationResult {
   correct: boolean;
   suspectId: string;
   name: string;
@@ -317,11 +317,15 @@ export interface AccusationResult {
   lost: boolean;
 }
 
-/** Accusing is possible at any time: correct = win, wrong = 1 strike. */
-export function accuse(caseData: Case, state: GameState, suspectId: string): AccusationResult {
+/** Naming the culprit is possible at any time: correct = win, wrong = 1 strike. */
+export function identify(
+  caseData: Case,
+  state: GameState,
+  suspectId: string,
+): IdentificationResult {
   const suspect = suspectById(caseData, suspectId);
   const correct = caseData.truth.culpritId === suspectId;
-  state.accusation = {
+  state.identification = {
     night: state.night,
     slot: state.slot,
     suspectId,

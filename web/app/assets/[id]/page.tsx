@@ -1,6 +1,6 @@
-import { Chip } from "@heroui/react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Banknote, MapPin, User } from "lucide-react";
 
 import {
   DetailShell,
@@ -8,9 +8,12 @@ import {
 } from "@/components/detail-shell";
 import {
   formatAssetCategory,
+  formatCitizenshipFlags,
   formatLocation,
   formatNetWorth,
 } from "@/components/format";
+import { IconChip } from "@/components/icon-chip";
+import { assetCategoryIcon, DynamicIcon } from "@/components/icons";
 import { SourcesList } from "@/components/sources-list";
 import { getAsset } from "@/lib/data";
 
@@ -27,6 +30,12 @@ export default async function AssetPage({ params }: AssetPageProps) {
     ([, value]) => value != null && value !== "",
   );
 
+  const categoryIcon = assetCategoryIcon(asset.category);
+  const locationText = formatLocation(asset.location);
+  const locationCodes = [asset.location?.country].filter(
+    (code): code is string => Boolean(code),
+  );
+
   return (
     <DetailShell
       backHref={`/people/${asset.ownerPersonId}`}
@@ -35,39 +44,58 @@ export default async function AssetPage({ params }: AssetPageProps) {
       <p className="font-display text-sm font-medium tracking-[0.2em] text-[var(--hc-gold)] uppercase">
         Asset
       </p>
-      <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[var(--hc-ink)] sm:text-5xl">
-        {asset.name}
-      </h1>
+      <div className="mt-3 flex items-center gap-5">
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-[var(--hc-mist)] ring-1 ring-[var(--hc-ink)]/10 sm:size-20">
+          <DynamicIcon icon={categoryIcon} className="size-8 text-[var(--hc-gold)]" />
+        </span>
+        <h1 className="font-display text-4xl font-semibold tracking-tight text-[var(--hc-ink)] sm:text-5xl">
+          {asset.name}
+        </h1>
+      </div>
 
-      <dl className="mt-12 grid gap-8 sm:grid-cols-2">
-        <div>
-          <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+      <dl className="mt-12 grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
+          <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+            <DynamicIcon icon={categoryIcon} className="size-4 text-[var(--hc-gold)]" />
             Category
           </dt>
-          <dd className="mt-2">
-            <Chip>
-              <Chip.Label>{formatAssetCategory(asset.category)}</Chip.Label>
-            </Chip>
+          <dd className="mt-3">
+            <IconChip
+              icon={categoryIcon}
+              label={formatAssetCategory(asset.category)}
+              size="md"
+            />
           </dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
+          <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+            <Banknote className="size-4 text-[var(--hc-gold)]" aria-hidden />
             Estimated value
           </dt>
           <dd className="mt-2 font-display text-2xl font-semibold tabular-nums text-[var(--hc-ink)]">
             {formatNetWorth(asset.estimatedValueUsd)}
           </dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
+          <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+            <MapPin className="size-4 text-[var(--hc-gold)]" aria-hidden />
             Location
           </dt>
-          <dd className="mt-2 text-lg text-[var(--hc-ink)]">
-            {formatLocation(asset.location)}
+          <dd className="mt-2 flex flex-wrap items-center gap-x-2 text-lg text-[var(--hc-ink)]">
+            {locationText}
+            {locationText !== "—" && locationCodes.length > 0 ? (
+              <span
+                className="text-base leading-none"
+                title={locationCodes.join(", ")}
+              >
+                {formatCitizenshipFlags(locationCodes)}
+              </span>
+            ) : null}
           </dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
+          <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+            <User className="size-4 text-[var(--hc-gold)]" aria-hidden />
             Owner
           </dt>
           <dd className="mt-2 text-lg">

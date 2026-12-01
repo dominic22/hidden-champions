@@ -28,7 +28,7 @@ export const theLastStorm: Case = {
   intro: [
     "Drei Nächte, nachdem der Sturm die Brücke fortgerissen hat, sitzen Sie noch immer im Herrenhaus Lindenfels. Viktor Harlfinger, 61, Kunstsammler und Auktionator, wurde am ersten Abend gegen Mitternacht erschlagen aufgefunden — im eigenen Arbeitszimmer, unter einer Bronzeskulptur, die er angeblich seit dreißig Jahren besaß.",
     "Sie sind Kommissar und waren zu Gast, weil Harlfinger nach der Einbruchsserie Polizeischutz für seine Sammlung verlangt hatte. Nun ist die Brücke weg, das Telephon tot, und zwölf Menschen sind mit Ihnen eingeschlossen. Niemand kam herein. Niemand ging hinaus.",
-    "Morgen trägt die notdürftig reparierte Brücke wieder Lastwagen — und mit ihnen kommt die Staatsanwaltschaft, mit Akten und Spitzfindigkeiten. Sie haben drei Nächte. Das Raster vor Ihnen zeigt zwölf Gesichter. Eines davon lügt.",
+    "Morgen trägt die notdürftig reparierte Brücke wieder Lastwagen — und mit ihnen kommt die Staatsanwaltschaft, mit Akten und Spitzfindigkeiten. Sie haben drei Nächte. Zwölf Gesichter um Sie herum. Eines davon lügt.",
   ],
   victim: {
     name: "Viktor Harlfinger",
@@ -106,7 +106,7 @@ export const theLastStorm: Case = {
       age: 58,
       group: "family",
       profile:
-        "Die Ehefrau zweiter Klasse: perfekt gekleidet, perfekt beherrscht. Perfekt ausgerechnet im Erben.",
+        "Die zweite Ehefrau: perfekt gekleidet, perfekt beherrscht — und beim Erben perfekt ausgerechnet.",
       claim: "„Ich war den ganzen Abend mit Casimir im Salon. Über die Auktion, über den Sturm. Über uns.“",
     },
     {
@@ -116,7 +116,7 @@ export const theLastStorm: Case = {
       age: 34,
       group: "family",
       profile:
-        "Vergnügungen, Spielschulden, ein Erbe, das es nicht mehr gibt. Raucht auf dem Wintergarten, wenn das Haus ihn vergisst.",
+        "Vergnügungen, Spielschulden, ein Erbe, das es nicht mehr gibt. Raucht im Wintergarten, wenn das Haus ihn vergisst.",
       claim: "„Ich war draußen, dann in der Wagenhalle. Petrović hat mich gesehen.“",
     },
     {
@@ -126,8 +126,8 @@ export const theLastStorm: Case = {
       age: 29,
       group: "family",
       profile:
-        "Spielt Geige auf dem Dachboden, wo sie niemand hört. Hat dem Vater nie verziehen, was er mit zwanzig Uhrmachern hätte reparieren können.",
-      claim: "„Dachboden. Geige. Ida hat es gehört.“",
+        "Spielt Geige auf dem Dachboden, wo sie niemand hört. Der Vater zerbrach ihr mit sechzehn die erste Geige — und kaufte stattdessen Bronzen. Das hat sie ihm nie verziehen.",
+      claim: "„Ich war auf dem Dachboden und habe Geige gespielt. Ida Brunner hat es gehört.“",
     },
     {
       id: "augustin",
@@ -166,7 +166,7 @@ export const theLastStorm: Case = {
       age: 24,
       group: "staff",
       profile:
-        "Seit vier Monaten im Haus, seit vier Monaten zu spät erwischte Zigaretten. Hat Augen, die mehr sehen, als man ihr zutraut.",
+        "Erst seit vier Monaten im Haus — und schon öfter beim heimlichen Rauchen erwischt, als ihr lieb ist. Ihre Augen sehen mehr, als man ihr zutraut.",
       claim: "„Küche, den ganzen Abend. Ich habe nichts gesehen. Gar nichts.“",
     },
     {
@@ -224,8 +224,22 @@ export const theLastStorm: Case = {
   ],
 
   witnesses: [
-    { id: "wendt", name: "Dr. Emil Wendt", role: "Hausarzt, 63", age: 63 },
-    { id: "lindqvist", name: "Oskar Lindqvist", role: "Gutachter aus München, 53", age: 53 },
+    {
+      id: "wendt",
+      name: "Dr. Emil Wendt",
+      role: "Hausarzt, 63",
+      age: 63,
+      description:
+        "Hausarzt der Harlfingers seit drei Jahrzehnten. Er fand die Leiche, legte die Todeszeit fest — und wird als Erster über die Brücke gehen.",
+    },
+    {
+      id: "lindqvist",
+      name: "Oskar Lindqvist",
+      role: "Gutachter aus München, 53",
+      age: 53,
+      description:
+        "Unabhängiger Gutachter, herbeigerufen wegen der Einbruchsserie. Er sieht die Sammlung mit anderen Augen als das Haus.",
+    },
   ],
 
   positions: {
@@ -287,7 +301,7 @@ export const theLastStorm: Case = {
     },
     {
       id: "debt-note",
-      title: "Ein Zettel in Briehandschrift",
+      title: "Ein Zettel in flüchtiger Handschrift",
       text: "Auf dem Schreibtisch, unter der Rechnung an das Auktionshaus Reiss: „M. — letzte Zahlung. Danach ist Schluss.“ Schulden, ein Ultimatum, ein Initial. Maximilian?",
       source: { type: "search", locationId: "study" },
       effects: [
@@ -309,7 +323,7 @@ export const theLastStorm: Case = {
     {
       id: "expert-report",
       title: "Das Sammlungsfach — offen, nicht leer",
-      text: "Das Fach, das am ersten Abend klemmte, sitzt heute anders. Darin: Lindqvists Vorab-Telegramm aus München. „Patina unruhig. Sockelschrift keine Referenz. Muss die DENKERIN sehen.“ Und darunter, in Harlfingers Silberschrift, ein Termin, eigenhändig: „Sonnabend. F.“ Sonnabend. Der Tatabend. F.",
+      text: "Das Fach, das am ersten Abend klemmte, sitzt heute anders. Darin: Lindqvists Vorab-Telegramm aus München. „Patina unruhig. Sockelschrift in keinem Werkverzeichnis nachweisbar. Muss die DENKERIN sehen.“ Und darunter, in Harlfingers Silberschrift, ein Termin, eigenhändig: „Sonnabend. F.“ Sonnabend. Der Tatabend. F.",
       source: { type: "search", locationId: "study" },
       fromNight: 2,
       chain: true,
@@ -335,7 +349,7 @@ export const theLastStorm: Case = {
     {
       id: "spare-key",
       title: "Der zweite Schreibtischschlüssel",
-      text: "In der Werkzeugkiste, unter den Polierkissen: ein kleiner Bremsschlüssel zum Sammlungsfach, an eine rote Wollbommel gebunden. Auf dem Bommelband: frisches Bohnerwachs. Sie wissen, was Sie im Arbeitszimmer gelesen haben: Das Fach war abgeschlossen. Nur mit dem zweiten Schlüssel ließ es sich öffnen — und er lag nicht in Harlfingers Bund.",
+      text: "In der Werkzeugkiste, unter den Polierkissen: ein kleiner Zweitschlüssel zum Sammlungsfach, an eine rote Wollbommel gebunden. Auf dem Band: frisches Bohnerwachs. Sie wissen, was Sie im Arbeitszimmer gelesen haben: Das Fach war abgeschlossen. Nur mit dem zweiten Schlüssel ließ es sich öffnen — und er hing nicht in Harlfingers Schlüsselbund.",
       source: { type: "search", locationId: "studio" },
       fromNight: 3,
       requires: ["expert-report"],
@@ -363,7 +377,7 @@ export const theLastStorm: Case = {
     {
       id: "missing-glove",
       title: "Gelbe Handschuhe, unpaarig",
-      text: "In der Retuschierlade, hinter den Tuschbechern: gelbe Arbeitshandschuhe, gewaschen. Das linke Paar ist da. Das rechte fehlt — und der Staub um die Lücke sagt: seit dem Tatabend.",
+      text: "In der Retuschierlade, hinter den Tuschbechern: gelbe Arbeitshandschuhe, gewaschen. Das linke ist da. Das rechte fehlt — und der Staub um die Lücke sagt: seit dem Tatabend.",
       source: { type: "search", locationId: "studio" },
       fromNight: 3,
       effects: [
@@ -385,7 +399,7 @@ export const theLastStorm: Case = {
     {
       id: "wax-coat",
       title: "Der Wachsmantel",
-      text: "Hinter den Gästemänteln, halb in die Schattenwand gedrückt: ein langer Arbeitsmantel aus Wachstuch, frisch gebürstet — aber am Ärmelaufschlag sitzt ein dunkler Fleck, unter dem Saum getrocknet. Die Kragen sind klein. Die Absätze, die diesen Saum auf dem Stein abgenutzt haben, sind es auch.",
+      text: "Hinter den Gästemänteln, halb in die Schattenwand gedrückt: ein langer Arbeitsmantel aus Wachstuch, frisch gebürstet — aber am Ärmelaufschlag sitzt ein dunkler Fleck, unter dem Saum getrocknet. Der Kragen ist klein. Und die Absätze, die diesen Saum auf dem Stein abgenutzt haben, gehören keinen großen Füßen.",
       source: { type: "search", locationId: "conservatory" },
       fromNight: 2,
       chain: true,
@@ -402,7 +416,7 @@ export const theLastStorm: Case = {
     {
       id: "love-letters",
       title: "Rote Tinte in der Handtasche",
-      text: "In Frau Harlfingers Handtasche, unter dem Spiegel: zwei Briefe, rote Tinte, „C. R.“. „…was zwischen uns ist, bleibt zwischen uns — auch über den achten November hinaus. Halte Isabelle die Stange, sie hält uns die.“ Ein Liebhaber, der um Cover bittet. Für sich. Für eine andere.",
+      text: "In Frau Harlfingers Handtasche, unter dem Spiegel: zwei Briefe, rote Tinte, „C. R.“. „…was zwischen uns ist, bleibt zwischen uns — auch über den achten November hinaus. Halte du Isabelle die Stange — dann hält sie uns die.“ Ein Liebhaber, der um Deckung bittet. Für sich. Für eine andere.",
       source: { type: "search", locationId: "salon" },
       fromNight: 2,
       effects: [
@@ -415,7 +429,7 @@ export const theLastStorm: Case = {
     {
       id: "ledger-payments",
       title: "Die Haushaltsbücher",
-      text: "Zwischen Weihnacht und Fastenzeit, monatlich, ordentlich: 5.000 Mark an „A. R. — Beratungleistungen“. Keine Rechnung, kein Storno. Augustin Reiter unterschreibt beide Spalten. Beratungleistungen? Berät sich der Verwalter selbst?",
+      text: "Monatlich, ordentlich, über Jahre hinweg: 5.000 Mark an „A. R. — Beratungleistungen“. Keine Rechnung, kein Storno. Augustin Reiter unterschreibt beide Spalten. Beratungleistungen? Berät der Verwalter sich selbst?",
       source: { type: "search", locationId: "dining-room" },
       fromNight: 2,
       effects: [
@@ -431,7 +445,7 @@ export const theLastStorm: Case = {
     {
       id: "eleanore-1",
       title: "Eleanore Harlfinger — Salon",
-      text: "„Casimir und ich haben den Abend im Salon verbracht. Über die Auktion gesprochen, über den Sturm. Über uns.“ Sie hält dem Becher die Flamme zu lang hin. „Viktor zog sich nach dem Essen zurück — wie immer, wenn er wütend war. Und er war wütend, Kommissar. Seit dem Telegramm.“",
+      text: "„Casimir und ich haben den Abend im Salon verbracht. Über die Auktion gesprochen, über den Sturm. Über uns.“ Sie wärmt den Sherry an der Streichholzflamme — eine Sekunde zu lang, als müsse sie Zeit schinden. „Viktor zog sich nach dem Essen zurück — wie immer, wenn er wütend war. Und er war wütend, Kommissar. Seit dem Telegramm.“",
       source: { type: "interrogation", personId: "eleanore" },
     },
     {
@@ -444,14 +458,14 @@ export const theLastStorm: Case = {
         {
           type: "eliminate",
           suspects: ["fontaine"],
-          reason: "Alibi: Wein-Abend in der Werkstatt (Eleanore deckt Reiss)",
+          reason: "Alibi: Wein-Abend in der Werkstatt (Eleanores Deckung)",
         },
       ],
     },
     {
       id: "eleanore-recant",
       title: "Eleanore Harlfinger — Einbruch der Wahrheit",
-      text: "Sie sehen die Briefe an, dann sie. Der Sherry verliert. „Sie waren für niemanden bestimmt.“ Eine Pause, ein Fensterladen knallt. „Casimir war ab halb zehn bei mir. Im Salon. Er hat niemandem Wein gebracht — schon gar nicht um halb zehn. Er sagte, es sei besser, wenn beide Geschichten einander stützen. Ich habe gestützt, Kommissar. Was hat er getragen?“",
+      text: "Sie sehen die Briefe an, dann sie. Die Beherrschung bröckelt. „Sie waren für niemanden bestimmt.“ Eine Pause, ein Fensterladen knallt. „Casimir war ab halb zehn bei mir. Im Salon. Er hat niemandem Wein gebracht — schon gar nicht um halb zehn. Er sagte, es sei besser, wenn beide Geschichten einander stützen. Ich habe gestützt, Kommissar. Wofür er gestützt hat — das fragen Sie ihn selbst.“",
       source: { type: "interrogation", personId: "eleanore" },
       fromNight: 3,
       requires: ["love-letters"],
@@ -471,7 +485,7 @@ export const theLastStorm: Case = {
     {
       id: "maximilian-1",
       title: "Maximilian Harlfinger — Wackeliges Alibi",
-      text: "„Vater und ich hatten Krach. Wegen der Firma, wegen des Geldes — wegen allem.“ Er dreht die Zigarette, zündet sie nicht an. „Ich war draußen, habe geraucht. Um neun? Vielleicht. Danach… die Wagenhalle. Niemand sieht einen, wenn man es darauf anlegt.“",
+      text: "„Vater und ich hatten Krach. Wegen des Geldes, wegen des Erbes — wegen allem.“ Er dreht die Zigarette, zündet sie nicht an. „Ich war draußen, habe geraucht. Um neun? Vielleicht. Danach… die Wagenhalle. Niemand sieht einen, wenn man es darauf anlegt.“",
       source: { type: "interrogation", personId: "maximilian" },
       effects: [
         {
@@ -499,13 +513,13 @@ export const theLastStorm: Case = {
     {
       id: "katharina-1",
       title: "Katharina Harlfinger — Die Geige",
-      text: "„Ich habe meinem Vater nichts zu sagen. Und er mir nicht.“ Die Finger spielen ein stilles Stück auf der Tischkante. „Er hat meine Geige zerbrochen, als ich sechzehn war. Vor mir. Das hat er bezahlt, sagt man in so einem Haus. Ich sage: Geigen kann man ersetzen.“",
+      text: "„Ich habe meinem Vater nichts zu sagen. Und er mir nicht.“ Die Finger spielen ein stilles Stück auf der Tischkante. „Er hat meine Geige zerbrochen, als ich sechzehn war. Vor meinen Augen. In diesem Haus hat alles seinen Preis, sagt man. Ich sage: Geigen kann man ersetzen. Aber manche Rechnungen bleiben offen.“",
       source: { type: "interrogation", personId: "katharina" },
       effects: [
         {
           type: "suspicion",
           suspectId: "katharina",
-          reason: "Verjährter Hass — „das hat er bezahlt“ (Nacht 1)",
+          reason: "Alter Hass auf das Opfer — zerbrochene Geige (Aussage Nacht 1)",
         },
       ],
     },
@@ -540,7 +554,7 @@ export const theLastStorm: Case = {
     {
       id: "augustin-1",
       title: "Augustin Reiter — Portwein",
-      text: "„Ich saß mit Bernhard Holzer im Speisezimmer — bis halb elf, beim Portwein. Dreißig Jahre Verwaltung, Kommissar: An einem Abend wie diesem sitzt man nicht allein.“ Er zieht die Bücherkante gerade. „Die Bücher sind in Ordnung. Sie sind immer in Ordnung.“",
+      text: "„Ich saß mit Bernhard Holzer im Speisezimmer — bis halb elf, beim Portwein. Dreißig Jahre Verwaltung, Kommissar: An einem Abend wie diesem sitzt man nicht allein.“ Er rückt die Bücher zurecht. „Die Bücher sind in Ordnung. Sie sind immer in Ordnung.“",
       source: { type: "interrogation", personId: "augustin" },
       effects: [
         {
@@ -561,7 +575,7 @@ export const theLastStorm: Case = {
         {
           type: "suspicion",
           suspectId: "augustin",
-          reason: "Gesteht verdeckte Entnahmen — nestbeschmutzend, aber kein Mordmotiv",
+          reason: "Gesteht verdeckte Entnahmen — beschämend, aber kein Mordmotiv",
         },
       ],
     },
@@ -576,7 +590,7 @@ export const theLastStorm: Case = {
     {
       id: "brunner-2",
       title: "Ida Brunner — Die Geige vom Dachboden",
-      text: "„Fräulein Katharina hat um Viertel vor zehn Geige gespielt. Von dem Dachboden — ich hab es vom Treppenhaus gehört, ich trage ja immer hin.“ Sie zählt es wie eine Messe. „Kein Mensch spielt Geige, wenn er gerade jemanden erschlagen hat. Das ist etwas, das man weiß.“",
+      text: "„Fräulein Katharina hat um Viertel vor zehn Geige gespielt. Von dem Dachboden — ich hab es vom Treppenhaus gehört, ich trag ja immer etwas hin und her.“ Sie zählt es wie eine Messe. „Kein Mensch spielt Geige, wenn er gerade jemanden erschlagen hat. Das ist etwas, das man weiß.“",
       source: { type: "interrogation", personId: "brunner" },
       fromNight: 2,
       effects: [
@@ -618,7 +632,7 @@ export const theLastStorm: Case = {
     {
       id: "brunner-5",
       title: "Ida Brunner — Der Mantel",
-      text: "Sie beschreiben den Wachsmantel. „Der gehört Fräulein Fontaine. Sie trägt ihn immer in der Werkstatt — dreißig Jahre wasche ich Kleidung in diesem Haus, Kommissar, ich kenne jeden Aufschlag.“ Sie falten die Hände. „Wachs schützt vor Spiritus. Und vor allem, was unter dem Wachs passiert.“",
+      text: "Sie beschreiben den Wachsmantel. „Der gehört Fräulein Fontaine. Sie trägt ihn immer in der Werkstatt — dreißig Jahre wasche ich Kleidung in diesem Haus, Kommissar, ich kenne jeden Aufschlag.“ Sie falten die Hände. „Wachs schützt vor Spiritus. Und es verbirgt, was darunter passiert.“",
       source: { type: "interrogation", personId: "brunner" },
       fromNight: 3,
       requires: ["wax-coat"],
@@ -633,7 +647,7 @@ export const theLastStorm: Case = {
     {
       id: "petrovic-1",
       title: "Jovan Petrović — Wagenhalle",
-      text: "„Ich war in der Wagenhalle. Der Sturm hat am Tor gearbeitet — ich hab den Doppelriegel nachgezogen.“ Er steht breiter als nötig. „Niemand ist raus. Und Herrn Vogel fragen Sie besser nicht — der schläft bei Gewitter. Der Riegel hat Zeugen, Kommissar, keine.“",
+      text: "„Ich war in der Wagenhalle. Der Sturm hat am Tor gerüttelt — ich hab den Doppelriegel nachgezogen.“ Er steht breiter als nötig. „Niemand ist raus. Und Herrn Vogel fragen Sie besser nicht — der schläft bei Gewitter. Aber den Riegel hab ich gezogen, Kommissar. Zweimal nachgezogen, um genau zu sein.“",
       source: { type: "interrogation", personId: "petrovic" },
     },
     {
@@ -653,14 +667,13 @@ export const theLastStorm: Case = {
     {
       id: "petrovic-3",
       title: "Jovan Petrović — Zwanzig Mark",
-      text: "„Herr Reiss hat mir zwanzig Mark gegeben, damit ich nichts gesehen habe.“ Die Hände, die sonst alles in Ordnung bringen, suchen etwas zu tun. „Aber ich hab gesehen: Fräulein Fontaine, kurz vor zehn, auf dem Flur zur Garderobe. Sie hat gezittert. Ich hab gedacht: die friert. Im November friert man, Kommissar.“",
-      source: { type: "interrogation", personId: "petrovic" },
+      text: "„Herr Reiss hat mir zwanzig Mark gegeben, damit ich nichts gesehen habe.“ Die Hände, die sonst alles in Ordnung bringen, suchen etwas zu tun. „Aber ich hab gesehen: Fräulein Fontaine, kurz vor zehn, auf dem Flur zur Garderobe. Sie hat gezittert. Ich hab gedacht: die friert. Im November friert man, Kommissar.“",      source: { type: "interrogation", personId: "petrovic" },
       fromNight: 3,
       effects: [
         {
           type: "suspicion",
           suspectId: "reiss",
-          reason: "Bezahlte Schweigen — zwanzig Mark (Geständnis Petrović)",
+          reason: "Bezahlte Petrović für Schweigen — zwanzig Mark (Geständnis Petrović)",
         },
         {
           type: "suspicion",
@@ -700,7 +713,7 @@ export const theLastStorm: Case = {
     {
       id: "kovac-3",
       title: "Steffi Kovac — Die Handschuhe",
-      text: "„Ich hab nochmal nachgedacht, was ich gesehen hab.“ Sie spricht es jetzt runter wie eine Strafarbeit. „Die Hände. Sie trug Handschuhe — gelbe. So was hat nur die Werkstatt, wegen des Wachs und der Säure. Das ist alles. Das war alles, was ich weiß. Ich schwör’s.“",
+      text: "„Ich hab nochmal nachgedacht, was ich gesehen hab.“ Sie sagt es herunter wie eine Strafarbeit. „Die Hände. Sie trug Handschuhe — gelbe. So was hat nur die Werkstatt, wegen des Wachs und der Säure. Das ist alles. Das war alles, was ich weiß. Ich schwör’s.“",
       source: { type: "interrogation", personId: "kovac" },
       fromNight: 3,
       effects: [
@@ -720,21 +733,21 @@ export const theLastStorm: Case = {
     {
       id: "vogel-2",
       title: "Konstantin Vogel — Planen und Riegel",
-      text: "„Petrović war zwischen halb neun und zehndreiviertel am Tor — dreimal, wegen der Planen. Ich hab ihn jedes Mal gesehen, ich schlafe nämlich doch nicht.“ Der Stuhl knarrt. „Und die Telephonleitung war schon kurz nach neun tot. Ich hab es gemeldet. Niemand wollte es hören — dann war es halt der Sturm.“",
+      text: "„Petrović war zwischen halb zehn und halb elf am Tor — dreimal, wegen der Planen. Ich hab ihn jedes Mal gesehen, ich schlafe nämlich doch nicht.“ Der Stuhl knarrt. „Und die Telephonleitung war schon kurz nach neun tot. Ich hab es gemeldet. Niemand wollte es hören — dann war es halt der Sturm.“",
       source: { type: "interrogation", personId: "vogel" },
       fromNight: 2,
       effects: [
         {
           type: "eliminate",
           suspects: ["petrovic"],
-          reason: "Alibi: mehrfach am Tor gesehen, 21:30–22:45 (Aussage Vogel)",
+          reason: "Alibi: mehrfach am Tor gesehen, 21:30–22:30 (Aussage Vogel)",
         },
       ],
     },
     {
       id: "vogel-3",
       title: "Konstantin Vogel — Das Notizbuch",
-      text: "„Ich kann Ihnen nichts sagen, was Sie nicht besser wissen.“ Er rückt die Mütze zurecht. „Aber Dr. Wendt hat die Leiche angesehen, nicht ich. Und der ist jetzt über alle Berge. Sein Notizbuch ist noch im Gästezimmer — zuständiger als alles, was ich je zu sagen hatte.“",
+      text: "„Ich kann Ihnen nichts sagen, was Sie nicht besser wissen.“ Er rückt die Mütze zurecht. „Aber Dr. Wendt hat die Leiche angesehen, nicht ich. Und der ist jetzt über alle Berge. Sein Notizbuch liegt noch im Gästezimmer — es weiß mehr, als ich je zu sagen hatte.“",
       source: { type: "interrogation", personId: "vogel" },
       fromNight: 3,
     },
@@ -756,7 +769,7 @@ export const theLastStorm: Case = {
     {
       id: "reiss-2",
       title: "Dr. Casimir Reiss — Stange halten",
-      text: "„Sie meinen, ich widerspräche mich?“ Das Lächeln wird eine Nummer enger. „Madame und Isabelle — ich halte beiden die Stange, ja. Gewitter, Champagner, ein Haus voller Erben: Was soll ein Handelnder tun? Fragen Sie lieber, wer die Auktion wollte. Nicht wer sie bezweifelt hätte.“",
+      text: "„Sie meinen, ich widerspräche mich?“ Das Lächeln wird eine Nummer enger. „Madame und Isabelle — ich halte beiden die Stange, ja. Gewitter, Champagner, ein Haus voller Erben: Was soll ein Handelnder tun? Fragen Sie lieber, wer die Auktion wollte — nicht, wen ihre Wahrheit ruiniert hätte.“",
       source: { type: "interrogation", personId: "reiss" },
       fromNight: 2,
     },
@@ -790,7 +803,7 @@ export const theLastStorm: Case = {
     {
       id: "fontaine-2",
       title: "Isabelle Fontaine — Verteidigung",
-      text: "„Das Gutachten ist eine Beleidigung.“ Zum ersten Mal wird die Stimme lauter, und sie merkt es selbst. „Lindqvist sieht Gespenster. Die Denkerin ist seit dreißig Jahren in diesem Haus — fragen Sie Frau Brunner, die stubst sie jeden Dienstag.“ Sie atmet. „Sie blüht nicht, Kommissar. Sie patiniert. Langsam. Wie alles hier.“",
+      text: "„Das Gutachten ist eine Beleidigung.“ Zum ersten Mal wird die Stimme lauter, und sie merkt es selbst. „Lindqvist sieht Gespenster. Die Denkerin ist seit dreißig Jahren in diesem Haus — fragen Sie Frau Brunner, die staubt sie jeden Dienstag.“ Sie atmet. „Sie blüht nicht, Kommissar. Sie patiniert. Langsam. Wie alles hier.“",
       source: { type: "interrogation", personId: "fontaine" },
       fromNight: 2,
       requires: ["expert-report"],
@@ -832,7 +845,7 @@ export const theLastStorm: Case = {
     {
       id: "holzer-augustin",
       title: "Bernhard Holzer — Portwein, kollektiv",
-      text: "„Augustin und ich — Speisezimmer, Portwein, bis halb elf. Bei dem Sturm trinkt man nicht allein, und lügen kann er auch nicht, der Alte.“ Holzer wird einfallsreicher beim dritten Glas. „Was er genommen hat, hat er dem Haus genommen, nicht einem Menschen. Verstehen Sie den Unterschied, Kommissar: Er ist ein Dieb mit Schlaflied. Kein Mörder.“",
+      text: "„Augustin und ich — Speisezimmer, Portwein, bis halb elf. Bei dem Sturm trinkt man nicht allein, und lügen kann er auch nicht, der Alte.“ Holzer wird einfallsreicher beim dritten Glas. „Was er genommen hat, hat er dem Haus genommen, nicht einem Menschen. Verstehen Sie den Unterschied, Kommissar: Er ist ein Dieb im Schlaf. Kein Mörder.“",
       source: { type: "interrogation", personId: "holzer" },
       fromNight: 2,
       effects: [
@@ -866,7 +879,7 @@ export const theLastStorm: Case = {
     {
       id: "stern-2",
       title: "Miriam Stern — Der zweite Schlüssel",
-      text: "„Er hat mir befohlen, das Telegramm nicht ins Ablagefach zu tun. ›Es bleibt drin‹ — im Sammlungsfach.“ Sie zählt die Öffnungen der Schreibmaschine, konzentriert. „Das Fach ging nur mit dem kleinen Schlüssel. Der Herr hatte zwei — einen am Bund. Und einen… ich weiß nicht mehr. Im Safe. Oder er lag in der Werkstatt? Es war so viel an dem Abend.“",
+      text: "„Er hat mir befohlen, das Telegramm nicht ins Ablagefach zu tun. ›Es bleibt drin‹ — im Sammlungsfach.“ Sie zählt die Öffnungen der Schreibmaschine, konzentriert. „Das Fach ging nur mit dem kleinen Schlüssel. Der Herr hatte zwei — einen am Schlüsselbund, immer bei sich. Und einen… ich weiß nicht mehr. Im Safe. Oder er lag in der Werkstatt? Es war so viel an dem Abend.“",
       source: { type: "interrogation", personId: "stern" },
       fromNight: 2,
     },
@@ -889,7 +902,7 @@ export const theLastStorm: Case = {
     {
       id: "wendt-1",
       title: "Dr. Emil Wendt — Der Arzt",
-      text: "„Ich habe ihn gegen Mitternacht gesehen, wie immer der Erste bei Gewitter.“ Der Arzt wäscht sich die Hände, obwohl sie längst trocken sind. „Ein Schlag, Schädelbasis, die Wucht einer Bronze dieser Klasse. Die Hände? Kaum Verteidigung. Er kannte seinen Mörder, Kommissar. Das ist keine Medizin, das ist eine Vermutung — aber ich sterbe nicht mehr lang, und Sie wissen es auch.“",
+      text: "„Ich habe ihn gegen Mitternacht gesehen — wie immer war ich der Erste bei Gewitter.“ Der Arzt wäscht sich die Hände, obwohl sie längst trocken sind. „Ein Schlag, Schädelbasis, die Wucht einer Bronze dieser Klasse. Die Hände? Kaum Verteidigung. Er kannte seinen Mörder, Kommissar. Das ist keine Medizin, das ist eine Vermutung — aber ich bleibe nicht mehr lang, und das wissen Sie auch.“",
       source: { type: "interrogation", personId: "wendt" },
       onlyNight: 1,
       once: true,
@@ -899,12 +912,12 @@ export const theLastStorm: Case = {
     {
       id: "wendt-2",
       title: "Dr. Emil Wendt — Wachs unter den Nägeln",
-      text: "„Ein Wort noch, Kommissar, meine Droschke wartet.“ An der Tür, halb angezogener Mantel. „Unter den Fingernägeln des Toten: keine Blutreste — Wachsschmiere. Frisch. Er hat im Fallen über den Ärmel dessen gestrichen, was ihn erschlug. Ein Mantel aus Wachstuch, wie ihn die Werkstatt trägt. Und in dieser Werkstatt arbeitet eine Frau, die nie gefriert.“",
+      text: "„Ein Wort noch, Kommissar, mein Wagen wartet.“ An der Tür, halb angezogener Mantel. „Unter den Fingernägeln des Toten: keine Blutreste — Wachsschmiere. Frisch. Im Fallen hat er über den Mantelärmel dessen gestrichen, der ihn erschlug. Ein Mantel aus Wachstuch, wie ihn die Werkstatt trägt. Und in dieser Werkstatt arbeitet eine Frau, die nie gefriert.“",
       source: { type: "interrogation", personId: "wendt" },
       onlyNight: 1,
       once: true,
       missedText:
-        "Dr. Wendts Abschiedsbefund — Wachsschmiere unter den Fingernägeln des Opfers — ist mit ihm über die Brücke gegangen. Der früheste physische Hinweis auf die Werkstatt bleibt Ihnen erspart geblieben.",
+        "Dr. Wendts Abschiedsbefund — Wachsschmiere unter den Fingernägeln des Opfers — ist mit ihm über die Brücke gegangen. Der früheste physische Hinweis auf die Werkstatt ist Ihnen entgangen.",
       effects: [
         {
           type: "suspicion",
@@ -916,12 +929,12 @@ export const theLastStorm: Case = {
     {
       id: "lindqvist-1",
       title: "Oskar Lindqvist — Zweifel",
-      text: "„Die Denkerin — ich habe sie in München schon gesehen, im Vorbeigehen, im Katalog.“ Der Gutachter spricht leise, wie in einer Kirche. „Die Patina dieser hier ist… schnell. Manchmal ist schnell nur Sturm und Alter. Manchmal ist schnell auch nur: jemand, der keine Zeit hatte. Sehen Sie selbst hin, Kommissar. Sehen Sie genau hin.“",
+      text: "„Die Denkerin — ich habe sie in München schon gesehen, im Vorbeigehen, im Katalog.“ Der Gutachter spricht leise, wie in einer Kirche. „Die Patina dieser hier wirkt… eilig. Manchmal ist Eile nur Sturm und Alter. Manchmal ist Eile auch nur: jemand, der keine Zeit hatte. Sehen Sie selbst hin, Kommissar. Sehen Sie genau hin.“",
       source: { type: "interrogation", personId: "lindqvist" },
       onlyNight: 1,
       once: true,
       missedText:
-        "Lindqvists erster Zweifel an der Denkerin — „die Patina ist schnell“ — haben Sie nie gehört. Er reiste nach der zweiten Nacht ab.",
+        "Lindqvists erster Zweifel an der Denkerin — „die Patina wirkt eilig“ — haben Sie nie gehört. Er reiste nach der zweiten Nacht ab.",
     },
     {
       id: "lindqvist-2",
@@ -950,7 +963,7 @@ export const theLastStorm: Case = {
         "Die erste Nacht nach dem Mord. Der Sturm hat nachgelassen, das Haus nicht. Niemand kann abreisen — außer einem, und der geht bei Morgengrauen. Vier Zeitfenster, bevor das Haus schlafen geht. Was zuerst?",
       worldChanges: [
         "Dr. Wendt reist bei Morgengrauen ab, über die notdürftig reparierte Brücke. Sein Wissen geht mit.",
-        "Jemand hat in der Nacht am Arbeitszimmer-Schreibtisch gehandelt: Die Schublade, die gestern klemmte, sitzt heute anders.",
+        "Jemand hat in der Nacht am Arbeitszimmer-Schreibtisch hantiert: Die Schublade, die gestern klemmte, sitzt heute anders.",
         "Maximilian verbringt den Tag mit Petrović — man hat sich „wiedererkannt“.",
         "Die Telephonleitung bleibt tot. Die Staatsanwaltschaft kommt, sobald die Brücke Lastwagen trägt — man rechnet mit dem Ende der dritten Nacht.",
       ],
@@ -959,9 +972,9 @@ export const theLastStorm: Case = {
       number: 2,
       title: "Zweite Nacht — Was das Haus erzählt",
       intro:
-        "Die zweite Nacht. Die Gesellschaft kennt Sie jetzt — und Sie sie. Wer nicht befragt wurde, hatte Zeit nachzudenken; wer befragt wurde, hatte Zeit, seiner Version zu trauen. Die Welt hat weitergearbeitet. Ihr Raster auch.",
+        "Die zweite Nacht. Die Gesellschaft kennt Sie jetzt — und Sie sie. Wer nicht befragt wurde, hatte Zeit nachzudenken; wer befragt wurde, hatte Zeit, seiner Version zu trauen. Die Welt hat weitergearbeitet. Ihr Verdacht auch.",
       worldChanges: [
-        "Lindqvist ist zurück in München — sein Signatur-Befund bleibt, was er war: unausgesprochen oder gehört.",
+        "Lindqvist ist zurück in München — sein Signatur-Befund ist mit ihm gegangen. Es sei denn, Sie haben ihn gehört, bevor er fuhr.",
         "Fontaine lässt nachts das Licht in der Werkstatt brennen. Frau Brunner hat es ihr verboten — die Werkstatt bleibt trotzdem hell.",
         "In der Garderobe im Wintergarten hängen die Mäntel heute alle frisch gebürstet. Ein dunkler Fleck wollte nicht weg.",
         "Die Alibis im Haus klingen runder. Nicht wahrer — runder.",
@@ -971,10 +984,10 @@ export const theLastStorm: Case = {
       number: 3,
       title: "Dritte Nacht — Die letzte Nacht",
       intro:
-        "Die letzte Nacht. Morgen trägt die Brücke wieder, und mit ihr kommt die Staatsanwaltschaft — mit Akten, nicht mit Fragen. Sie haben vier Fenster, um zu enden, womit Sie begonnen haben: einer Frage. Anklage — oder Übergabe.",
+        "Die letzte Nacht. Morgen trägt die Brücke wieder Lastwagen — und mit ihnen kommt die Staatsanwaltschaft, mit Akten, nicht mit Fragen. Sie haben vier Zeitfenster, um den Fall zu beenden. Benennen — oder Übergabe.",
       worldChanges: [
         "Fontaine packt Kisten. „Restaurierungen in externen Beständen“, heißt es im Haus. Die Kisten sind zu klein für Skulpturen.",
-        "Der Wintergarten ist heute abgeriegelt — irgendjemand hat eine neue Angewohnheit mit Garderoben.",
+        "Der Wintergarten ist heute abgeriegelt — jemand will nicht, dass man noch einmal in die Garderobe sieht.",
         "Im Haus spricht niemand mehr über die Auktion. Im Haus spricht niemand mehr.",
       ],
     },
@@ -983,7 +996,7 @@ export const theLastStorm: Case = {
   truth: {
     culpritId: "fontaine",
     courseOfEvents: [
-      "21:05 — Harlfinger ruft wutentbrannt in München an: Lindqvists Vorab-Gutachten bestätigt seinen Verdacht. Der Anruf endet mit der toten Leitung des Sturms. (Frau Brunner hörte „Schwindler“ — Katharina, über dem Dachboden, hörte das Ende: „Lügnerin“. Beides war wahr.)",
+      "21:05 — Harlfinger ruft wutentbrannt in München an: Lindqvists Vorab-Gutachten bestätigt seinen Verdacht. Der Anruf endet mit der toten Leitung des Sturms. (Frau Brunner hörte „Schwindler“ — Katharina, auf dem Dachboden, hörte das Ende: „Lügnerin“. Beides war wahr.)",
       "21:15 — Harlfinger lässt das Telegramm und seine eigene Silbernotiz auf den Schreibtisch legen: „Sonnabend. F.“ Er klingelt nach der Restauratorin. Isabelle Fontaine kommt hoch.",
       "21:25 — Konfrontation: Er zeigt auf die Denkerin — „Von Ihnen“. Er kündigt das Ende der Auktion, die Anzeige, das Ende ihres Namens an. Neun Jahre lang hat sie die Sammlung dieses Hauses überlebt gelogen — mit ihm, für ihn, für Reiss.",
       "21:40 — Fontaine hebt die Denkerin — sie weiß, wie man sie trägt — und schlägt zu. Harlfinger fällt gegen die Tischkante; sein Ärmel streift im Fallen den Wachsmantel, Wachstropfen fallen auf die Kante. Blut spritzt auf ihren Ärmelaufschlag.",

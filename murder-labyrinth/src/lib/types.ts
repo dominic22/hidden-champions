@@ -29,6 +29,8 @@ export interface Witness {
   name: string;
   role: string;
   age: number;
+  /** Short description for the people list (planning, left column). */
+  description?: string;
 }
 
 export interface Location {
@@ -157,7 +159,7 @@ export interface GameState {
   /** `${locationId}:${night}` — searched this night. */
   searched: string[];
   strikes: string[];
-  accusation?: { night: number; slot: number; suspectId: string; correct: boolean };
+  identification?: { night: number; slot: number; suspectId: string; correct: boolean };
   log: ActionLog[];
   /** Missed one-time clues (missed chances). */
   missed: string[];

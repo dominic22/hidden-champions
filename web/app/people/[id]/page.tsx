@@ -1,7 +1,9 @@
-import { Chip, Table } from "@heroui/react";
+import { Table } from "@heroui/react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Banknote, MapPin, Users } from "lucide-react";
 
+import { Avatar } from "@/components/avatar";
 import {
   DetailSection,
   DetailShell,
@@ -9,7 +11,7 @@ import {
 } from "@/components/detail-shell";
 import {
   formatAssetCategory,
-  formatCitizenship,
+  formatCitizenshipFlags,
   formatHoldingRole,
   formatNetWorth,
   formatPercent,
@@ -18,7 +20,14 @@ import {
   formatStakeType,
   formatWealthSource,
 } from "@/components/format";
-import { SourcesList } from "@/components/sources-list";
+import { IconChip } from "@/components/icon-chip";
+import {
+  assetCategoryIcon,
+  DynamicIcon,
+  relationshipTypeIcon,
+  SECTION_ICONS,
+  wealthSourceIcon,
+} from "@/components/icons";import { SourcesList } from "@/components/sources-list";
 import { getChampion } from "@/lib/data";
 
 type PersonPageProps = {
@@ -33,23 +42,34 @@ export default async function PersonPage({ params }: PersonPageProps) {
   const { person, latest, netWorth, assets, holdings, relationships } =
     champion;
 
+  const wealthIcon = wealthSourceIcon(person.primaryWealthSource);
+
   return (
     <DetailShell backHref="/#directory" backLabel="Back to roster">
-      <p className="font-display text-sm font-medium tracking-[0.2em] text-[var(--hc-gold)] uppercase">
-        {formatRank(latest?.rank)} · {person.status}
-      </p>
-      <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[var(--hc-ink)] sm:text-5xl">
-        {person.name.full}
-      </h1>
+      <div className="flex flex-col gap-8 sm:flex-row sm:items-center">
+        <Avatar
+          seed={person.id}
+          className="size-24 shrink-0 rounded-3xl bg-[var(--hc-mist)] object-cover ring-1 ring-[var(--hc-ink)]/10 sm:size-28"
+        />
+        <div className="min-w-0">
+          <p className="font-display text-sm font-medium tracking-[0.2em] text-[var(--hc-gold)] uppercase">
+            {formatRank(latest?.rank)} · {person.status}
+          </p>
+          <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[var(--hc-ink)] sm:text-5xl">
+            {person.name.full}
+          </h1>
+        </div>
+      </div>
       {person.summary ? (
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[var(--hc-muted)]">
           {person.summary}
         </p>
       ) : null}
 
-      <dl className="mt-12 grid gap-8 sm:grid-cols-2">
-        <div>
-          <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+      <dl className="mt-12 grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
+          <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+            <Banknote className="size-4 text-[var(--hc-gold)]" aria-hidden />
             Net worth
           </dt>
           <dd className="mt-2 font-display text-3xl font-semibold tabular-nums text-[var(--hc-ink)]">
@@ -61,38 +81,50 @@ export default async function PersonPage({ params }: PersonPageProps) {
             </p>
           ) : null}
         </div>
-        <div>
-          <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
+          <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+            <DynamicIcon
+              icon={wealthIcon}
+              className="size-4 text-[var(--hc-gold)]"
+            />
             Primary wealth source
           </dt>
-          <dd className="mt-2">
-            <Chip>
-              <Chip.Label>
-                {formatWealthSource(person.primaryWealthSource)}
-              </Chip.Label>
-            </Chip>
+          <dd className="mt-3">
+            <IconChip
+              icon={wealthIcon}
+              label={formatWealthSource(person.primaryWealthSource)}
+              size="md"
+            />
           </dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
+          <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+            <Users className="size-4 text-[var(--hc-gold)]" aria-hidden />
             Citizenship
           </dt>
-          <dd className="mt-2 text-lg text-[var(--hc-ink)]">
-            {formatCitizenship(person.citizenship)}
+          <dd
+            className="mt-3 text-2xl leading-none"
+            title={person.citizenship.join(", ")}
+          >
+            {formatCitizenshipFlags(person.citizenship)}
           </dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
+          <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+            <MapPin className="size-4 text-[var(--hc-gold)]" aria-hidden />
             Residence
           </dt>
-          <dd className="mt-2 text-lg text-[var(--hc-ink)]">
-            {formatCitizenship(person.residenceCountries)}
+          <dd
+            className="mt-3 text-2xl leading-none"
+            title={person.residenceCountries.join(", ")}
+          >
+            {formatCitizenshipFlags(person.residenceCountries)}
           </dd>
         </div>
       </dl>
 
       {netWorth.length > 1 ? (
-        <DetailSection title="Net worth history">
+        <DetailSection title="Net worth history" icon={SECTION_ICONS.netWorth}>
           <Table>
             <Table.ScrollContainer>
               <Table.Content aria-label="Net worth history">
@@ -123,7 +155,7 @@ export default async function PersonPage({ params }: PersonPageProps) {
       ) : null}
 
       {assets.length > 0 ? (
-        <DetailSection title="Assets">
+        <DetailSection title="Assets" icon={SECTION_ICONS.assets}>
           <Table>
             <Table.ScrollContainer>
               <Table.Content aria-label="Assets">
@@ -133,28 +165,38 @@ export default async function PersonPage({ params }: PersonPageProps) {
                   <Table.Column>Est. value</Table.Column>
                 </Table.Header>
                 <Table.Body>
-                  {assets.map((asset) => (
-                    <Table.Row key={asset.id} id={asset.id}>
-                      <Table.Cell>
-                        <Link
-                          href={`/assets/${asset.id}`}
-                          className={entityLinkClassName()}
-                        >
-                          {asset.name}
-                        </Link>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <Chip size="sm" variant="soft">
-                          <Chip.Label>
-                            {formatAssetCategory(asset.category)}
-                          </Chip.Label>
-                        </Chip>
-                      </Table.Cell>
-                      <Table.Cell className="tabular-nums">
-                        {formatNetWorth(asset.estimatedValueUsd)}
-                      </Table.Cell>
-                    </Table.Row>
-                  ))}
+                  {assets.map((asset) => {
+                    const categoryIcon = assetCategoryIcon(asset.category);
+                    return (
+                      <Table.Row key={asset.id} id={asset.id}>
+                        <Table.Cell>
+                          <div className="flex items-center gap-3">
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--hc-mist)]">
+                              <DynamicIcon
+                                icon={categoryIcon}
+                                className="size-4 text-[var(--hc-gold)]"
+                              />
+                            </span>
+                            <Link
+                              href={`/assets/${asset.id}`}
+                              className={entityLinkClassName()}
+                            >
+                              {asset.name}
+                            </Link>
+                          </div>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <IconChip
+                            icon={categoryIcon}
+                            label={formatAssetCategory(asset.category)}
+                          />
+                        </Table.Cell>
+                        <Table.Cell className="tabular-nums">
+                          {formatNetWorth(asset.estimatedValueUsd)}
+                        </Table.Cell>
+                      </Table.Row>
+                    );
+                  })}
                 </Table.Body>
               </Table.Content>
             </Table.ScrollContainer>
@@ -163,7 +205,7 @@ export default async function PersonPage({ params }: PersonPageProps) {
       ) : null}
 
       {holdings.length > 0 ? (
-        <DetailSection title="Holdings">
+        <DetailSection title="Holdings" icon={SECTION_ICONS.holdings}>
           <Table>
             <Table.ScrollContainer>
               <Table.Content aria-label="Holdings">
@@ -177,19 +219,27 @@ export default async function PersonPage({ params }: PersonPageProps) {
                   {holdings.map((holding) => (
                     <Table.Row key={holding.id} id={holding.id}>
                       <Table.Cell>
-                        <div className="flex flex-col gap-1">
-                          <Link
-                            href={`/organizations/${holding.organizationId}`}
-                            className={entityLinkClassName()}
-                          >
-                            {holding.organizationName ?? holding.organizationId}
-                          </Link>
-                          <Link
-                            href={`/holdings/${holding.id}`}
-                            className="text-sm text-[var(--hc-muted)] underline-offset-2 hover:underline"
-                          >
-                            View holding
-                          </Link>
+                        <div className="flex items-center gap-3">
+                          <Avatar
+                            kind="org"
+                            seed={holding.organizationId}
+                            className="size-8 shrink-0 rounded-lg bg-[var(--hc-mist)] object-cover ring-1 ring-[var(--hc-ink)]/10"
+                          />
+                          <div className="flex flex-col gap-1">
+                            <Link
+                              href={`/organizations/${holding.organizationId}`}
+                              className={entityLinkClassName()}
+                            >
+                              {holding.organizationName ??
+                                holding.organizationId}
+                            </Link>
+                            <Link
+                              href={`/holdings/${holding.id}`}
+                              className="text-sm text-[var(--hc-muted)] underline-offset-2 hover:underline"
+                            >
+                              View holding
+                            </Link>
+                          </div>
                         </div>
                       </Table.Cell>
                       <Table.Cell>
@@ -211,7 +261,10 @@ export default async function PersonPage({ params }: PersonPageProps) {
       ) : null}
 
       {relationships.length > 0 ? (
-        <DetailSection title="Relationships">
+        <DetailSection
+          title="Relationships"
+          icon={SECTION_ICONS.relationships}
+        >
           <Table>
             <Table.ScrollContainer>
               <Table.Content aria-label="Relationships">
@@ -221,34 +274,61 @@ export default async function PersonPage({ params }: PersonPageProps) {
                   <Table.Column>To</Table.Column>
                 </Table.Header>
                 <Table.Body>
-                  {relationships.map((relationship) => (
-                    <Table.Row key={relationship.id} id={relationship.id}>
-                      <Table.Cell>
-                        <Link
-                          href={`/relationships/${relationship.id}`}
-                          className={entityLinkClassName()}
-                        >
-                          {formatRelationshipType(relationship.type)}
-                        </Link>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <Link
-                          href={relationship.fromHref}
-                          className={entityLinkClassName()}
-                        >
-                          {relationship.fromLabel}
-                        </Link>
-                      </Table.Cell>
-                      <Table.Cell>
-                        <Link
-                          href={relationship.toHref}
-                          className={entityLinkClassName()}
-                        >
-                          {relationship.toLabel}
-                        </Link>
-                      </Table.Cell>
-                    </Table.Row>
-                  ))}
+                  {relationships.map((relationship) => {
+                    const relationshipIcon = relationshipTypeIcon(
+                      relationship.type,
+                    );
+                    return (
+                      <Table.Row key={relationship.id} id={relationship.id}>
+                        <Table.Cell>
+                          <div className="flex items-center gap-2.5">
+                            <DynamicIcon
+                              icon={relationshipIcon}
+                              className="size-4 shrink-0 text-[var(--hc-gold)]"
+                            />
+                            <Link
+                              href={`/relationships/${relationship.id}`}
+                              className={entityLinkClassName()}
+                            >
+                              {formatRelationshipType(relationship.type)}
+                            </Link>
+                          </div>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <div className="flex items-center gap-2.5">
+                            {relationship.from.kind === "person" ? (
+                              <Avatar
+                                seed={relationship.from.id}
+                                className="size-7 shrink-0 rounded-full bg-[var(--hc-mist)] object-cover ring-1 ring-[var(--hc-ink)]/10"
+                              />
+                            ) : null}
+                            <Link
+                              href={relationship.fromHref}
+                              className={entityLinkClassName()}
+                            >
+                              {relationship.fromLabel}
+                            </Link>
+                          </div>
+                        </Table.Cell>
+                        <Table.Cell>
+                          <div className="flex items-center gap-2.5">
+                            {relationship.to.kind === "person" ? (
+                              <Avatar
+                                seed={relationship.to.id}
+                                className="size-7 shrink-0 rounded-full bg-[var(--hc-mist)] object-cover ring-1 ring-[var(--hc-ink)]/10"
+                              />
+                            ) : null}
+                            <Link
+                              href={relationship.toHref}
+                              className={entityLinkClassName()}
+                            >
+                              {relationship.toLabel}
+                            </Link>
+                          </div>
+                        </Table.Cell>
+                      </Table.Row>
+                    );
+                  })}
                 </Table.Body>
               </Table.Content>
             </Table.ScrollContainer>

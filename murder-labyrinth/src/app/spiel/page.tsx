@@ -5,7 +5,7 @@ import { theLastStorm } from "@/lib/cases/the-last-storm";
 import { useGame } from "@/lib/store";
 
 export default function PlayPage() {
-  const { state, ready, lastAction, act, proceed, beginNextNight, makeAccusation, giveUp, start } =
+  const { state, ready, lastAction, act, proceed, beginNextNight, identifySuspect, giveUp, start } =
     useGame(theLastStorm);
 
   if (!ready) {
@@ -39,8 +39,8 @@ export default function PlayPage() {
           </p>
         </div>
         <p className="text-xs text-muted">
-          Drei Nächte, je vier Zeitfenster. Jede Handlung verbraucht ein Fenster. Anklage jederzeit —
-          wer dreimal falsch anklagt, verliert den Fall.
+          Drei Nächte, je vier Zeitfenster. Jede Handlung verbraucht ein Fenster. Den Täter können
+          Sie jederzeit benennen — wer dreimal falsch liegt, verliert den Fall.
         </p>
         <button
           type="button"
@@ -61,7 +61,7 @@ export default function PlayPage() {
       onAction={act}
       onProceed={proceed}
       onNextNight={beginNextNight}
-      onAccuse={makeAccusation}
+      onIdentify={identifySuspect}
       onSurrender={giveUp}
       onRestart={start}
     />

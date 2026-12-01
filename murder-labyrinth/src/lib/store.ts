@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 
 import {
-  accuse,
   chainProgress,
   concludeAction,
   createInitialState,
+  identify,
   nextNight,
   runAction,
   surrenderCase,
-  type AccusationResult,
+  type IdentificationResult,
 } from "@/lib/engine";
 import type { Case, GameState } from "@/lib/types";
 
@@ -29,7 +29,7 @@ export function useGame(caseData: Case) {
   const [state, setState] = useState<GameState | null>(null);
   const [ready, setReady] = useState(false);
   const [lastAction, setLastAction] = useState<LastAction | null>(null);
-  const [lastAccusation, setLastAccusation] = useState<AccusationResult | null>(null);
+  const [lastIdentification, setLastIdentification] = useState<IdentificationResult | null>(null);
 
   // Load the saved state (browser only). Deferred via a timeout so the
   // setState does not fire synchronously inside the effect.
@@ -57,14 +57,14 @@ export function useGame(caseData: Case) {
 
   const start = useCallback(() => {
     setLastAction(null);
-    setLastAccusation(null);
+    setLastIdentification(null);
     setState(createInitialState(caseData));
   }, [caseData]);
 
   const reset = useCallback(() => {
     window.localStorage.removeItem(STORAGE_KEY(caseData.id));
     setLastAction(null);
-    setLastAccusation(null);
+    setLastIdentification(null);
     setState(null);
   }, [caseData.id]);
 
@@ -108,16 +108,16 @@ export function useGame(caseData: Case) {
     });
   }, [caseData]);
 
-  const makeAccusation = useCallback(
+  const identifySuspect = useCallback(
     (suspectId: string) => {
-      let result: AccusationResult | null = null;
+      let result: IdentificationResult | null = null;
       setState((prev) => {
         if (!prev) return prev;
         const next: GameState = structuredClone(prev);
-        result = accuse(caseData, next, suspectId);
+        result = identify(caseData, next, suspectId);
         return next;
       });
-      if (result) setLastAccusation(result);
+      if (result) setLastIdentification(result);
       return result;
     },
     [caseData],
@@ -137,14 +137,14 @@ export function useGame(caseData: Case) {
     state,
     ready,
     lastAction,
-    lastAccusation,
+    lastIdentification,
     evidence,
     start,
     reset,
     act,
     proceed,
     beginNextNight,
-    makeAccusation,
+    identifySuspect,
     giveUp,
   };
 }

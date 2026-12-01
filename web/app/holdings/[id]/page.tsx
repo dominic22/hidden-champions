@@ -1,7 +1,8 @@
-import { Chip } from "@heroui/react";
+import { Briefcase, Percent } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Avatar } from "@/components/avatar";
 import {
   DetailShell,
   entityLinkClassName,
@@ -11,7 +12,9 @@ import {
   formatPercent,
   formatStakeType,
 } from "@/components/format";
+import { IconChip } from "@/components/icon-chip";
 import { SourcesList } from "@/components/sources-list";
+import { organizationMonogram } from "@/lib/avatars";
 import { getHolding } from "@/lib/data";
 
 type HoldingPageProps = {
@@ -23,6 +26,9 @@ export default async function HoldingPage({ params }: HoldingPageProps) {
   const holding = await getHolding(id);
   if (!holding) notFound();
 
+  const orgName = holding.organizationName ?? holding.organizationId;
+  const monogram = organizationMonogram(orgName);
+
   return (
     <DetailShell
       backHref={`/people/${holding.personId}`}
@@ -31,10 +37,22 @@ export default async function HoldingPage({ params }: HoldingPageProps) {
       <p className="font-display text-sm font-medium tracking-[0.2em] text-[var(--hc-gold)] uppercase">
         Holding
       </p>
-      <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-[var(--hc-ink)] sm:text-5xl">
-        {holding.organizationName ?? holding.organizationId}
-      </h1>
-      <p className="mt-3 text-lg text-[var(--hc-muted)]">
+      <div className="mt-3 flex items-center gap-5">
+        <Avatar
+          kind="org"
+          seed={holding.organizationId}
+          monogram={monogram}
+          className="size-16 shrink-0 rounded-2xl bg-[var(--hc-mist)] object-cover ring-1 ring-[var(--hc-ink)]/10 sm:size-20"
+        />
+        <h1 className="font-display text-4xl font-semibold tracking-tight text-[var(--hc-ink)] sm:text-5xl">
+          {orgName}
+        </h1>
+      </div>
+      <p className="mt-5 flex items-center gap-3 text-lg text-[var(--hc-muted)]">
+        <Avatar
+          seed={holding.personId}
+          className="size-8 shrink-0 rounded-full bg-[var(--hc-mist)] object-cover ring-1 ring-[var(--hc-ink)]/10"
+        />
         Stake held by{" "}
         <Link
           href={`/people/${holding.personId}`}
@@ -44,8 +62,30 @@ export default async function HoldingPage({ params }: HoldingPageProps) {
         </Link>
       </p>
 
-      <dl className="mt-12 grid gap-8 sm:grid-cols-2">
-        <div>
+      <dl className="mt-12 grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
+          <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+            <Briefcase className="size-4 text-[var(--hc-gold)]" aria-hidden />
+            Stake type
+          </dt>
+          <dd className="mt-3">
+            <IconChip
+              icon={Briefcase}
+              label={formatStakeType(holding.stakeType)}
+              size="md"
+            />
+          </dd>
+        </div>
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
+          <dt className="flex items-center gap-2 text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
+            <Percent className="size-4 text-[var(--hc-gold)]" aria-hidden />
+            Ownership
+          </dt>
+          <dd className="mt-2 font-display text-2xl font-semibold tabular-nums text-[var(--hc-ink)]">
+            {formatPercent(holding.ownershipPercent)}
+          </dd>
+        </div>
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
           <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
             Organization
           </dt>
@@ -54,29 +94,11 @@ export default async function HoldingPage({ params }: HoldingPageProps) {
               href={`/organizations/${holding.organizationId}`}
               className={entityLinkClassName()}
             >
-              {holding.organizationName ?? holding.organizationId}
+              {orgName}
             </Link>
           </dd>
         </div>
-        <div>
-          <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
-            Stake type
-          </dt>
-          <dd className="mt-2">
-            <Chip>
-              <Chip.Label>{formatStakeType(holding.stakeType)}</Chip.Label>
-            </Chip>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
-            Ownership
-          </dt>
-          <dd className="mt-2 font-display text-2xl font-semibold tabular-nums text-[var(--hc-ink)]">
-            {formatPercent(holding.ownershipPercent)}
-          </dd>
-        </div>
-        <div>
+        <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
           <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
             Role
           </dt>
@@ -85,7 +107,7 @@ export default async function HoldingPage({ params }: HoldingPageProps) {
           </dd>
         </div>
         {holding.asOf ? (
-          <div>
+          <div className="rounded-2xl border border-[var(--hc-ink)]/10 bg-white/70 p-5">
             <dt className="text-xs font-medium tracking-wide text-[var(--hc-muted)] uppercase">
               As of
             </dt>

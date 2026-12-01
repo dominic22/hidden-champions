@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { avatarDataUri } from "@/lib/avatars";
 import { chainProgress } from "@/lib/engine";
 import type { Case, GameState } from "@/lib/types";
 
@@ -18,21 +19,21 @@ function routeAsText(caseData: Case, state: GameState): string {
       state.endType === "won"
         ? "Fall gelöst."
         : state.endType === "lost-strikes"
-          ? "Drei Fehlanklagen — Fall an die Staatsanwaltschaft verloren."
-          : "Nicht angeklagt — Fall an die Staatsanwaltschaft verloren."
+          ? "Drei Fehlgriffe — Fall an die Staatsanwaltschaft verloren."
+          : "Der Täter blieb unbenannt — Fall an die Staatsanwaltschaft verloren."
     }`,
   ];
-  if (state.accusation) {
-    const name = caseData.suspects.find((s) => s.id === state.accusation?.suspectId)?.name;
+  if (state.identification) {
+    const name = caseData.suspects.find((s) => s.id === state.identification?.suspectId)?.name;
     lines.push(
-      `Anklage: ${name} in Nacht ${state.accusation.night}, ${
-        caseData.slots[state.accusation.slot].label
-      } — ${state.accusation.correct ? "richtig" : "falsch"}`,
+      `Benannt: ${name} in Nacht ${state.identification.night}, ${
+        caseData.slots[state.identification.slot].label
+      } — ${state.identification.correct ? "richtig" : "falsch"}`,
     );
   }
   const chain = chainProgress(caseData, state);
   lines.push(`Beweiskette: ${chain.collected.length}/${chain.total}`);
-  lines.push(`Fehlanklagen: ${state.strikes.length}`);
+  lines.push(`Fehlgriffe: ${state.strikes.length}`);
   for (const night of [1, 2, 3] as const) {
     lines.push(`— Nacht ${night} —`);
     const log = state.log.filter((entry) => entry.night === night);
@@ -90,20 +91,31 @@ export function Ending({ caseData, state, onRestart }: EndingProps) {
         </h3>
         <p className="mt-3 text-sm text-muted">
           {won
-            ? state.accusation &&
-              `Anklage in Nacht ${state.accusation.night} — ${culprit?.name} schweigt. Die Beweiskette hält.`
+            ? state.identification &&
+              `Benannt in Nacht ${state.identification.night} — ${culprit?.name} schweigt. Die Beweiskette hält.`
             : state.endType === "lost-strikes"
-              ? "Drei Fehlanklagen. Der Staatsanwalt übernimmt — mit Ihren Akten und ohne Ihren Namen."
-              : "Die dritte Nacht ist verstrichen. Die Brücke trägt, die Akten gehen weiter — ohne Ihre Anklage."}
+              ? "Drei Fehlgriffe. Die Staatsanwaltschaft übernimmt — mit Ihren Akten und ohne Ihren Namen."
+              : "Die dritte Nacht ist verstrichen. Die Brücke trägt, die Akten gehen weiter — ohne Ihren Täter."}
         </p>
       </div>
 
       {/* Truth */}
       <div className="ml-karte rounded-sm p-5">
         <p className="text-xs uppercase tracking-[0.25em] text-muted">Die Wahrheit</p>
-        <h4 className="mt-1 font-display text-xl text-blood">
-          {culprit?.name} — {culprit?.role}
-        </h4>
+        <div className="mt-2 flex items-center gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element -- inline data URI, no optimization needed */}
+          <img
+            src={avatarDataUri(caseData.truth.culpritId)}
+            alt=""
+            aria-hidden
+            className="size-16 shrink-0 rounded-full ring-2 ring-blood/50"
+          />
+          <div>
+            <h4 className="font-display text-xl text-blood">
+              {culprit?.name} — {culprit?.role}
+            </h4>
+          </div>
+        </div>
         <p className="mt-2 text-sm leading-relaxed">{caseData.truth.motive}</p>
         <p className="mt-4 font-display text-sm uppercase tracking-widest text-gold">Tathergang</p>
         <ol className="mt-2 flex list-none flex-col gap-2">
@@ -176,11 +188,11 @@ export function Ending({ caseData, state, onRestart }: EndingProps) {
               </span>
             </p>
             <p>
-              Fehlanklagen <span className="font-display text-blood">{state.strikes.length}</span>
-              {state.accusation && (
+              Fehlgriffe <span className="font-display text-blood">{state.strikes.length}</span>
+              {state.identification && (
                 <>
-                  {" "}· Anklage Nacht{" "}
-                  <span className="font-display text-cream">{state.accusation.night}</span>
+                  {" "}· Benennung Nacht{" "}
+                  <span className="font-display text-cream">{state.identification.night}</span>
                 </>
               )}
             </p>
