@@ -109,6 +109,15 @@ const CANOPY_CLOSE_K = 14;
 // clearance, and lands normally.
 const DEPLOY_GRACE = 0.3;
 
+// The landing float (glide-only, metres/seconds): in the last stretch
+// of a glide the speed targets ease shallower — a ground-effect skim
+// that halves the touchdown jolt on both axes (the analytic hand-off
+// arrives at ≈ −5 m/s sink and ≈ 17 m/s forward instead of −8 / 24).
+// `u` is continuous in altitude (0 at FLOAT.altitude → 1 at
+// touchdown), so there is no step at the boundary. Freefall and the
+// dive keep their committed lines — no float outside gliding.
+const FLOAT = { altitude: 9, sink: -3.5, forward: 15 };
+
 // Touch down when this close to the ground (all three states land the
 // same way — falling is travel, never punishment).
 const LANDING_CLEARANCE = 2;
@@ -250,18 +259,43 @@ export function Airborne() {
     const turn = (input.leftward ? 1 : 0) - (input.rightward ? 1 : 0);
     s.heading += turn * tune.turnRate * dt;
 
+    // The landing float samples the ground BEFORE the move (a second
+    // terrainHeight call — pure math, free). The landing check below
+    // keeps its own post-integration sample: never reuse this one
+    // there (at −22 m/s a stale sample lands up to 1.1 m late).
+    let forwardTarget = tune.forward;
+    let sinkTarget = tune.sink;
+    let flareScale = 1;
+    if (active === "gliding") {
+      const above = s.pos.y - terrainHeight(s.pos.x, s.pos.z);
+      if (above < FLOAT.altitude) {
+        const u = 1 - above / FLOAT.altitude;
+        forwardTarget = THREE.MathUtils.lerp(tune.forward, FLOAT.forward, u);
+        sinkTarget = THREE.MathUtils.lerp(tune.sink, FLOAT.sink, u);
+        // Inside the float the flare fades out — the float owns the
+        // shallow approach (an unscaled bump would push the composed
+        // target to +1.0 m/s near touchdown; scaled, the target peaks
+        // at −3.5 and velY stays negative, monotonic with margin).
+        flareScale = 1 - u;
+      }
+    }
+
     // Authored flight: forward speed and vertical speed both ease
-    // toward the current state's targets — gliding, diving, and
-    // freefall feel like one continuous craft with three settings. The
-    // sink target rides the catch flare while it is active.
-    s.forward += (tune.forward - s.forward) * Math.min(1, tune.forwardEase * dt);
+    // toward the current state's float-composed targets — gliding,
+    // diving, and freefall feel like one continuous craft with three
+    // settings. The sink target rides the catch flare while it is
+    // active.
+    s.forward +=
+      (forwardTarget - s.forward) * Math.min(1, tune.forwardEase * dt);
     if (s.flareT < FLARE.time) s.flareT += dt;
     const flare =
       s.flareT < FLARE.time
-        ? FLARE.lift * Math.sin((Math.PI * s.flareT) / FLARE.time)
+        ? FLARE.lift *
+          Math.sin((Math.PI * s.flareT) / FLARE.time) *
+          flareScale
         : 0;
     s.velY +=
-      (tune.sink + flare - s.velY) * Math.min(1, tune.sinkEase * dt);
+      (sinkTarget + flare - s.velY) * Math.min(1, tune.sinkEase * dt);
 
     s.pos.x += Math.sin(s.heading) * s.forward * dt;
     s.pos.z += Math.cos(s.heading) * s.forward * dt;
