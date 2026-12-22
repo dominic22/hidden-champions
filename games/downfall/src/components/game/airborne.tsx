@@ -86,6 +86,16 @@ const FLIGHT: Record<
 // style: exact control, no oscillation-prone spring state.
 const FLARE = { lift: 6, time: 0.7 };
 
+// The deploy grace (seconds): right after a grounded→air hand-off the
+// landing check stays off while the craft is still rising — a jump's
+// ascent cannot be a landing. Without it, F pressed on the way up
+// inside the 2 m clearance snaps the mount to the ground mid-rise
+// (the pop this slice exists to kill). Descending or level deploys
+// land immediately (the "land, not hover" rule); after the grace the
+// check is unconditional again, so the hop crests, descends into the
+// clearance, and lands normally.
+const DEPLOY_GRACE = 0.3;
+
 // Touch down when this close to the ground (all three states land the
 // same way — falling is travel, never punishment).
 const LANDING_CLEARANCE = 2;
@@ -122,6 +132,8 @@ export function Airborne() {
     // Cosmetic attitude, eased toward the phase's pitch/bank targets.
     pitch: 0.12,
     bank: 0,
+    // Seconds of deploy grace remaining (0 = none).
+    graceT: 0,
     lastHud: { alt: -1, spd: -1 },
   });
   // Canopy sway spring (design §5.6): the wing lags and slightly
@@ -140,11 +152,18 @@ export function Airborne() {
       return;
     }
     if (s.armed) return;
-    const { glideStart, glideHeading } = useGameStore.getState();
+    const { glideStart, glideHeading, glideVelY } = useGameStore.getState();
     s.pos.copy(glideStart);
     s.heading = glideHeading;
-    s.velY = 0;
-    s.forward = FLIGHT[phase].forward;
+    // One continuous velocity vector across the grounded→air hand-off:
+    // the jump's live vertical momentum feeds the catch (the sink ease
+    // decelerates it — no reset to 0), and the live run speed carries
+    // as the starting forward speed (no 24 snap; the camera reads both
+    // through playerTracking). The sky spawn starts from 0/0 and
+    // builds to cruise over ~1 s — the opening beat.
+    s.velY = glideVelY;
+    s.forward = playerTracking.moveSpeed;
+    s.graceT = DEPLOY_GRACE;
     // Spawn and redeploy are canopy-opens too — play the catch flare.
     if (phase === "gliding") s.flareT = 0;
     s.lastHud.alt = -1;
@@ -230,11 +249,15 @@ export function Airborne() {
     s.pos.x = THREE.MathUtils.clamp(s.pos.x, -bound, bound);
     s.pos.z = THREE.MathUtils.clamp(s.pos.z, -bound, bound);
 
+    // Deploy grace countdown (see DEPLOY_GRACE).
+    if (s.graceT > 0) s.graceT -= dt;
+
     // Analytic landing: exact terrain query, no tunneling through
     // slopes — at the dt clamp even a −22 m/s freefall steps ≤ 1.1 m,
-    // inside the 2 m clearance.
+    // inside the 2 m clearance. Skipped while the grace is live and
+    // the craft is still rising (a jump's ascent is not a landing).
     const ground = terrainHeight(s.pos.x, s.pos.z);
-    if (s.pos.y - ground < LANDING_CLEARANCE) {
+    if (s.pos.y - ground < LANDING_CLEARANCE && !(s.graceT > 0 && s.velY > 0)) {
       store.land(new THREE.Vector3(s.pos.x, ground + 1, s.pos.z));
       return;
     }

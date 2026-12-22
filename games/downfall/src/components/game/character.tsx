@@ -75,6 +75,13 @@ function takeoff(handle: EcctrlHandle, s: JumpState, vel: number) {
 
 export function Character() {
   const ecctrl = useRef<EcctrlHandle>(null);
+  // Camera follow reads this zero-offset group, not handle.currPos:
+  // r3f-rapier interpolates the RENDERED body transform between the
+  // fixed 1/60 physics steps, so the camera pans at full frame rate.
+  // Raw currPos stair-steps at 60 Hz — and the unfiltered lookAt turned
+  // each step into a visible camera twitch, smearing the whole world
+  // while walking on displays faster than 60 Hz.
+  const visual = useRef<THREE.Group>(null);
   const phase = useGameStore((s) => s.phase);
   const menuOpen = useGameStore((s) => s.menuOpen);
   const landingPoint = useGameStore((s) => s.landingPoint);
@@ -208,9 +215,10 @@ export function Character() {
     handle.setMovement(m);
 
     // Mirror the live position into the shared tracking object for the
-    // camera rig and the pilot's pose blend — reading the handle avoids
-    // re-rendering per frame.
-    playerTracking.pos.copy(handle.currPos);
+    // camera rig and the pilot's pose blend — the RENDERED (interpolated)
+    // body transform, so the follow pans without the physics stair-step.
+    if (visual.current) visual.current.getWorldPosition(playerTracking.pos);
+    else playerTracking.pos.copy(handle.currPos);
     playerTracking.moveSpeed = handle.moveSpeed;
     playerTracking.verticalSpeed = handle.verticalSpeed;
     playerTracking.airborne = !standing;
@@ -226,16 +234,16 @@ export function Character() {
 
     // F while airborne re-opens the canopy (edge-detected). "Airborne"
     // is the same standing definition: rising through the ground ray
-    // after a jump counts, so jump + F deploys the canopy at once.
+    // after a jump counts, so jump + F deploys the canopy at once. The
+    // live position and velocity ride along — the wing catches the arc
+    // the character is already in (no height offset, no snap; the
+    // store clones the position).
     const pressed = !!keys.glide;
     if (pressed && !glidePressed.current && !standing) {
       const euler = new THREE.Euler().setFromQuaternion(handle.currQuat);
       useGameStore
         .getState()
-        .deployGlide(
-          handle.currPos.clone().add(new THREE.Vector3(0, 2, 0)),
-          euler.y,
-        );
+        .deployGlide(handle.currPos, euler.y, handle.currLinVel.y);
     }
     glidePressed.current = pressed;
   });
@@ -259,8 +267,12 @@ export function Character() {
       enable={!menuOpen}
     >
       {/* The authored pilot: faces +z — ecctrl's autoBalance yaws the
-          body's +z along movement and children inherit it. */}
-      <Pilot mode="grounded" />
+          body's +z along movement and children inherit it. The identity
+          wrapper is the camera's follow source: its world transform is
+          r3f-rapier's interpolated body transform. */}
+      <group ref={visual}>
+        <Pilot mode="grounded" />
+      </group>
     </Ecctrl>
   );
 }

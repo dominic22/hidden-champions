@@ -19,10 +19,13 @@ interface GameState {
   glideStart: THREE.Vector3;
   /** Heading (radians) the glider starts with, for phase continuity. */
   glideHeading: number;
+  /** Vertical velocity (m/s) carried into the deploy — the live jump
+   * arc, so the wing catches the motion the character already has. */
+  glideVelY: number;
   /** Esc pause menu: also the game's pause flag. */
   menuOpen: boolean;
   land: (pos: THREE.Vector3) => void;
-  deployGlide: (pos: THREE.Vector3, heading: number) => void;
+  deployGlide: (pos: THREE.Vector3, heading: number, velY: number) => void;
   /** Mid-air state switch (freefall/glider/jumpsuit) — no re-arm payload:
    * the airborne controller keeps its live position, heading, and speed. */
   setAirPhase: (phase: AerialPhase) => void;
@@ -40,6 +43,7 @@ export const useGameStore = create<GameState>()((set) => ({
   landingPoint: new THREE.Vector3(0, 0, 0),
   glideStart: new THREE.Vector3(0, WORLD.spawnAltitude, 0),
   glideHeading: 0,
+  glideVelY: 0,
   menuOpen: false,
   land: (pos) =>
     set({
@@ -48,11 +52,12 @@ export const useGameStore = create<GameState>()((set) => ({
       altitude: Math.round(pos.y),
       speed: 0,
     }),
-  deployGlide: (pos, heading) =>
+  deployGlide: (pos, heading, velY) =>
     set({
       phase: "gliding",
       glideStart: pos.clone(),
       glideHeading: heading,
+      glideVelY: velY,
     }),
   setAirPhase: (phase) => set({ phase }),
   setHud: (altitude, speed) => set({ altitude, speed }),
