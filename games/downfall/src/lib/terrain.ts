@@ -1,4 +1,4 @@
-// Terrain of the test world.
+// Terrain of Larkfell.
 //
 // The height function is deliberately invariant under x/z axis flips and the
 // (x, z) -> (z, x) swap: every term is a cos(f·x)·cos(f·z) product with one
@@ -7,6 +7,10 @@
 // function; the invariance guarantees collider and visible mesh agree
 // regardless of the heights-matrix ordering convention. Keep the invariance
 // before adding phases or off-axis features.
+
+import * as THREE from "three";
+
+import { BANDS, PALETTE } from "@/lib/palette";
 
 export const WORLD = {
   /** World extent in metres (x and z). */
@@ -35,11 +39,29 @@ export function terrainHeight(x: number, z: number): number {
   return Math.max(0, rolling + massif + highlands);
 }
 
-/** Height band -> vertex colour for the toon-shaded look. */
+// Band colors converted once (sRGB hex → linear working space): vertex
+// color attributes hold linear values, so raw sRGB floats would render
+// washed out (design §0).
+const BAND_COLORS = {
+  shore: new THREE.Color(PALETTE.terrain.shore),
+  grass: new THREE.Color(PALETTE.terrain.grass),
+  forest: new THREE.Color(PALETTE.terrain.forest),
+  rock: new THREE.Color(PALETTE.terrain.rock),
+  snow: new THREE.Color(PALETTE.terrain.snow),
+} as const;
+
+/** Height band -> vertex colour for the toon-shaded look. Linear-space
+ * floats, ready for the color attribute. */
 export function terrainColor(height: number): [number, number, number] {
-  if (height < 2.5) return [0.76, 0.68, 0.5]; // shore
-  if (height < 12) return [0.35, 0.55, 0.32]; // grass
-  if (height < 22) return [0.24, 0.42, 0.27]; // forest
-  if (height < 30) return [0.45, 0.42, 0.4]; // rock
-  return [0.92, 0.94, 0.97]; // snow
+  const band =
+    height < BANDS.shore
+      ? BAND_COLORS.shore
+      : height < BANDS.grass
+        ? BAND_COLORS.grass
+        : height < BANDS.forest
+          ? BAND_COLORS.forest
+          : height < BANDS.rock
+            ? BAND_COLORS.rock
+            : BAND_COLORS.snow;
+  return [band.r, band.g, band.b];
 }
