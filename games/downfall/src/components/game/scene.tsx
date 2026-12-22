@@ -13,6 +13,8 @@ import { Character } from "./character";
 import { Glider } from "./glider";
 import { CameraRig } from "./camera-rig";
 import { Water } from "./water";
+import { Props } from "./props";
+import { Pois } from "./pois";
 
 // The authored sky (design §3.1): a vertex-colored gradient dome replaces
 // the Preetham sky — the camera always looks ~30° down (offset (0, 4, -7)),
@@ -114,6 +116,10 @@ export default function Scene() {
       {/* The sea mounts outside <Physics>: no collider, and it sits below
           the 2 m landing clearance. */}
       <Water />
+      {/* Props and POIs are visual-only (no colliders): the glider lands
+          analytically on the heightfield and the character walks it. */}
+      <Props />
+      <Pois />
       <CameraRig />
     </Canvas>
   );
