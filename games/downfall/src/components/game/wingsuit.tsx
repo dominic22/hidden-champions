@@ -36,7 +36,12 @@ const suitMaterial = new THREE.MeshToonMaterial({
 class MeshBuilder {
   positions: number[] = [];
   colors: number[] = [];
-  triangle(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, color: THREE.Color) {
+  triangle(
+    a: THREE.Vector3,
+    b: THREE.Vector3,
+    c: THREE.Vector3,
+    color: THREE.Color,
+  ) {
     for (const v of [a, b, c]) {
       this.positions.push(v.x, v.y, v.z);
       this.colors.push(color.r, color.g, color.b);
