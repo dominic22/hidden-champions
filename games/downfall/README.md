@@ -61,9 +61,10 @@ What follows from that:
 
 **Art direction:** bright, toon-shaded, readable from altitude — you
 *read* the world while you fall into it. Warm palettes, gentle light,
-lofi-album-cover moods. Reference images live in `visuals/` (BotW
-glider, wingsuit, low-poly landscapes, The Lightbringer's floating-text
-minimalism).
+lofi-album-cover moods. Reference images live in a local, untracked
+`visuals/` directory (BotW glider, wingsuit, low-poly landscapes, The
+Lightbringer's floating-text minimalism) — concept art on disk, not
+part of the repo.
 
 **HUD philosophy: the world is the UI.** Like BotW mid-glide, the screen
 stays empty except a small floating-text cluster (world name, glider
@@ -176,23 +177,21 @@ games/downfall/
       terrain.ts         WORLD constants, deterministic terrainHeight/terrainColor
       store.ts           zustand phase state + HUD values
       player.ts          per-frame player tracking (outside React state)
-  visuals/               concept-art references
+  visuals/               concept-art references (local, untracked)
 ```
 
 ## Next steps
 
-1. **Minimal HUD overlay** — BotW-style floating text; design drafted in
-   `.opencode/design/downfall-hud/`.
-2. **World identity** — give the test world a real look: models instead of
+1. **World identity** — give the test world a real look: models instead of
    placeholder primitives (capsule pilot, box canopy), props, points of
    interest worth gliding toward.
-3. **Coins & world unlock** — collectible coins; enough coins opens the
+2. **Coins & world unlock** — collectible coins; enough coins opens the
    next world. First progression loop.
-4. **Second world, unique scene** — prove the "new world" promise: a
+3. **Second world, unique scene** — prove the "new world" promise: a
    distinct landscape, palette, and mood, entered from the sky.
-5. **Wingsuit line** — the fast, committed way down
+4. **Wingsuit line** — the fast, committed way down
    (`visuals/wingsuite.png`).
-6. **Lofi soundtrack & ambience** — the relaxing backbone; soft audio,
+5. **Lofi soundtrack & ambience** — the relaxing backbone; soft audio,
    gentle day-night light.
-7. **Later** — thermals/stamina, save games, gamepad/touch, shadows &
+6. **Later** — thermals/stamina, save games, gamepad/touch, shadows &
    postprocessing.
