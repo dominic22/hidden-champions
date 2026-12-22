@@ -112,10 +112,12 @@ const DEPLOY_GRACE = 0.3;
 // The landing float (glide-only, metres/seconds): in the last stretch
 // of a glide the speed targets ease shallower — a ground-effect skim
 // that halves the touchdown jolt on both axes (the analytic hand-off
-// arrives at ≈ −5 m/s sink and ≈ 17 m/s forward instead of −8 / 24).
-// `u` is continuous in altitude (0 at FLOAT.altitude → 1 at
-// touchdown), so there is no step at the boundary. Freefall and the
-// dive keep their committed lines — no float outside gliding.
+// arrives at ≈ −5 m/s sink and ≈ 19 m/s forward instead of −8 / 24;
+// the composed targets at the 2 m clearance are −3.5 / 15, and the
+// live values lag them). `u` is continuous in altitude (0 at
+// FLOAT.altitude → 1 at touchdown), so there is no step at the
+// boundary. Freefall and the dive keep their committed lines — no
+// float outside gliding.
 const FLOAT = { altitude: 9, sink: -3.5, forward: 15 };
 
 // Touch down when this close to the ground (all three states land the
@@ -265,8 +267,14 @@ export function Airborne() {
     // there (at −22 m/s a stale sample lands up to 1.1 m late).
     let forwardTarget = tune.forward;
     let sinkTarget = tune.sink;
-    let flareScale = 1;
+    // The flare is the canopy's catch: it only lifts while the canopy
+    // is open. Gated on the live phase, a quick F-close (or a
+    // Shift-dive) within the flare window sheds the residual bump at
+    // once — a folded wing produces no lift — and a double-tap reopen
+    // restarts it fresh (flareT resets on open).
+    let flareScale = 0;
     if (active === "gliding") {
+      flareScale = 1;
       const above = s.pos.y - terrainHeight(s.pos.x, s.pos.z);
       if (above < FLOAT.altitude) {
         const u = 1 - above / FLOAT.altitude;
