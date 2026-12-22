@@ -10,9 +10,10 @@ idea: **you glide or swing down mountains into new worlds.** You spawn
 playable minute: read the terrain from altitude, bank toward a landing
 spot, touch down where you choose.
 
-Current state: a playable vertical slice — Larkfell, one procedural
-island with an authored low-poly look: sky spawn, paraglider glide, and
-a third-person character on the ground.
+Current state: a playable vertical slice — Windcrag, one procedural
+island with an authored low-poly look: sky spawn, three aerial modes
+(glider, wingsuit dive, freefall), and a third-person character on the
+ground.
 
 ## The design idea — what we want to do
 
@@ -42,8 +43,8 @@ What follows from that:
 3. **Many worlds, one verb.** Landing is not the end of the glide, it's a
    pause in it: jump, press F, and you're flying again. The loop — glide,
    land, explore, jump, glide — is one continuous verb, and it carries
-   across every world we build. Later, a wingsuit adds the fast,
-   committed line down; thermals and stamina can add risk and reward.
+   across every world we build. The wingsuit adds the fast, committed
+   line down; thermals and stamina can add risk and reward.
 4. **Progression is collecting, not fighting.** Later, each world holds
    **coins to collect**, and gathering enough of them **opens the next
    world**. There is no combat, no fail state — you explore because the
@@ -72,7 +73,7 @@ low-poly landscapes, The Lightbringer's floating-text minimalism) —
 concept art on disk, not part of the repo.
 
 **HUD philosophy: the world is the UI.** Like BotW mid-glide, the screen
-stays empty except a small floating-text cluster (world name, glider
+stays empty except a small floating-text cluster (world name, flight
 state, altitude · speed). Altitude turns amber below 50 m — brace for
 landing. Nothing else is visible during gameplay: no hints, no buttons.
 Controls live in exactly one place — the `Esc` pause menu.
@@ -84,7 +85,7 @@ procedural art (no model or texture assets) · no glide resource model
 
 ## What's playable today
 
-- **Larkfell** — a 512 m procedural island: rolling hills, a central
+- **Windcrag** — a 512 m procedural island: rolling hills, a central
   massif, corner highlands; height bands from shore through grass,
   forest, and rock to a single snowcap, toon-shaded with vertex colors
   in a warm late-afternoon palette, ringed by a calm sea under a
@@ -92,10 +93,16 @@ procedural art (no model or texture assets) · no glide resource model
 - **Sky spawn & glide** — you start at 300 m, canopy open. Camera-relative
   steering with banking turns, 24 m/s forward momentum, damped descent
   toward an 8 m/s sink.
+- **Three aerial modes** — switch mid-air with no seam: hold `Shift` to
+  dive in the jumpsuit (36 m/s, a taut delta with membrane wings),
+  release to float in freefall (−22 m/s sink, steering still works),
+  press `F` to open or close the canopy. Position, heading, and speed
+  carry through every switch.
 - **Authored pilot** — a low-poly toon pilot with procedural animation:
   a foot-synced stride blending walk and run, idle breathing on the
-  ground, a hang pose with pendulum sway in flight; `Esc` holds the
-  stride mid-pose.
+  ground, and three flight poses — a hanging hang-glide stance, a
+  wind-buffeted freefall arch, and a swept wingsuit dive — plus
+  permanently worn flight goggles. `Esc` holds any pose mid-air.
 - **Authored canopy** — an arc-cell paraglider wing: tapered tips, a
   banded sail, suspension lines to two risers, and a spring that lags
   the body bank. The same canopy serves sky spawn and `F` redeploy.
@@ -112,18 +119,19 @@ procedural art (no model or texture assets) · no glide resource model
 - **HUD & pause menu** — during play the screen shows only a small
   floating-text cluster (world name, glider state, altitude · speed).
   `Esc` opens a pause menu that lists the controls and pauses the game.
-- **State** — the game is a two-phase loop (`gliding` ↔ `grounded`) in a
-  zustand store; HUD values (altitude, speed) already flow, integer-
-  throttled against per-frame re-renders.
+- **State** — the game is a four-phase loop (`falling` / `gliding` /
+  `jumpsuit` / `grounded`) in a zustand store; mid-air switches keep the
+  live position and speed. HUD values (altitude, speed) already flow,
+  integer-throttled against per-frame re-renders.
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
-| `W A S D` / arrow keys | Move on ground · steer the glider (camera-relative) |
-| `Shift` (hold) | Run |
+| `W A S D` / arrow keys | Move · steer in the air (camera-relative) |
+| `Shift` (hold) | Run · hold in air for jumpsuit |
 | `Space` | Jump |
-| `F` (while airborne) | Deploy glider |
+| `F` (while airborne) | Open & close glider (mid-air) |
 | `Esc` | Open/close pause menu (game pauses; controls listed there) |
 
 Keyboard only for now — touch and gamepad come later.
@@ -169,15 +177,16 @@ The scene is client-only: it mounts via `next/dynamic` with
 `ssr: false` in `src/components/game/game-mount.tsx`, because Rapier's
 WASM can't run on the server.
 
-### Why the glide is authored math
+### Why flight is authored math
 
-The glider skips Rapier entirely — pure `useFrame` transform math plus
-analytic `terrainHeight` sampling. That gives an exact landing check (no
-mid-slope tunneling), a stable feel that tuning constants control
-(`GLIDE` in `glider.tsx`), and zero fighting between a physics engine
-and a flight model. The ground character is the opposite: a full physics
-body, because walking should obey the terrain. The store's phase switch
-is the hand-off point between the two.
+All three aerial modes skip Rapier entirely — pure `useFrame` transform
+math plus analytic `terrainHeight` sampling. That gives an exact landing
+check (no mid-slope tunneling, at any sink rate), a stable feel that
+tuning constants control (`FLIGHT` in `airborne.tsx`), and zero
+fighting between a physics engine and a flight model. The ground
+character is the opposite: a full physics body, because walking should
+obey the terrain. The store's phase switch is the hand-off point
+between the two.
 
 ## Project layout
 
@@ -191,16 +200,17 @@ games/downfall/
       terrain.tsx        displaced plane + heightfield collider
       water.tsx          calm sea plane at y 1.2 (no collider)
       character.tsx      ecctrl character (grounded phase)
-      pilot.tsx          low-poly pilot: stride, hang pose, sway
-      glider.tsx         paraglider (gliding phase) + canopy sway spring
+      pilot.tsx          low-poly pilot: stride + one pose per aerial phase
+      airborne.tsx       flight controller: freefall, glider, jumpsuit
       canopy.tsx         arc-cell wing, suspension lines (vertex colors)
+      wingsuit.tsx       membrane wings + leg web (jumpsuit only)
       props.tsx          instanced conifers, boulders, drifting clouds
       pois.tsx           beacon, shore hamlet, great tree
-      camera-rig.tsx     smoothed follow camera
+      camera-rig.tsx     smoothed follow camera, speed-scaled
       keymap.ts          KeyboardControls map
     lib/
       terrain.ts         WORLD constants, deterministic terrainHeight/terrainColor
-      palette.ts         Larkfell palette, band thresholds, shared toon ramp
+      palette.ts         Windcrag palette, band thresholds, shared toon ramp
       props.ts           seeded deterministic prop placement
       store.ts           zustand phase state + HUD values
       player.ts          per-frame player tracking (outside React state)
@@ -209,12 +219,15 @@ games/downfall/
 
 ## Next steps
 
-1. **Coins & world unlock** — collectible coins; enough coins opens the
+1. **Windcrag world art redesign** — the drafted follow-up
+   (`.opencode/design/downfall-world/` rev 2): cerulean sky palette,
+   faceted canyon terrain, floating sky islands, the new Skyfarer
+   model and wooden-spar glider, per-state camera/FOV, wind VFX, and
+   spawning straight into freefall.
+2. **Coins & world unlock** — collectible coins; enough coins opens the
    next world. First progression loop.
-2. **Second world, unique scene** — prove the "new world" promise: a
+3. **Second world, unique scene** — prove the "new world" promise: a
    distinct landscape, palette, and mood, entered from the sky.
-3. **Wingsuit line** — the fast, committed way down
-   (`visuals/wingsuite.png`).
 4. **Lofi soundtrack & ambience** — the relaxing backbone; soft audio,
    gentle day-night light.
 5. **Later** — thermals/stamina, save games, gamepad/touch, shadows &
