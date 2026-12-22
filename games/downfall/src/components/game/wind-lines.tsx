@@ -1,0 +1,153 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+
+import { PALETTE } from "@/lib/palette";
+import { useGameStore, type AerialPhase } from "@/lib/store";
+
+// State-reactive airflow VFX needles (`03-gliding.png`, `04-jumpsuit.png`,
+// `05-freefall.png`, design §3.4):
+// - `falling`: 10 crisp vertical wind-streak needles rushing upward past the
+//   skydiver
+// - `gliding`: 2 subtle wingtip vortex threads streaming aft from the outer
+//   wooden spars
+// - `jumpsuit`: 14 elongated high-speed slipstream streaks rushing aft along
+//   the dive vector.
+// Single InstancedMesh (1 draw call, zero per-frame allocations).
+
+const MAX_LINES = 14;
+
+const needleGeo = (() => {
+  const g = new THREE.CylinderGeometry(0.008, 0.0015, 1, 5);
+  g.deleteAttribute("uv");
+  return g;
+})();
+
+const needleMat = new THREE.MeshBasicMaterial({
+  color: PALETTE.character.wind,
+  transparent: true,
+  opacity: 0.52,
+  depthWrite: false,
+});
+
+interface StreakSlot {
+  angle: number;
+  radius: number;
+  progress: number;
+  speed: number;
+  len: number;
+}
+
+const SLOTS: StreakSlot[] = Array.from({ length: MAX_LINES }, (_, i) => ({
+  angle: (i / MAX_LINES) * Math.PI * 2 + (i % 3) * 0.41,
+  radius: 0.95 + ((i * 37) % 100) * 0.014,
+  progress: (i / MAX_LINES) % 1,
+  speed: 0.85 + ((i * 53) % 100) * 0.004,
+  len: 1.5 + ((i * 29) % 100) * 0.012,
+}));
+
+const scratch = {
+  m: new THREE.Matrix4(),
+  p: new THREE.Vector3(),
+  q: new THREE.Quaternion(),
+  s: new THREE.Vector3(),
+  zero: new THREE.Matrix4().makeScale(0, 0, 0),
+};
+const ROT_X_90 = new THREE.Quaternion().setFromAxisAngle(
+  new THREE.Vector3(1, 0, 0),
+  Math.PI / 2,
+);
+const IDENTITY_Q = new THREE.Quaternion();
+
+export function WindLines({ phase }: { phase: AerialPhase }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const menuOpen = useGameStore((s) => s.menuOpen);
+  const clock = useRef(0);
+
+  useLayoutEffect(() => {
+    const im = mesh.current;
+    if (!im) return;
+    for (let i = 0; i < MAX_LINES; i++) {
+      im.setMatrixAt(i, scratch.zero);
+    }
+    im.instanceMatrix.needsUpdate = true;
+  }, []);
+
+  useFrame((_, delta) => {
+    const im = mesh.current;
+    if (!im) return;
+    if (!menuOpen) {
+      clock.current += Math.min(delta, 1 / 20);
+    }
+    const t = clock.current;
+
+    if (phase === "falling") {
+      // Note: Airborne group is pitched ~1.2 rad in freefall, so relative
+      // upward airflow in body-local space streams along -z/+y (~ -z in prone).
+      needleMat.opacity = 0.48;
+      for (let i = 0; i < MAX_LINES; i++) {
+        if (i >= 10) {
+          im.setMatrixAt(i, scratch.zero);
+          continue;
+        }
+        const sl = SLOTS[i];
+        const u = (sl.progress + t * sl.speed * 1.9) % 1;
+        const fade = Math.sin(u * Math.PI);
+        const x = Math.cos(sl.angle) * sl.radius;
+        const y = Math.sin(sl.angle) * sl.radius * 0.75;
+        const z = 2.4 - u * 5.2;
+        scratch.p.set(x, y, z);
+        scratch.q.copy(ROT_X_90);
+        scratch.s.set(1, sl.len * (0.6 + 0.6 * fade), 1);
+        scratch.m.compose(scratch.p, scratch.q, scratch.s);
+        im.setMatrixAt(i, scratch.m);
+      }
+    } else if (phase === "jumpsuit") {
+      // Dense fast slipstream needles rushing aft along -y (body length axis
+      // when pitched +1.34 rad prone: head is +y, feet are -y!).
+      needleMat.opacity = 0.62;
+      for (let i = 0; i < MAX_LINES; i++) {
+        const sl = SLOTS[i];
+        const u = (sl.progress + t * sl.speed * 3.1) % 1;
+        const fade = Math.sin(u * Math.PI);
+        const x = Math.cos(sl.angle) * (sl.radius * 0.95);
+        const z = Math.sin(sl.angle) * (sl.radius * 0.55) - 0.1;
+        const y = 2.2 - u * 5.6;
+        scratch.p.set(x, y, z);
+        scratch.q.copy(IDENTITY_Q);
+        scratch.s.set(1.15, sl.len * 1.45 * (0.5 + 0.65 * fade), 1.15);
+        scratch.m.compose(scratch.p, scratch.q, scratch.s);
+        im.setMatrixAt(i, scratch.m);
+      }
+    } else {
+      // Gliding: 2 delicate wingtip slipstream threads streaming along -z.
+      needleMat.opacity = 0.3;
+      for (let i = 0; i < MAX_LINES; i++) {
+        if (i >= 4) {
+          im.setMatrixAt(i, scratch.zero);
+          continue;
+        }
+        const side = i % 2 === 0 ? -1 : 1;
+        const pair = Math.floor(i / 2);
+        const u = (pair * 0.5 + t * 1.35) % 1;
+        const fade = Math.sin(u * Math.PI);
+        scratch.p.set(side * 1.86, 1.12, -0.4 - u * 2.8);
+        scratch.q.copy(ROT_X_90);
+        scratch.s.set(0.85, 1.8 * fade, 0.85);
+        scratch.m.compose(scratch.p, scratch.q, scratch.s);
+        im.setMatrixAt(i, scratch.m);
+      }
+    }
+    im.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh
+      ref={mesh}
+      args={[needleGeo, needleMat, MAX_LINES]}
+      frustumCulled={false}
+    />
+  );
+}

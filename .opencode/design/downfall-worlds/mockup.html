@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Downfall — 5 Worlds Visual &amp; HUD Mockup (Concept + Fly Perspective)</title>
+  <title>Downfall — 5 Worlds &amp; Cloud-Abyss World Jump · Visual &amp; HUD Mockup</title>
 
   <!-- Tailwind play CDN — 1:1 @theme tokens from games/downfall/src/app/globals.css -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -42,6 +42,26 @@
     .hud-hidden .hud-overlay-cluster {
       opacity: 0;
     }
+
+    /* Cloud-Abyss transition simulation overlay */
+    #cloud-veil {
+      opacity: 0;
+      transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #cloud-veil.active {
+      opacity: 1;
+    }
+    @keyframes rushUp {
+      0% { transform: translateY(28%) scale(1.04); opacity: 0.35; }
+      50% { opacity: 0.95; }
+      100% { transform: translateY(-28%) scale(1.12); opacity: 0.35; }
+    }
+    .cloud-rush-anim {
+      animation: rushUp 900ms linear infinite;
+    }
+    #stage-hud-world {
+      transition: opacity 220ms ease, transform 220ms ease;
+    }
   </style>
 </head>
 
@@ -50,16 +70,16 @@
   <!-- ================= HEADER ================= -->
   <header class="mx-auto max-w-6xl px-6 pt-12 pb-6">
     <p class="text-xs font-medium uppercase tracking-widest text-muted">
-      Downfall · 5 Initial Worlds · Concept &amp; Fly-In UI Mockup · .opencode/design/downfall-worlds
+      Downfall · 5 Worlds &amp; World-to-World Cloud Drop · .opencode/design/downfall-worlds
     </p>
     <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-4xl font-semibold uppercase tracking-widest text-cloud">Five Worlds to Jump Into</h1>
+        <h1 class="text-4xl font-semibold uppercase tracking-widest text-cloud">Worlds &amp; The Cloud-Abyss Jump</h1>
         <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
-          Ten paired <code class="text-cloud">1280×720</code> flat-faceted low-poly concept renders — two per world
-          (<span class="text-cloud">1 · World Concept</span> &amp; <span class="text-cloud">2 · Fly Perspective</span>) —
-          keeping <span class="text-cloud">The Skyfarer</span>, flight kit, and the zero-clutter top-left
-          <code class="text-cloud">hud.tsx</code> instrument cluster consistent across every sky-drop.
+          Five distinct low-poly worlds (<code class="text-cloud">01..05</code>, Concept + Fly Perspective each) connected
+          vertically by the <span class="text-cloud">Cloud-Ring Abyss Drop</span> (<code class="text-cloud">06-transition-*</code>):
+          gather coins to awaken the golden ring at the bottom of a world, dive into the cloud floor, and burst out
+          at <code class="text-cloud">340 m</code> over the next world with zero loading screens.
         </p>
       </div>
       <button
@@ -95,14 +115,25 @@
           </button>
         </div>
 
-        <!-- View mode switcher -->
-        <div class="inline-flex rounded-lg border border-line bg-night-sky p-0.5">
-          <button type="button" id="view-fly-btn" class="cursor-pointer rounded-md bg-panel px-3 py-1 text-xs font-semibold uppercase tracking-wider text-sky">
-            2 · Fly Perspective
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Simulate seamless world jump button -->
+          <button
+            type="button"
+            id="jump-next-btn"
+            class="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-glow/60 bg-ink px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-glow transition-colors hover:border-glow hover:bg-panel"
+          >
+            <span>Dive Into Next World ↓</span>
           </button>
-          <button type="button" id="view-concept-btn" class="cursor-pointer rounded-md px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted hover:text-cloud">
-            1 · World Concept
-          </button>
+
+          <!-- View mode switcher -->
+          <div class="inline-flex rounded-lg border border-line bg-night-sky p-0.5">
+            <button type="button" id="view-fly-btn" class="cursor-pointer rounded-md bg-panel px-3 py-1 text-xs font-semibold uppercase tracking-wider text-sky">
+              2 · Fly Perspective
+            </button>
+            <button type="button" id="view-concept-btn" class="cursor-pointer rounded-md px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted hover:text-cloud">
+              1 · World Concept
+            </button>
+          </div>
         </div>
       </div>
 
@@ -112,11 +143,39 @@
           id="stage-img"
           src="./01-castles-fly.png"
           alt="Interactive Downfall world preview"
-          class="h-full w-full object-cover"
+          class="h-full w-full object-cover transition-transform duration-500"
         />
 
-        <!-- 1:1 Downfall HUD cluster (src/components/game/hud.tsx) -->
-        <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+        <!-- Animated Cloud-Abyss Veil (~1.4s playable transition curtain) -->
+        <div
+          id="cloud-veil"
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+          style="background: radial-gradient(circle at 50% 55%, #fff6df 0%, #e7f3fc 48%, #b8daf2 100%);"
+        >
+          <svg viewBox="0 0 1280 720" class="cloud-rush-anim h-full w-full" preserveAspectRatio="xMidYMid slice">
+            <!-- Faceted low-poly cloud shards & golden slipstream needles -->
+            <polygon points="0,120 290,40 520,170 210,260" fill="#ffffff" opacity="0.82"/>
+            <polygon points="820,60 1280,20 1280,250 940,210" fill="#f7fbff" opacity="0.85"/>
+            <polygon points="140,460 510,360 690,540 260,660" fill="#ffffff" opacity="0.88"/>
+            <polygon points="720,420 1140,350 1280,590 840,670" fill="#eef7fe" opacity="0.86"/>
+            <polygon points="430,190 790,140 880,340 490,390" fill="#fff4d6" opacity="0.78"/>
+            <g stroke="#ffd98a" stroke-width="3" stroke-linecap="round" opacity="0.85">
+              <line x1="640" y1="80" x2="640" y2="260"/>
+              <line x1="510" y1="180" x2="470" y2="390"/>
+              <line x1="770" y1="160" x2="810" y2="380"/>
+            </g>
+            <g stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.9">
+              <line x1="220" y1="90" x2="180" y2="330"/>
+              <line x1="1060" y1="110" x2="1100" y2="350"/>
+              <line x1="360" y1="420" x2="330" y2="670"/>
+              <line x1="940" y1="410" x2="970" y2="660"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 1:1 Downfall HUD cluster (src/components/game/hud.tsx) — stays mounted across the jump! -->
+        <div class="hud-overlay-cluster pointer-events-none absolute inset-0 z-20 select-none">
           <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
             <p id="stage-hud-world" class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Highkeep</p>
             <p id="stage-hud-state" class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Gliding</p>
@@ -126,7 +185,7 @@
           </div>
         </div>
 
-        <span id="stage-file-badge" class="absolute bottom-3 right-3 rounded-md bg-night-sky/85 px-2.5 py-1 font-mono text-[10px] text-cloud ring-1 ring-line">
+        <span id="stage-file-badge" class="absolute bottom-3 right-3 z-20 rounded-md bg-night-sky/85 px-2.5 py-1 font-mono text-[10px] text-cloud ring-1 ring-line">
           01-castles-fly.png
         </span>
       </div>
@@ -136,19 +195,153 @@
           <span class="font-semibold text-cloud">01 · Highkeep (Castles &amp; Mountains):</span>
           Snow-capped alpine granite peaks, floating stone-arch launch islands, multi-turreted cliffside castle with terracotta roofs &amp; cargo crane, pennant rope bridge, and waterfall harbor valley.
         </p>
+        <p class="font-mono text-[11px] text-muted">
+          Click <span class="text-glow">Dive Into Next World ↓</span> to preview the live HUD &amp; cloud-veil handoff
+        </p>
       </div>
     </div>
   </section>
 
-  <!-- ================= ALL 5 WORLDS · PAIRED CONCEPT + FLY PERSPECTIVE ================= -->
+  <!-- ================= SECTION 1 · WORLD-TO-WORLD JUMP (THE CLOUD-ABYSS DROP) ================= -->
+  <section class="mx-auto max-w-6xl space-y-6 px-6 py-8">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-widest text-glow">Seamless World Transition · Falling Is Travel</p>
+        <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">
+          1 · Jumping From One World to Another (Cloud-Abyss Drop)
+        </h2>
+      </div>
+      <p class="font-mono text-xs text-muted">06-transition-concept / dive-exit / breakthrough.png</p>
+    </div>
+
+    <!-- Concept Cutaway: Vertical World Stack -->
+    <figure class="space-y-2">
+      <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+        <img
+          src="./06-transition-concept.png"
+          alt="Cutaway concept showing Castle World above a thick cloud sea with an ornate golden ring gate diving straight down into the Jungle World below"
+          class="h-full w-full object-cover"
+        />
+        <span class="absolute bottom-3 right-3 rounded-md bg-night-sky/85 px-2.5 py-1 font-mono text-[10px] text-cloud ring-1 ring-line">
+          1 · 06-transition-concept.png · Stacked Worlds Architecture
+        </span>
+      </div>
+      <figcaption class="text-xs leading-relaxed text-muted">
+        <span class="font-semibold text-cloud">Concept — Endless Vertical World Stack:</span> Every world sits above a dense
+        low-poly cloud floor. Collecting enough coins awakens the <span class="text-glow">Golden Cloud-Ring Gate</span> at the
+        lowest basin of World A (<span class="text-cloud">Highkeep</span>, top); diving through it sends The Skyfarer down a
+        golden slipstream tunnel inside the cloud layer and straight out the top sky-ceiling of World B
+        (<span class="text-cloud">Canopyreach</span>, bottom).
+      </figcaption>
+    </figure>
+
+    <!-- Fly Perspective Sequence: Dive Exit -> Cloud Breakthrough -->
+    <div class="grid gap-6 lg:grid-cols-2">
+      <!-- Beat A: Diving into the Cloud-Ring Exit -->
+      <figure class="space-y-2">
+        <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+          <img
+            src="./06-transition-dive-exit.png"
+            alt="Fly perspective diving headfirst in feathered wingsuit down canyon toward colossal runic golden cloud-ring vortex"
+            class="h-full w-full object-cover"
+          />
+          <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+            <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+              <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Highkeep</p>
+              <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Jumpsuit</p>
+              <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud">
+                <span class="text-glow">14 m</span><span class="text-cloud/60"> · </span><span>38 m/s</span>
+              </p>
+            </div>
+          </div>
+          <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">
+            2a · 06-transition-dive-exit.png
+          </span>
+        </div>
+        <figcaption class="text-xs leading-relaxed text-muted">
+          <span class="font-semibold text-cloud">Fly Perspective (Beat 1 — Entering the Ring):</span> Steep Jumpsuit dive
+          (<code class="text-glow">14 m · 38 m/s</code>, amber <code class="text-glow">&lt; 50 m</code>) into the awakened
+          runic stone-and-gold Cloud Ring at the bottom of the canyon. Swirling low-poly clouds naturally fill the aperture so no
+          expensive dual-world portal rendering is needed.
+        </figcaption>
+      </figure>
+
+      <!-- Beat B: Bursting Out of the Cloud Ceiling Into World B -->
+      <figure class="space-y-2">
+        <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+          <img
+            src="./06-transition-breakthrough.png"
+            alt="Fly perspective bursting out of parting sunlit geometric clouds at 340 meters above Canopyreach Jungle World with golden wind trails"
+            class="h-full w-full object-cover"
+          />
+          <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+            <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+              <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Canopyreach</p>
+              <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Gliding</p>
+              <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud">
+                <span>340 m</span><span class="text-cloud/60"> · </span><span>22 m/s</span>
+              </p>
+            </div>
+          </div>
+          <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">
+            2b · 06-transition-breakthrough.png
+          </span>
+        </div>
+        <figcaption class="text-xs leading-relaxed text-muted">
+          <span class="font-semibold text-cloud">Fly Perspective (Beat 2 — Sky Ceiling Breakthrough):</span> ~1.5 s later,
+          geometric clouds part around the camera at <code class="text-cloud">340 m</code> with trailing golden slipstream ribbons
+          as <span class="text-cloud">Canopyreach</span> unfolds below and Line 1 of the HUD quietly updates to
+          <code class="text-cloud">CANOPYREACH</code>.
+        </figcaption>
+      </figure>
+    </div>
+
+    <!-- 3-Column Mechanics & UI Spec Summary -->
+    <div class="grid gap-4 md:grid-cols-3">
+      <div class="rounded-xl border border-line bg-panel p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-glow">Step 1 · Unlock Signal</p>
+        <p class="mt-1 text-xs font-semibold text-cloud">Dormant Stone → Golden Vortex</p>
+        <p class="mt-1 text-xs leading-relaxed text-muted">
+          Before enough coins are gathered, the chasm ring is quiet stone over solid mist. Hitting the coin goal ignites
+          golden runes, swirling clouds, and a tall vertical light-ribbon visible from high altitude — zero popup text.
+        </p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Step 2 · ~1.5 s Cloud Veil</p>
+        <p class="mt-1 text-xs font-semibold text-cloud">Zero-Cutscene WebGL Scene Swap</p>
+        <p class="mt-1 text-xs leading-relaxed text-muted">
+          Inside the cloud funnel, rushing faceted cloud planes &amp; wind lines wrap the camera while Three.js unmounts
+          World A, generates World B's heightfield, and lerps the sky dome + fog hexes to World B's palette.
+        </p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Step 3 · HUD Continuity</p>
+        <p class="mt-1 text-xs font-semibold text-cloud">Momentum &amp; State Carry Through</p>
+        <p class="mt-1 text-xs leading-relaxed text-muted">
+          Your aerial state (<code class="text-cloud">falling</code> / <code class="text-cloud">gliding</code> /
+          <code class="text-cloud">jumpsuit</code>) and heading carry straight through. The HUD stays mounted: Line 1
+          cross-fades to the new world name as altitude resets to <code class="text-cloud">340 m</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 2 · ALL 5 WORLDS · PAIRED CONCEPT + FLY PERSPECTIVE ================= -->
   <main id="worlds-gallery" class="mx-auto max-w-6xl space-y-12 px-6 py-8">
+
+    <div class="border-b border-line pb-3">
+      <p class="font-mono text-[11px] uppercase tracking-widest text-sky">Initial 5-World Roster</p>
+      <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">
+        2 · Five Distinct Worlds (1 · Concept &amp; 2 · Fly Perspective)
+      </h2>
+    </div>
 
     <!-- WORLD 1 · CASTLES & MOUNTAINS -->
     <section class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 pb-3">
         <div>
           <p class="font-mono text-[11px] uppercase tracking-widest text-sky">World 01 · Castles &amp; Mountains</p>
-          <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">Highkeep</h2>
+          <h3 class="text-lg font-semibold uppercase tracking-widest text-cloud">Highkeep</h3>
         </div>
         <div class="flex items-center gap-1.5">
           <span class="swatch-chip h-5 w-5 rounded" style="background:#2d78c8" title="Alpine Sky #2d78c8"></span>
@@ -161,7 +354,6 @@
       </div>
 
       <div class="grid gap-6 lg:grid-cols-2">
-        <!-- 1. Concept -->
         <figure class="space-y-2">
           <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
             <img src="./01-castles-concept.png" alt="World 1 Highkeep concept — alpine mountains, floating sky ruins, cliffside stone castle, suspension bridge, and river harbor" class="h-full w-full object-cover" />
@@ -179,7 +371,6 @@
           </figcaption>
         </figure>
 
-        <!-- 2. Fly Perspective -->
         <figure class="space-y-2">
           <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
             <img src="./01-castles-fly.png" alt="World 1 Highkeep fly perspective — gliding on wooden-spar hang glider toward cliffside castle and canyon waterfalls" class="h-full w-full object-cover" />
@@ -201,10 +392,10 @@
 
     <!-- WORLD 2 · JUNGLE WORLD -->
     <section class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 pb-3">
         <div>
           <p class="font-mono text-[11px] uppercase tracking-widest text-sky">World 02 · Jungle World</p>
-          <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">Canopyreach</h2>
+          <h3 class="text-lg font-semibold uppercase tracking-widest text-cloud">Canopyreach</h3>
         </div>
         <div class="flex items-center gap-1.5">
           <span class="swatch-chip h-5 w-5 rounded" style="background:#53a8df" title="Tropical Sky #53a8df"></span>
@@ -217,7 +408,6 @@
       </div>
 
       <div class="grid gap-6 lg:grid-cols-2">
-        <!-- 1. Concept -->
         <figure class="space-y-2">
           <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
             <img src="./02-jungle-concept.png" alt="World 2 Canopyreach concept — colossal World Tree intertwined with stepped stone temple, vine-draped floating islands, treehouses, and jade river" class="h-full w-full object-cover" />
@@ -235,7 +425,6 @@
           </figcaption>
         </figure>
 
-        <!-- 2. Fly Perspective -->
         <figure class="space-y-2">
           <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
             <img src="./02-jungle-fly.png" alt="World 2 Canopyreach fly perspective — gliding through sunlit jungle mist toward the carved World Tree temple and cascading waterfalls" class="h-full w-full object-cover" />
@@ -257,10 +446,10 @@
 
     <!-- WORLD 3 · DESERT WORLD -->
     <section class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 pb-3">
         <div>
           <p class="font-mono text-[11px] uppercase tracking-widest text-sky">World 03 · Desert World</p>
-          <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">Sunspire</h2>
+          <h3 class="text-lg font-semibold uppercase tracking-widest text-cloud">Sunspire</h3>
         </div>
         <div class="flex items-center gap-1.5">
           <span class="swatch-chip h-5 w-5 rounded" style="background:#3e7ec4" title="Desert Zenith #3e7ec4"></span>
@@ -273,7 +462,6 @@
       </div>
 
       <div class="grid gap-6 lg:grid-cols-2">
-        <!-- 1. Concept -->
         <figure class="space-y-2">
           <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
             <img src="./03-desert-concept.png" alt="World 3 Sunspire concept — red-rock spires, triple sandstone arch, cliff-carved turquoise-domed desert city, sail platforms, and palm oasis" class="h-full w-full object-cover" />
@@ -291,7 +479,6 @@
           </figcaption>
         </figure>
 
-        <!-- 2. Fly Perspective -->
         <figure class="space-y-2">
           <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
             <img src="./03-desert-fly.png" alt="World 3 Sunspire fly perspective — diving in feathered wingsuit through red sandstone canyon toward turquoise-domed cliff city and oasis" class="h-full w-full object-cover" />
@@ -313,10 +500,10 @@
 
     <!-- WORLD 4 · SNOW WORLD ABOVE -> WATER WORLD NEAR GROUND -->
     <section class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 pb-3">
         <div>
           <p class="font-mono text-[11px] uppercase tracking-widest text-sky">World 04 · Snow World → Near-Ground Water World</p>
-          <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">Frostfjord</h2>
+          <h3 class="text-lg font-semibold uppercase tracking-widest text-cloud">Frostfjord</h3>
         </div>
         <div class="flex items-center gap-1.5">
           <span class="swatch-chip h-5 w-5 rounded" style="background:#f3f8fd" title="Alpine Snow #f3f8fd"></span>
@@ -329,7 +516,6 @@
       </div>
 
       <div class="grid gap-6 lg:grid-cols-2">
-        <!-- 1. Concept -->
         <figure class="space-y-2">
           <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
             <img src="./04-snow-water-concept.png" alt="World 4 Frostfjord concept — snow peaks and blue glaciers above melting via waterfalls into a turquoise stilt-village archipelago water world below" class="h-full w-full object-cover" />
@@ -347,7 +533,6 @@
           </figcaption>
         </figure>
 
-        <!-- 2. Fly Perspective -->
         <figure class="space-y-2">
           <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
             <img src="./04-snow-water-fly.png" alt="World 4 Frostfjord fly perspective — gliding out of snowy glacier canyon cliffs down toward the crystal-clear water village below" class="h-full w-full object-cover" />
@@ -369,10 +554,10 @@
 
     <!-- WORLD 5 · SURPRISE ME: STARFALL CALDERA -->
     <section class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 pb-3">
         <div>
           <p class="font-mono text-[11px] uppercase tracking-widest text-glow">World 05 · Surprise World — Twilight Sky-Shrine &amp; Bioluminescent Crystal Canyon</p>
-          <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">Starfall</h2>
+          <h3 class="text-lg font-semibold uppercase tracking-widest text-cloud">Starfall</h3>
         </div>
         <div class="flex items-center gap-1.5">
           <span class="swatch-chip h-5 w-5 rounded" style="background:#261c4a" title="Starry Dusk Zenith #261c4a"></span>
@@ -385,7 +570,6 @@
       </div>
 
       <div class="grid gap-6 lg:grid-cols-2">
-        <!-- 1. Concept -->
         <figure class="space-y-2">
           <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
             <img src="./05-starfall-concept.png" alt="World 5 Starfall concept — twilight starry sky, floating autumn-tree basalt islands, cliffside pagodas, lantern rope bridges, and glowing cyan/magenta crystals" class="h-full w-full object-cover" />
@@ -403,7 +587,6 @@
           </figcaption>
         </figure>
 
-        <!-- 2. Fly Perspective -->
         <figure class="space-y-2">
           <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
             <img src="./05-starfall-fly.png" alt="World 5 Starfall fly perspective — gliding at dusk past glowing lantern rope bridges, autumn sky-islands, pagodas, and neon cyan/magenta crystals" class="h-full w-full object-cover" />
@@ -428,9 +611,9 @@
   <!-- ================= FOOTER ================= -->
   <footer class="mx-auto max-w-6xl px-6 pb-14 pt-6">
     <p class="border-t border-line pt-5 text-[11px] leading-relaxed text-muted">
-      Downfall · 5-world visual pack · <span class="font-mono text-cloud">.opencode/design/downfall-worlds/</span> ·
-      10 paired 16:9 PNG renders (<code class="text-cloud">01..05-*-concept.png</code> &amp; <code class="text-cloud">01..05-*-fly.png</code>) +
-      live <code class="text-cloud">hud.tsx</code> top-left instrument cluster preview.
+      Downfall · 5-world + transition visual pack · <span class="font-mono text-cloud">.opencode/design/downfall-worlds/</span> ·
+      13 16:9 PNG renders (<code class="text-cloud">01..05-*-{concept,fly}.png</code> + <code class="text-cloud">06-transition-*.png</code>) &amp;
+      interactive <code class="text-cloud">hud.tsx</code> Cloud-Abyss transition simulator.
     </p>
   </footer>
 
@@ -441,6 +624,7 @@
           name: "Highkeep",
           conceptImg: "./01-castles-concept.png",
           flyImg: "./01-castles-fly.png",
+          veilBg: "radial-gradient(circle at 50% 55%, #fff6df 0%, #dff0fc 48%, #9cd7f5 100%)",
           flyState: "Gliding",
           flyAlt: "214 m",
           flySpd: "22 m/s",
@@ -452,6 +636,7 @@
           name: "Canopyreach",
           conceptImg: "./02-jungle-concept.png",
           flyImg: "./02-jungle-fly.png",
+          veilBg: "radial-gradient(circle at 50% 55%, #fff3cc 0%, #dff5e8 50%, #9adbc8 100%)",
           flyState: "Gliding",
           flyAlt: "172 m",
           flySpd: "22 m/s",
@@ -463,6 +648,7 @@
           name: "Sunspire",
           conceptImg: "./03-desert-concept.png",
           flyImg: "./03-desert-fly.png",
+          veilBg: "radial-gradient(circle at 50% 55%, #fff1d6 0%, #fce0bd 50%, #f2b47e 100%)",
           flyState: "Jumpsuit",
           flyAlt: "44 m",
           flySpd: "36 m/s",
@@ -474,6 +660,7 @@
           name: "Frostfjord",
           conceptImg: "./04-snow-water-concept.png",
           flyImg: "./04-snow-water-fly.png",
+          veilBg: "radial-gradient(circle at 50% 55%, #ffffff 0%, #e1f4fc 50%, #9ad9f0 100%)",
           flyState: "Gliding",
           flyAlt: "146 m",
           flySpd: "22 m/s",
@@ -485,6 +672,7 @@
           name: "Starfall",
           conceptImg: "./05-starfall-concept.png",
           flyImg: "./05-starfall-fly.png",
+          veilBg: "radial-gradient(circle at 50% 55%, #ffe6cc 0%, #d8c2f0 48%, #5e4b8b 100%)",
           flyState: "Gliding",
           flyAlt: "168 m",
           flySpd: "22 m/s",
@@ -496,8 +684,10 @@
 
       let currentIdx = 0;
       let mode = "fly"; // "fly" | "concept"
+      let jumping = false;
 
       const stageImg = document.getElementById("stage-img");
+      const cloudVeil = document.getElementById("cloud-veil");
       const hudWorld = document.getElementById("stage-hud-world");
       const hudState = document.getElementById("stage-hud-state");
       const hudAlt = document.getElementById("stage-hud-alt");
@@ -507,8 +697,9 @@
       const tabs = Array.from(document.querySelectorAll(".world-tab"));
       const btnFly = document.getElementById("view-fly-btn");
       const btnConcept = document.getElementById("view-concept-btn");
+      const btnJump = document.getElementById("jump-next-btn");
 
-      function render() {
+      function render(overrideAlt) {
         const w = worlds[currentIdx];
         const src = mode === "fly" ? w.flyImg : w.conceptImg;
         stageImg.src = src;
@@ -516,9 +707,9 @@
         hudWorld.textContent = w.name;
         if (mode === "fly") {
           hudState.textContent = w.flyState;
-          hudAlt.textContent = w.flyAlt;
+          hudAlt.textContent = overrideAlt || w.flyAlt;
           hudSpd.textContent = w.flySpd;
-          hudAlt.className = w.flyGlow ? "text-glow" : "";
+          hudAlt.className = !overrideAlt && w.flyGlow ? "text-glow" : "";
         } else {
           hudState.textContent = "Freefall";
           hudAlt.textContent = "320 m";
@@ -546,19 +737,62 @@
         }
       }
 
+      // Simulate the 3-beat Cloud-Abyss Drop into the next world
+      btnJump.addEventListener("click", () => {
+        if (jumping) return;
+        jumping = true;
+        mode = "fly";
+
+        const nextIdx = (currentIdx + 1) % worlds.length;
+        const nextWorld = worlds[nextIdx];
+
+        // Beat 1: Dive commitment (<50 m amber flash + subtle FOV zoom)
+        hudState.textContent = "Jumpsuit";
+        hudAlt.textContent = "12 m";
+        hudAlt.className = "text-glow";
+        hudSpd.textContent = "38 m/s";
+        stageImg.style.transform = "scale(1.06)";
+
+        setTimeout(() => {
+          // Beat 2: Enter the rushing Cloud Veil; lerp veil tint to next world
+          cloudVeil.style.background = nextWorld.veilBg;
+          cloudVeil.classList.add("active");
+          hudWorld.style.opacity = "0";
+          hudWorld.style.transform = "translateY(-4px)";
+        }, 320);
+
+        setTimeout(() => {
+          // Swap underlying world while wrapped in clouds; cross-fade world name at 340 m ceiling
+          currentIdx = nextIdx;
+          stageImg.style.transform = "scale(1)";
+          render("340 m");
+          hudWorld.style.opacity = "1";
+          hudWorld.style.transform = "translateY(0)";
+        }, 950);
+
+        setTimeout(() => {
+          // Beat 3: Break out through the underside of the cloud ceiling into World B!
+          cloudVeil.classList.remove("active");
+          jumping = false;
+        }, 1420);
+      });
+
       tabs.forEach((tab) => {
         tab.addEventListener("click", () => {
+          if (jumping) return;
           currentIdx = Number(tab.dataset.idx);
           render();
         });
       });
 
       btnFly.addEventListener("click", () => {
+        if (jumping) return;
         mode = "fly";
         render();
       });
 
       btnConcept.addEventListener("click", () => {
+        if (jumping) return;
         mode = "concept";
         render();
       });

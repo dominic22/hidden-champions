@@ -15,7 +15,6 @@ import { Airborne } from "./airborne";
 import { CameraRig } from "./camera-rig";
 import { Water } from "./water";
 import { Props } from "./props";
-import { Pois } from "./pois";
 
 // The authored sky (design §2.1): a vertex-colored gradient dome replaces
 // the Preetham sky — the camera looks down through the flight phases, so
@@ -120,6 +119,11 @@ export default function Scene() {
               the decks, and airborne landings on them are analytic via
               lib surfaceHeight. */}
           <SkyIslands />
+          {/* Props carry their own fixed colliders (trunk cylinders +
+              boulder cuboids, see props.tsx) — inside <Physics> so the
+              grounded character walks around trees and boulders; the
+              airborne glide is authored math and never sees them. */}
+          <Props />
           {/* Both self-gate on the game phase from the store. */}
           <Character />
           <Airborne />
@@ -130,10 +134,10 @@ export default function Scene() {
           analytic landings there mount at terrainHeight + 1 and the
           character wades (by design, no fail state). */}
       <Water />
-      {/* Props and POIs are visual-only (no colliders): the glider lands
-          analytically on the heightfield and the character walks it. */}
-      <Props />
-      <Pois />
+      {/* The rev-1 landmark set (beacon/hamlet/great tree) is gone —
+          it never belonged to the rev-2 world and the sheer-terrace
+          retune left its footprints visibly floating. The six rev-2
+          landmarks (plan windcrag-rev2, Tasks 8–9) replace them. */}
       <CameraRig />
     </Canvas>
   );

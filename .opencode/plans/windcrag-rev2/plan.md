@@ -15,7 +15,7 @@ Implement the Windcrag rev-2.1 world redesign from `.opencode/design/downfall-wo
 
 ## Context (verified)
 
-**Parallel-work ground rule (read first).** The user is running a second loop in this repo: commit `da5aacd` shipped the rev-2 terrain, `37accad` shipped flight-attitude iteration 2 Task 1 (body bank removed, `WING_BANK = 0.3` carve-tilt on the canopy spring, `sway.current.wing` driver). Its Task 2 (prone freefall: `FLIGHT.falling.pitch → 1.2` + falling-pose retune in `pilot.tsx`) and optional Task 3 (aerial design-doc sync) may land **while this loop runs**. Consequences, binding on every task here:
+**Parallel-work ground rule (read first, updated 2026-12-22 ~22:40).** The user works in this repo in parallel, both through the flight-attitude loop (commits `da5aacd` terrain, `37accad` no-roll, `0b79657` prone freefall, `25d3a1b` heading-frame YXZ pitch) and through **manual commits** (`d226816 add camera` — mouse-orbit camera `lib/camera.ts` + camera-rig rewrite + README/HUD; `72d8445 add skyisalnds` — swept this loop's in-flight Task 2 files AND the user's own rev-2 props rewrite). The user's own plan `.opencode/plans/downfall-windcrag-world/plan.md` covers the same redesign; at the coordination gate the user chose **"I continue, adapt"**: this loop drives Tasks 3–6, 8–11, skips Task 7 (done by the user), composes §3.2 camera framing into the user's orbit camera, and never touches the user's **uncommitted in-flight `lib/terrain.ts` retune** (terraced walls; landmark grounding values moved — Tasks 8–9 anchor to live `terrainHeight` whenever they run, which handles it). Consequences, binding on every task here:
 - **Never edit** the `bank`/`pitch` fields or their comment legend in `FLIGHT`, the falling pose block in `pilot.tsx`, the `WING_BANK`/spring driver code, or `wingsuit.tsx` membrane geometry (its anchors are retargeted by this plan's Task 5, but not the fall pose).
 - Before starting each task, re-check `git log --oneline -5` and re-read any file the parallel loop may have touched (`airborne.tsx`, `pilot.tsx`, README, `.opencode/design/downfall-aerial/design.md`); implementer subagents work from the live tree, not from this plan's line numbers.
 - The user's playtest feedback ("no barrel roll", "freefall should lay belly-down") **overrides** design §3.2's attitude numbers (`bank ±0.18/0.32/0.72`, `pitch 0.28/0.10/1.34`). Where this plan cites §3.2 it means the speed/sink/turn-rate/camera rows only. The prone freefall is expected to be in place before this plan's spawn task ships; if it is not, ship anyway (upright freefall for one commit is acceptable, never "fix" it here).
@@ -79,6 +79,20 @@ Each task = exactly one conventional commit, verified before committing with `cd
 
 ### Task 3 — Spawn into freefall, rev-2 speed envelope, per-state camera (§3.1/§3.2)
 
+> **ADAPTED (user decisions, 2026-12-22 ~22:40):** (1) the user shipped a
+> **mouse-orbit camera** (`lib/camera.ts` + `camera-rig.tsx` rewrite, commit
+> `d226816`) — Task 3's camera portion **composes into it**: §3.2's per-state
+> offset/look/FOV becomes the orbit's *home* per phase (untouched mouse keeps
+> each state's design framing; mouse deltas orbit around it; the pitch
+> delta from home is preserved across phase switches, clamped). (2) The
+> store action is named `enterAir` (the user's own plan's vocabulary), not
+> `deployAir`. (3) The `spawnAltitude` deletion from `lib/terrain.ts` is
+> **deferred to Task 11** — the user has an uncommitted in-flight terrain
+> retune (terraced walls, changed landmark grounding) owning that file;
+> this loop never stages it. Done-check adjusted: `spawnAltitude` may
+> remain as a dead definition in `lib/terrain.ts` until Task 11.
+> (4) The user's props commit `72d8445` also means Task 7 is DONE.
+
 - **Classification:** backend (mechanics and camera math; the design numbers are the contract).
 - **Files:** `src/lib/store.ts`, `src/lib/terrain.ts` (constant deletion), `src/components/game/airborne.tsx`, `src/components/game/character.tsx`, `src/components/game/camera-rig.tsx`.
 - **Approach:**
@@ -129,7 +143,15 @@ Each task = exactly one conventional commit, verified before committing with `cd
 - **Edge cases:** the `canopyDeploy > canopySway > Canopy` nesting is the shipped no-snap guarantee — keep it exactly; streamer segments add per-frame rotation writes (8 small groups) — rotation-only, module-scope scratch, no closures (budget rule); the folded glider scaled to ~0 at the stow point keeps `visible = d.s > 0.01`; the sail is DoubleSide (canopy.tsx:135 precedent); the spring target is now the wing-tilt signal — verify the spring still lags/overshoots pleasingly with the bigger wing.
 - **Commit:** `feat(downfall): crafted wooden-spar glider with stitched canvas sail`
 
-### Task 7 — Props rev-2 (§4.4)
+### Task 7 — Props rev-2 (§4.4) — **DONE BY THE USER** (`72d8445 add skyisalnds`)
+
+> Shipped by the user's manual commit: `lib/props.ts` rewrite with
+> mulberry32 streams 2026/2027/2028/2029, `CLUMP_TREES/UMBRELLA_TREES/
+> BOULDERS/CLOUDS` exports (240/65/185/14 = 504 ≤ 530), `BANDS` and
+> `inCorridor` deleted, spawn-column + bridge/landmark clearance rules.
+> Done-checks verified on the live tree. The `BANDS` definition in
+> `palette.ts` (now reader-less) is deleted by Task 11's audit. This
+> loop skips Task 7 entirely.
 
 - **Classification:** UI-substantial (skip ui-designer).
 - **Files:** `src/lib/props.ts`, `src/components/game/props.tsx`, `src/lib/palette.ts`.

@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { CuboidCollider, CylinderCollider, RigidBody } from "@react-three/rapier";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -20,6 +21,13 @@ import {
 // (drei's <Instances> re-uploads matrices every frame; statics must
 // not pay that). The clouds' slow drift is the one sanctioned animated
 // prop — it keeps running while the pause menu is open.
+//
+// Ground clutter is SOLID: one fixed Rapier body carries a collider
+// per tree trunk and boulder (Props mounts inside <Physics>), so the
+// grounded character walks around trees instead of through them. The
+// airborne states never see these colliders — flight is authored
+// transform math and lands analytically on the heightfield; only the
+// ecctrl body collides. The drifting clouds stay cosmetic.
 
 const UP = new THREE.Vector3(0, 1, 0);
 // Module-scope scratch (no per-frame allocation).
@@ -237,6 +245,21 @@ function Clouds() {
   );
 }
 
+// Trunk collider sizes (local metres): cylinders sized to the trunk
+// footprint — wide enough that the ecctrl capsule cannot shoulder
+// through, thin enough that the canopies stay walk-under shade. The
+// clump trunk is 2 m (a 7 m/s jump ≈ 2.5 m can still hop it — trees
+// are obstacles, not walls); the umbrella trunk matches its 4.2 m
+// visual so the mushroom canopy above stays a walk-under disc.
+const CLUMP_TRUNK_H = 2;
+const CLUMP_TRUNK_R = 0.35;
+const UMBRELLA_TRUNK_H = 4;
+const UMBRELLA_TRUNK_R = 0.4;
+// The boulder cuboid shrinks to 85% of the shard's bounding box: the
+// faceted icosahedron is round between its vertices, and the full box
+// would present proud invisible corners on the diagonals.
+const BOULDER_BOX = 0.85;
+
 export function Props() {
   return (
     <group>
@@ -244,6 +267,36 @@ export function Props() {
       <TreeField geometry={umbrellaGeometry} instances={UMBRELLA_TREES} />
       <Boulders />
       <Clouds />
+      {/* One fixed body, one collider per instance (490 statics,
+          created once): trunk cylinders sit on the tree bases, boulder
+          cuboids on the ~60%-sunk instance centers — both reusing the
+          exact scatter placements, so collider and visual always
+          agree. Landing a glide inside a trunk is depenetrated by
+          Rapier on mount (rare, accepted); flight itself is never
+          gated by these. */}
+      <RigidBody type="fixed" colliders={false}>
+        {CLUMP_TREES.map((t, i) => (
+          <CylinderCollider
+            key={`t${i}`}
+            args={[CLUMP_TRUNK_H / 2, t.scale * CLUMP_TRUNK_R]}
+            position={[t.x, t.y + CLUMP_TRUNK_H / 2, t.z]}
+          />
+        ))}
+        {UMBRELLA_TREES.map((t, i) => (
+          <CylinderCollider
+            key={`u${i}`}
+            args={[UMBRELLA_TRUNK_H / 2, t.scale * UMBRELLA_TRUNK_R]}
+            position={[t.x, t.y + UMBRELLA_TRUNK_H / 2, t.z]}
+          />
+        ))}
+        {BOULDERS.map((b, i) => (
+          <CuboidCollider
+            key={`b${i}`}
+            args={[b.sx * BOULDER_BOX, b.sy * BOULDER_BOX, b.sz * BOULDER_BOX]}
+            position={[b.x, b.y, b.z]}
+          />
+        ))}
+      </RigidBody>
     </group>
   );
 }

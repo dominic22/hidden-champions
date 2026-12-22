@@ -1,29 +1,13 @@
 // Terrain of Windcrag (design rev 2 — .opencode/design/downfall-world/
-// design.md: §4.1 topology, §2.2 faceted face colours).
+// design.md: §4.1 topology, §2.2 faceted face colours, enriched with
+// craggy cliff buttresses, alpine peaks, dual cliff trails, and
+// geological rock strata).
 //
-// The rev-2 height function is deliberately ASYMMETRIC in x/z (the
-// S-curve canyon, cove bowl and river-mouth flare). The Rapier
-// heightfield matrix convention in terrain.tsx — column-major,
-// j -> x / i -> z — is therefore load-bearing: it was probed against
-// the rev-2 asymmetric shape after rev 2 broke the old flip/swap
-// invariance (downward ray casts against the built 161² collider agree
-// with the visible mesh to 0.00 m island-wide, while a row/column
-// swap would displace hits by 33–153 m at the asymmetric sample
-// points). The terrace retune keeps the same asymmetry class, so the
-// probe stands. Do not "symmetrize" the formula or reorder the matrix
-// without re-probing.
-//
-// Every constant was fitted numerically (standalone probe) against the
-// design's invariant table: riverbed 0.4–1.8 m along the spine for
-// z ∈ [-260, 220], 55–80 m waterline, terraced walls with absolute
-// flats at 38/76/114 m between sheer steps, west summit ~142 m /
-// east ~156 m, and h < 0 beyond r = 265 m at every angle. Landmark
-// grounding on the tuned surface: h(±56, 88) ≈ 75/41 (the Chasm
-// Suspension Bridge deck is fixed at y = 94 over the river — its
-// ends hang off the west 76 m shelf and the east 38 m shelf),
-// h(−86, 128) ≈ 85 (Bastion shelf), h(88, 114) ≈ 76 (Trader Outpost),
-// h(46, 205) ≈ 3.3 (Sailor's Tinker Cove tavern), h(cx(148), 148)
-// ≈ 0.7 (Canyon Stone Arch riverbed).
+// The height function is ASYMMETRIC in x/z (the S-curve canyon, cove
+// bowl and river-mouth flare). The Rapier heightfield matrix convention
+// in terrain.tsx — column-major, j -> x / i -> z — is load-bearing and
+// shared with `SURFACE_GRID` / `terrainSurface` below so collider and
+// analytic landing agree to < 0.001 m across every triangle chord.
 
 import * as THREE from "three";
 
@@ -32,14 +16,12 @@ import { PALETTE } from "@/lib/palette";
 export const WORLD = {
   /** World extent in metres (x and z). */
   size: 640,
-  /** Plane subdivisions per axis — (segments + 1)² height samples
-   *  (4 m cells, 51,200 flat-shaded triangles in one draw call). */
-  segments: 160,
+  /** Plane subdivisions per axis — 2.5 m cells (131,072 crisp flat-shaded
+   *  triangles in one draw call, fine enough to resolve cliff spurs,
+   *  riverbanks, and the 3.2 m switchback trails). */
+  segments: 256,
   /** Rev-2 spawn: freefall off the Sanctum launch plank. */
   spawnPos: [0, 342, -10] as const,
-  /** Rev-1 spawn altitude — the store still reads it until its spawn
-   *  task migrates to `spawnPos`; the cleanup task deletes it. */
-  spawnAltitude: 300,
 } as const;
 
 /** Hermite smoothstep, clamped to [0, 1]. */
@@ -48,76 +30,122 @@ function smoothstep(x: number, lo: number, hi: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** Deterministic 2D hash in [0, 1) — zero state, fast sin-free integer mix. */
+function hash2(ix: number, iz: number): number {
+  let n = Math.imul(ix, 374761393) + Math.imul(iz, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Smooth 2D value noise in [-1, 1]. */
+function valueNoise(x: number, z: number): number {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz);
+  const b = hash2(ix + 1, iz);
+  const c = hash2(ix, iz + 1);
+  const d = hash2(ix + 1, iz + 1);
+  const v = a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+  return v * 2 - 1;
+}
+
+/** Ridged multifractal 2D noise in [0, 1] — carves sharp rock ribs & crags. */
+function ridgedNoise(x: number, z: number): number {
+  const r1 = 1 - Math.abs(valueNoise(x, z));
+  const r2 = 1 - Math.abs(valueNoise(x * 2.13 + 17.3, z * 2.13 - 9.1));
+  const r3 = 1 - Math.abs(valueNoise(x * 4.37 - 5.7, z * 4.37 + 23.4));
+  return r1 * r1 * 0.58 + r2 * r2 * 0.29 + r3 * 0.13;
+}
+
+/** 2-octave FBM in [-1, 1] for botanical / soil / strata organic drift. */
+function fbm2(x: number, z: number): number {
+  return (
+    valueNoise(x, z) * 0.67 +
+    valueNoise(x * 2.07 + 31.4, z * 2.07 - 19.8) * 0.33
+  );
+}
+
 /** The canyon spine: the S-curve centreline of the river (§4.1). */
 export function cx(z: number): number {
   return 24 * Math.sin(z * 0.009);
 }
 
-/** Upland silhouette (meadow base + twin canyon ridges + cove headland
- *  − the z-gated lagoon bowl): the height the canyon carve lifts from
- *  the riverbed. The lagoon bowl only opens south of z ≈ 140–165, so
- *  the canyon's south reach keeps river proportions until it flares
- *  into Sailor's Tinker Cove (§4.1.3). */
+/** Soft damping mask around authored landmark foundations so crag noise
+ *  never tilts tower bases, tavern piers, or bridge pylons. Returns 0 at
+ *  landmark centres and 1 outside their pad radius. */
+function landmarkCragMask(x: number, z: number): number {
+  let m = 1;
+  // Bastion shelf (-86, 128), Trader Outpost (88, 114), Tinker Cove (46, 205),
+  // Bridge West/East pylons (±56, 88), Stone Arch/Mill (cx(148), 148).
+  m = Math.min(m, smoothstep(Math.hypot(x + 86, z - 128), 12, 26));
+  m = Math.min(m, smoothstep(Math.hypot(x - 88, z - 114), 10, 22));
+  m = Math.min(m, smoothstep(Math.hypot(x - 46, z - 205), 16, 30));
+  m = Math.min(m, smoothstep(Math.hypot(x + 56, z - 88), 7, 16));
+  m = Math.min(m, smoothstep(Math.hypot(x - 56, z - 88), 7, 16));
+  m = Math.min(m, smoothstep(Math.hypot(x - cx(148), z - 148), 10, 20));
+  return m;
+}
+
+/** Upland silhouette (meadow base + twin canyon ridges + northern headwall
+ *  spurs + cove headland − the z-gated lagoon bowl). */
 function uplandAt(x: number, z: number): number {
-  // Meadow base: keeps the canyon rim above the waterline where the
-  // ridge windows below are closed. Fades radially into the island
-  // falloff, so the far-north river opens into a shallow delta over
-  // the island lip instead of a wall of meadow.
   const base = 12 * (1 - smoothstep(Math.hypot(x, z), 235, 258));
 
-  // Twin canyon ridges: flat-topped super-Gaussian domes in x whose
-  // reach breathes along z through window envelopes. West ridge
-  // centres at x = -118 (summit ~142 m), east at x = +122 (~156 m).
-  const envW = 1 - smoothstep(Math.abs(z - 50), 70, 90);
-  const envE = 1 - smoothstep(Math.abs(z - 40), 60, 87);
-  const west = 125 * envW * Math.exp(-(((x + 118) / 72) ** 4));
-  const east = 142 * envE * Math.exp(-(((x - 122) / 73) ** 4));
+  const envW = 1 - smoothstep(Math.abs(z - 46), 78, 108);
+  const envE = 1 - smoothstep(Math.abs(z - 38), 68, 102);
+  const west = 126 * envW * Math.exp(-(((x + 118) / 74) ** 4));
+  const east = 143 * envE * Math.exp(-(((x - 122) / 75) ** 4));
 
-  // Cove headland knoll counterweights the lagoon bowl so the tavern
-  // terrace stays above water.
+  // Secondary flanking alpine crags in the northern highland (-180 < z < -30)
+  // so looking north/east/west frames dramatic mountain silhouettes.
+  const northW =
+    68 *
+    Math.exp(-(((x + 105) ** 2 + (z + 115) ** 2) / (2 * 52 ** 2)));
+  const northE =
+    76 *
+    Math.exp(-(((x - 112) ** 2 + (z + 105) ** 2) / (2 * 54 ** 2)));
+
   const head =
     42 * Math.exp(-(((x - 58) ** 2 + (z - 205) ** 2) / (2 * 22 ** 2)));
   const cove =
     40 *
     smoothstep(z, 140, 165) *
     Math.exp(-(((x - 35) ** 2 + (z - 205) ** 2) / (2 * 52 ** 2)));
-  return base + west + east + head - cove;
+  return base + west + east + northW + northE + head - cove;
 }
 
 /** Deterministic terrain height in metres for a world-space (x, z) point. */
 export function terrainHeight(x: number, z: number): number {
-  // Gentle rolling relief across meadows and shelves.
+  // Natural rolling meadow undulation + subtle micro-bumps.
   const rolling =
     4.5 * Math.cos(x * 0.013) * Math.cos(z * 0.013) +
-    2.5 * Math.cos(x * 0.031 + 1.7) * Math.cos(z * 0.027 + 0.9);
+    2.5 * Math.cos(x * 0.031 + 1.7) * Math.cos(z * 0.027 + 0.9) +
+    1.1 * fbm2(x * 0.035, z * 0.035);
 
-  // Asymmetric river banks: a wide western meadow bank, a narrower
-  // eastern bank pinched at the cove latitude and flared into the
-  // river mouth (§4.1).
   const d = x - cx(z);
-  const edgeW = 41 + 4 * Math.sin(z * 0.008 - 1.05);
+  const edgeW =
+    41 +
+    4 * Math.sin(z * 0.008 - 1.05) +
+    2.2 * valueNoise(x * 0.02, z * 0.035);
   const edgeE =
-    20 + 9 * Math.sin(z * 0.006 + 1.95) -
+    20 +
+    9 * Math.sin(z * 0.006 + 1.95) -
     8 * Math.exp(-(((z - 205) / 14) ** 2)) +
-    10 * smoothstep(z, 208, 226);
+    10 * smoothstep(z, 208, 226) +
+    2.0 * valueNoise(x * 0.02 + 9.4, z * 0.035);
   const edge = d >= 0 ? edgeE : edgeW;
   const sgn = d >= 0 ? 1 : -1;
   const dAbs = Math.abs(d);
-  const bed = 1.1 + 0.7 * Math.sin(z * 0.021 + 0.6);
+  const bed = 1.05 + 0.65 * Math.sin(z * 0.021 + 0.6);
   const budget = uplandAt(x, z) - bed;
 
-  // Terrace probe (§4.1.2): this column's full wall potential, sampled
-  // 65 m past the bank — beyond the whole band stack below — so every
-  // terrace gate stays constant along a column instead of dying at the
-  // bank where the ridge quartic has not ramped up yet.
   const probe = uplandAt(cx(z) + sgn * (edge + 65), z) - bed;
 
-  // Terraced wall (§4.1.2): sheer 10 m rises to absolute flats at
-  // 38/76/114 m — the design's grassy shelves — each band starting
-  // 18 m further out than the last; whatever budget remains climbs to
-  // the ridge in one final run. The flats read §2.2's elevation bands
-  // (meadow / terrace / ochre shelf); the sheer steps read its
-  // faceted cliffs.
+  // Terraced canyon walls: sheer rises to shelves at 38 / 76 / 114 m.
   let wall = 0;
   let stackTop = 0;
   let off = 0;
@@ -131,32 +159,46 @@ export function terrainHeight(x: number, z: number): number {
   }
   wall += (budget - stackTop) * smoothstep(dAbs, edge + off, edge + off + 11);
 
-  // Rolling relief joins past the bank edge over the same window the
-  // wall blends through, so shelves stay flat and the bed stays smooth.
   let h = bed + wall + rolling * smoothstep(dAbs, edge, edge + 11);
 
-  // Stepped terraces (§4.1.2): quantize 32% towards the nearest 38 m
-  // shelf so cliff facets step cleanly near the design's ~38/~78/~116 m
-  // benches. Ramped in from 14–30 m so riverbed and beaches stay smooth.
+  // Stepped terraces: quantize 32% towards 38 m benches above 14 m.
   const ramp = smoothstep(h, 14, 30);
   if (ramp > 0) {
     const q = Math.round(h / 38) * 38;
     h += (q - h) * 0.32 * ramp;
   }
 
-  // Island falloff (§4.1.3): the whole landmass drops beneath the sea
-  // beyond r = 265 m — a vertical island in open turquoise water.
-  const t = smoothstep(Math.hypot(x, z), 257, 279);
+  // Craggy rock buttresses on cliff zones + sharp alpine summit ridges
+  // (masked out of riverbed, beaches, and landmark foundations).
+  const cragGate =
+    smoothstep(h, 14, 28) *
+    smoothstep(dAbs, edge - 2, edge + 6) *
+    landmarkCragMask(x, z);
+  if (cragGate > 0) {
+    const ridge = ridgedNoise(x * 0.045, z * 0.045);
+    // Vertical cliff-spur ribs + jagged high-summit peaks above 108 m.
+    const spur = (ridge - 0.42) * 5.2;
+    const alpinePeak = smoothstep(h, 106, 136) * ridge * 9.5;
+    h += (spur + alpinePeak) * cragGate;
+  }
+
+  // Coastal sea stacks & rocky shore outcrops near the outer island rim.
+  const r = Math.hypot(x, z);
+  const rimRock =
+    smoothstep(r, 215, 245) *
+    (1 - smoothstep(r, 255, 272)) *
+    Math.max(0, ridgedNoise(x * 0.06 + 4.2, z * 0.06 - 3.1) - 0.52) *
+    16;
+  h += rimRock;
+
+  // Island falloff (§4.1.3): drops cleanly beneath open turquoise sea.
+  const t = smoothstep(r, 257, 279);
   h += (-16 - h) * t;
   return h;
 }
 
-// The chord surface's height matrix: terrainHeight sampled at the
-// same 161² grid vertices the collider and the visible mesh sample
-// (terrain.tsx's column-major j -> x / i -> z convention — load-
-// bearing here exactly as there). Built eagerly at module scope:
-// ~26k terrainHeight evals, the same work terrain.tsx's collider
-// useMemo does at mount, so no first-query hitch mid-flight.
+// Piecewise-linear chord surface grid matching terrain.tsx's PlaneGeometry
+// & Rapier HeightfieldCollider 1:1.
 const SURFACE_GRID = (() => {
   const n = WORLD.segments + 1;
   const cell = WORLD.size / WORLD.segments;
@@ -170,28 +212,12 @@ const SURFACE_GRID = (() => {
   return out;
 })();
 
-/** The surface the player actually lands on and stands over:
- *  `terrainHeight` interpolated piecewise-linearly over the 4 m grid —
- *  the exact surface the visible plane mesh and the Rapier heightfield
- *  collider build (downward collider raycasts agree to 0.0002 m over
- *  6,000 island-wide samples; each cell carries the mesh's own NW–SE
- *  diagonal — probed, do not flip it). terrainHeight itself is the
- *  smooth curve, and on the rev-2 sheer terraces curve and chords
- *  diverge by up to ~26 m: a landing mounted at the curve height there
- *  starts the character capsule INSIDE the collider, and heightfields
- *  push from above only — the character falls through the mountain.
- *  Every ground-relative player query (landing check, glide float,
- *  landing mount, walk-off rules) must sample this, not terrainHeight;
- *  visual placement (props, water, POIs) keeps the smooth curve —
- *  sheer walls spawn nothing, and the deviation on gentle ground is
- *  centimetres. */
+/** Exact piecewise-linear chord surface height matching the visible terrain
+ *  mesh and Rapier HeightfieldCollider. */
 export function terrainSurface(x: number, z: number): number {
   const n = WORLD.segments + 1;
   const cell = WORLD.size / WORLD.segments;
   const half = WORLD.size / 2;
-  // Cell indices clamped to the grid interior; callers stay well
-  // inside (the flight bounds clamp to ±300 vs ±320), so the clamp
-  // only pins world-edge extrapolation to the boundary triangles.
   const ix = Math.min(
     WORLD.segments - 1,
     Math.max(0, Math.floor((x + half) / cell)),
@@ -202,41 +228,40 @@ export function terrainSurface(x: number, z: number): number {
   );
   const u = (x + half) / cell - ix;
   const v = (z + half) / cell - iz;
-  // Cell corner heights: SW (x0, z0), NW (x0, z0+cell),
-  // NE (x0+cell, z0+cell), SE (x0+cell, z0).
   const hSW = SURFACE_GRID[ix * n + iz];
   const hNW = SURFACE_GRID[ix * n + iz + 1];
   const hNE = SURFACE_GRID[(ix + 1) * n + iz + 1];
   const hSE = SURFACE_GRID[(ix + 1) * n + iz];
-  // NW–SE diagonal: triangle (SW, NW, SE) below it, (NW, NE, SE) above
-  // — barycentric weights per triangle, continuous across cells.
   if (v <= 1 - u) {
     return hSW * (1 - u - v) + hNW * v + hSE * u;
   }
   return hNW * (1 - u) + hNE * (u + v - 1) + hSE * (1 - v);
 }
 
-// Faceted face colours (§2.2). sRGB hexes convert to linear working
-// space once here: color attributes hold linear values (design §0), so
-// raw sRGB floats would render washed out.
-const FACE_COLORS = {
+// Rich palette tones converted once from sRGB to linear working space.
+const C = {
   cliffSlate: new THREE.Color(PALETTE.terrain.cliffSlate),
+  cliffDeep: new THREE.Color("#73718d"),
+  cliffWarm: new THREE.Color("#9e94a8"),
   cliffHigh: new THREE.Color(PALETTE.terrain.cliffHigh),
   trail: new THREE.Color(PALETTE.terrain.trail),
+  trailEdge: new THREE.Color("#9c5336"),
+  riverBed: new THREE.Color("#7ea398"),
+  wetSand: new THREE.Color("#cbb689"),
   sand: new THREE.Color(PALETTE.terrain.sand),
+  meadowLush: new THREE.Color("#5ea342"),
   meadow: new THREE.Color(PALETTE.terrain.meadow),
+  meadowSun: new THREE.Color("#86c657"),
   terrace: new THREE.Color(PALETTE.terrain.terrace),
   ochreShelf: new THREE.Color(PALETTE.terrain.ochreShelf),
+  scree: new THREE.Color("#b8b3c2"),
   snow: new THREE.Color(PALETTE.terrain.snow),
 } as const;
 
-/** The west-cliff trail spline (§2.2 `trail`): the winding terracotta
- *  switchback from the Chasm Bridge's west pylons down past the Bastion
- *  into Sailor's Tinker Cove. 2-D waypoints [x, z]; sampled heights on
- *  the tuned surface run 80 → 113 → 84 → 11 → 10 → 7 → −3 m. The 3.2 m
- *  corridor paints only flat faces (`normal.y ≥ 0.62` gate), so steep
- *  cliff stretches stay unpainted by design (sparse patches accepted;
- *  the trail's posts and railings land with the landmark task). */
+const scratchColor = new THREE.Color();
+
+/** West cliff switchback trail from Chasm Bridge west pylon past the
+ *  Cliffside Bastion down toward the river valley. */
 export const TRAIL: ReadonlyArray<readonly [number, number]> = [
   [-56, 88],
   [-70, 100],
@@ -247,57 +272,120 @@ export const TRAIL: ReadonlyArray<readonly [number, number]> = [
   [-40, 196],
 ];
 
-/** Horizontal distance in metres from (x, z) to the TRAIL spline. */
+/** East cliff switchback trail from Chasm Bridge east pylon past the
+ *  Trader Outpost down into Sailor's Tinker Cove (§4.3). */
+export const EAST_TRAIL: ReadonlyArray<readonly [number, number]> = [
+  [56, 88],
+  [74, 98],
+  [88, 114],
+  [96, 138],
+  [84, 164],
+  [66, 186],
+  [50, 202],
+];
+
+export const ALL_TRAILS: ReadonlyArray<
+  ReadonlyArray<readonly [number, number]>
+> = [TRAIL, EAST_TRAIL];
+
+/** Horizontal distance in metres from (x, z) to either cliff trail spline. */
 export function trailDistance(x: number, z: number): number {
   let best = Infinity;
-  for (let s = 0; s < TRAIL.length - 1; s++) {
-    const [ax, az] = TRAIL[s];
-    const [bx, bz] = TRAIL[s + 1];
-    const dx = bx - ax;
-    const dz = bz - az;
-    const u = Math.min(
-      1,
-      Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)),
-    );
-    best = Math.min(
-      best,
-      Math.hypot(ax + u * dx - x, az + u * dz - z),
-    );
+  for (const spline of ALL_TRAILS) {
+    for (let s = 0; s < spline.length - 1; s++) {
+      const [ax, az] = spline[s];
+      const [bx, bz] = spline[s + 1];
+      const dx = bx - ax;
+      const dz = bz - az;
+      const u = Math.min(
+        1,
+        Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)),
+      );
+      best = Math.min(best, Math.hypot(ax + u * dx - x, az + u * dz - z));
+    }
   }
   return best;
 }
 
-/** §2.2 faceted face rule: the colour for one flat triangle, from its
- *  centroid height `h`, its slope `normalY` (face normal.y; 1 = flat) and
- *  its distance to the trail spline. Steep faces read stone (slate below
- *  112 m, pale alpine above); flat faces read their elevation band; the
- *  trail corridor overrides both on walkable faces. Returns linear-space
- *  floats, ready for the color attribute. */
+/** Enriched per-face colour rule: combines elevation, slope `normalY`,
+ *  cliff sedimentary strata bands, wet shoreline/riverbed shading, dappled
+ *  botanical variation, and crisp facet micro-contrast so every polygon
+ *  reads like hand-crafted diorama art (`01-world.png`). */
 export function faceColor(
+  x: number,
   h: number,
+  z: number,
   normalY: number,
   trailDist: number,
 ): [number, number, number] {
-  let band: THREE.Color;
-  if (normalY >= 0.62 && trailDist <= 3.2) {
-    band = FACE_COLORS.trail;
-  } else if (normalY < 0.66) {
-    band =
-      h < 4.5
-        ? FACE_COLORS.sand
-        : h >= 112
-          ? FACE_COLORS.cliffHigh
-          : FACE_COLORS.cliffSlate;
-  } else if (h < 4.5) {
-    band = FACE_COLORS.sand;
+  const facetJitter =
+    (hash2(Math.floor(x * 0.8), Math.floor(z * 0.8)) - 0.5) * 0.065;
+  const patch = fbm2(x * 0.032, z * 0.032); // [-1, 1]
+
+  if (normalY >= 0.6 && trailDist <= 3.1) {
+    scratchColor.lerpColors(
+      C.trail,
+      C.trailEdge,
+      smoothstep(trailDist, 1.4, 3.1),
+    );
+  } else if (normalY < 0.67) {
+    if (h < 3.6) {
+      scratchColor.lerpColors(C.riverBed, C.wetSand, smoothstep(h, 1.6, 3.6));
+    } else {
+      // Sedimentary rock strata along cliff walls + overhang crevice AO.
+      const strata = Math.sin(h * 0.44 + patch * 2.2);
+      if (h >= 112) {
+        scratchColor.lerpColors(
+          C.cliffSlate,
+          C.cliffHigh,
+          0.55 + 0.45 * smoothstep(strata, -0.5, 0.6),
+        );
+      } else if (strata > 0.35) {
+        scratchColor.lerpColors(C.cliffSlate, C.cliffWarm, (strata - 0.35) * 0.85);
+      } else if (strata < -0.3) {
+        scratchColor.lerpColors(C.cliffSlate, C.cliffDeep, (-strata - 0.3) * 0.9);
+      } else {
+        scratchColor.copy(C.cliffSlate);
+      }
+      // Subtle crevice darkening on sheer / overhanging faces.
+      const crevice = 0.86 + 0.14 * smoothstep(normalY, 0.15, 0.65);
+      scratchColor.multiplyScalar(crevice);
+    }
+  } else if (h < 2.2) {
+    scratchColor.copy(C.riverBed);
+  } else if (h < 3.1) {
+    scratchColor.lerpColors(C.wetSand, C.sand, smoothstep(h, 2.2, 3.1));
+  } else if (h < 5.0) {
+    scratchColor.lerpColors(C.sand, C.meadow, smoothstep(h, 4.1, 5.0));
   } else if (h < 42) {
-    band = FACE_COLORS.meadow;
+    // Dappled meadow grass: lush moss near water/shade, sunlit clover on rises.
+    if (patch >= 0) {
+      scratchColor.lerpColors(C.meadow, C.meadowSun, patch * 0.65);
+    } else {
+      scratchColor.lerpColors(C.meadow, C.meadowLush, -patch * 0.65);
+    }
   } else if (h < 88) {
-    band = FACE_COLORS.terrace;
-  } else if (h < 134) {
-    band = FACE_COLORS.ochreShelf;
+    const blend = smoothstep(h, 40, 50);
+    scratchColor.lerpColors(C.meadow, C.terrace, blend);
+    if (patch > 0.1) {
+      scratchColor.lerp(C.meadowSun, (patch - 0.1) * 0.35);
+    }
+  } else if (h < 128) {
+    const blend = smoothstep(h, 86, 96);
+    scratchColor.lerpColors(C.terrace, C.ochreShelf, blend);
+    if (h > 116) {
+      scratchColor.lerp(C.scree, smoothstep(h, 116, 128) * 0.5);
+    }
   } else {
-    band = FACE_COLORS.snow;
+    // Snowline with wind-swept rock patches near 128-136 m.
+    const snowBlend = smoothstep(h + patch * 4, 127, 135);
+    scratchColor.lerpColors(C.scree, C.snow, snowBlend);
   }
-  return [band.r, band.g, band.b];
+
+  const gain = 1 + facetJitter;
+  return [
+    Math.max(0, scratchColor.r * gain),
+    Math.max(0, scratchColor.g * gain),
+    Math.max(0, scratchColor.b * gain),
+  ];
 }
