@@ -8,6 +8,7 @@ import { Ecctrl, type EcctrlHandle } from "ecctrl";
 
 import { useGameStore } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
+import { surfaceHeight } from "@/lib/sky-islands";
 import { Pilot } from "./pilot";
 
 // Jump-'n'-run feel (seconds, m/s). ecctrl owns walking and running;
@@ -230,6 +231,42 @@ export function Character() {
       lastHud.current.alt = alt;
       lastHud.current.spd = spd;
       useGameStore.getState().setHud(alt, spd);
+    }
+
+    // Grounded → air rules (design §3.1): leaving the ground without a
+    // glide deploy picks the aerial state from how you left. The
+    // analytic surface is the same one the airborne landing check
+    // samples — terrain or a sky-island deck — so a deck edge behaves
+    // exactly like a cliff edge. Ordered jumpsuit-first: a Shift-held
+    // exit dives, it does not freefall. The F check below runs last,
+    // so a coincident F press still wins the frame (deploy beats both
+    // rules — final precedence, shipped semantics).
+    //   Shift held + > 3.5 m of air: the suit is the committed way
+    //     down (a flat single jump apexes at ≈ 2.5 m — never; a flat
+    //     double jump apexes at ≈ 4.3 m — it engages, spec-conformant);
+    //   > 6 m of air and sinking faster than −6 m/s: auto-fall. The
+    //     vertical-speed gate keeps the rule off walkable slopes (a
+    //     standing character never sinks) and lets the coyote/air
+    //     jump rescue a step-off for its whole 0.12 s window — the
+    //     fall only commits after ~0.6 s, ≈ 1.8 m into the drop.
+    if (!standing) {
+      const ground = surfaceHeight(
+        handle.currPos.x,
+        handle.currPos.z,
+        handle.currPos.y,
+      );
+      const above = handle.currPos.y - ground;
+      if (above > 3.5 && keys.run) {
+        const euler = new THREE.Euler().setFromQuaternion(handle.currQuat);
+        useGameStore
+          .getState()
+          .enterAir("jumpsuit", handle.currPos, euler.y, handle.currLinVel.y);
+      } else if (above > 6 && handle.verticalSpeed < -6) {
+        const euler = new THREE.Euler().setFromQuaternion(handle.currQuat);
+        useGameStore
+          .getState()
+          .enterAir("falling", handle.currPos, euler.y, handle.currLinVel.y);
+      }
     }
 
     // F while airborne re-opens the canopy (edge-detected). "Airborne"

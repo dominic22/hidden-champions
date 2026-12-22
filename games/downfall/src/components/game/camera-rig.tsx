@@ -12,6 +12,8 @@ import {
   MOUSE_SENS,
   PITCH_MIN,
   PITCH_MAX,
+  PHASE_HOME,
+  setPhaseHome,
 } from "@/lib/camera";
 
 // Base follow smoothing as a time constant (≈ 0.08 per frame at 60 Hz),
@@ -22,26 +24,48 @@ import {
 // to a fixed k of 5.
 const SMOOTHING = 5;
 const SMOOTHING_MAX = 1.6;
+// §3.2 framing ease: the look bias and FOV sweep to the phase's home
+// over ~0.77 s (90% at k 3) — a gentle re-frame on state switches,
+// never a snap. The follow POSITION needs no such ease: its k-5 lerp
+// already absorbs the home swap.
+const FRAMING_K = 3;
 // Module-scope scratch — no per-frame allocation.
 const target = new THREE.Vector3();
+const lookTarget = new THREE.Vector3();
+const viewDir = new THREE.Vector3();
 
 // Smoothed follow camera for the active controller (character or
 // flight). The mouse orbits it around the player (state and math in
 // lib/camera.ts): yaw swings the view around, pitch tilts it from a
-// horizon read to near top-down; the follow smoothing and look-at are
-// the shipped ones, and an untouched mouse keeps the shipped chase
-// view exactly. Movement input is camera-relative (ecctrl reads the
-// camera's world direction), so the orbit yaw re-frames grounded WASD
-// by itself; the flight controller (airborne.tsx) banks the craft's
-// own left/right instead, so no orbit angle can invert a held turn.
+// horizon read to near top-down; the follow smoothing is the shipped
+// one, and an untouched mouse keeps each phase's §3.2 home framing.
+// Movement input is camera-relative (ecctrl reads the camera's world
+// direction), so the orbit yaw re-frames grounded WASD by itself; the
+// flight controller (airborne.tsx) banks the craft's own left/right
+// instead, so no orbit angle can invert a held turn.
 export function CameraRig() {
   const gl = useThree((s) => s.gl);
+  const phase = useGameStore((s) => s.phase);
   const menuOpen = useGameStore((s) => s.menuOpen);
   // Pointer-capture bookkeeping — refs, never state: pointer events and
   // the lock-change callback must not re-render the canvas.
   const locked = useRef(false);
   const dragging = useRef(false);
   const wasLocked = useRef(false);
+  // Eased §3.2 look bias and FOV — initialized to the boot phase's
+  // home so the first frame is already framed (no boot sweep).
+  const framing = useRef({
+    y: PHASE_HOME[phase].lookY,
+    z: PHASE_HOME[phase].lookZ,
+    fov: PHASE_HOME[phase].fov,
+  });
+
+  // Phase switches re-base the orbit home (lib/camera.ts preserves
+  // the mouse's offset-from-home; idempotent under strict-mode
+  // double effects).
+  useEffect(() => {
+    setPhaseHome(phase);
+  }, [phase]);
 
   // Mouse-look input: click the world to capture the pointer; captured,
   // every mouse movement orbits the camera and Esc releases it — Esc
@@ -110,12 +134,40 @@ export function CameraRig() {
   }, [menuOpen, gl]);
 
   useFrame(({ camera }, delta) => {
+    // The Canvas always creates a perspective camera; the type union is
+    // r3f's default — narrow once per frame (free) instead of casting.
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
     const k =
       SMOOTHING *
       THREE.MathUtils.clamp(playerTracking.moveSpeed / 24, 1, SMOOTHING_MAX);
     orbitOffset(target).add(playerTracking.pos);
     camera.position.lerp(target, 1 - Math.exp(-k * delta));
-    camera.lookAt(playerTracking.pos);
+
+    // §3.2 look bias + FOV, eased toward the phase's home. The bias
+    // projects on the camera's live horizontal view direction, so it
+    // always reads "past the player along the view" — the design's
+    // default framing at rest, bias intact through every orbit angle.
+    // updateProjectionMatrix is not free: it runs only when the eased
+    // FOV actually moved (≥ 0.01°).
+    const home = PHASE_HOME[phase];
+    const f = framing.current;
+    const e = 1 - Math.exp(-FRAMING_K * delta);
+    f.y += (home.lookY - f.y) * e;
+    f.z += (home.lookZ - f.z) * e;
+    viewDir.copy(playerTracking.pos).sub(camera.position);
+    viewDir.y = 0;
+    if (viewDir.lengthSq() < 1e-6) viewDir.set(0, 0, 1);
+    viewDir.normalize();
+    lookTarget.copy(playerTracking.pos).addScaledVector(viewDir, f.z);
+    lookTarget.y += f.y;
+    camera.lookAt(lookTarget);
+
+    const nextFov = f.fov + (home.fov - f.fov) * e;
+    if (Math.abs(nextFov - camera.fov) > 0.01) {
+      camera.fov = nextFov;
+      camera.updateProjectionMatrix();
+    }
+    f.fov = nextFov;
   });
 
   return null;
