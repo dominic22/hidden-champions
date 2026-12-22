@@ -10,7 +10,7 @@ import { PALETTE } from "@/lib/palette";
 import { keymap } from "./keymap";
 import { Terrain } from "./terrain";
 import { Character } from "./character";
-import { Glider } from "./glider";
+import { Airborne } from "./airborne";
 import { CameraRig } from "./camera-rig";
 import { Water } from "./water";
 import { Props } from "./props";
@@ -110,7 +110,7 @@ export default function Scene() {
           <Terrain />
           {/* Both self-gate on the game phase from the store. */}
           <Character />
-          <Glider />
+          <Airborne />
         </KeyboardControls>
       </Physics>
       {/* The sea mounts outside <Physics>: no collider, and it sits below

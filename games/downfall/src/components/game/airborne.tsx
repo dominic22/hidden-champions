@@ -22,10 +22,11 @@ const GLIDE = {
   landingClearance: 2,
 } as const;
 
-// The glider is deliberately NOT a physics body: it is pure transform math
-// per frame, landed via analytic terrain sampling (exact height query, no
-// tunneling) — the entry mechanic should feel authored, not simulated.
-export function Glider() {
+// The airborne controller (glider, wingsuit, freefall) is deliberately
+// NOT a physics body: pure transform math per frame, landed via analytic
+// terrain sampling (exact height query, no tunneling) — the flight
+// should feel authored, not simulated.
+export function Airborne() {
   const group = useRef<THREE.Group>(null);
   const phase = useGameStore((s) => s.phase);
   const menuOpen = useGameStore((s) => s.menuOpen);
