@@ -4,7 +4,11 @@ import * as THREE from "three";
 // glider) and the camera rig. Kept outside React state: the position changes
 // every frame and must not trigger re-renders.
 export const playerTracking = {
-  /** Player position in world space, updated by the active controller. */
+  /** Player position in world space, updated by the active controller.
+   * Grounded, this is the RENDERED body transform — r3f-rapier's
+   * interpolation between the fixed 1/60 physics steps — so the
+   * camera follows at full frame rate (raw body positions stair-step
+   * at 60 Hz). Airborne writes the authored per-frame position. */
   pos: new THREE.Vector3(0, 0, 0),
   /** Horizontal speed in m/s, written by the active controller (grounded
    * ecctrl or the airborne flight states) and read by the pilot's stride

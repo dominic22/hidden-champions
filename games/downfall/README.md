@@ -115,7 +115,8 @@ procedural art (no model or texture assets) · no glide resource model
 - **Third-person character** — walk, run, jump and double jump via the
   ecctrl controller on Rapier physics (heightfield collider for the
   terrain), with jump-'n'-run feel: coyote time, a jump buffer, variable
-  jump height, and mid-air steering.
+  jump height, and mid-air steering. The camera follows the interpolated
+  physics transform, so walking pans smoothly on any refresh rate.
 - **Redeploy** — press `F` while airborne (e.g. after a jump) and the
   canopy opens again. Glide → land → explore → jump → glide, repeatable.
 - **HUD & pause menu** — during play the screen shows only a small
