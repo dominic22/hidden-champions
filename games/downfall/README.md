@@ -117,7 +117,7 @@ procedural art (no model or texture assets) · no glide resource model
 - **Redeploy** — press `F` while airborne (e.g. after a jump) and the
   canopy opens again. Glide → land → explore → jump → glide, repeatable.
 - **HUD & pause menu** — during play the screen shows only a small
-  floating-text cluster (world name, glider state, altitude · speed).
+  floating-text cluster (world name, flight state, altitude · speed).
   `Esc` opens a pause menu that lists the controls and pauses the game.
 - **State** — the game is a four-phase loop (`falling` / `gliding` /
   `jumpsuit` / `grounded`) in a zustand store; mid-air switches keep the
