@@ -18,10 +18,33 @@ export function Character() {
   const [, getKeys] = useKeyboardControls();
   const glidePressed = useRef(false);
   const lastHud = useRef({ alt: -1, spd: -1 });
+  // ecctrl v2 reads no keyboard of its own — input reaches the
+  // controller only through setMovement. One scratch object, reused:
+  // setMovement copies the fields, so the frame loop stays
+  // allocation-free.
+  const movement = useRef({
+    forward: false,
+    backward: false,
+    leftward: false,
+    rightward: false,
+    run: false,
+    jump: false,
+  });
 
   useFrame(() => {
     const handle = ecctrl.current;
     if (menuOpen || phase !== "grounded" || !handle) return;
+    const keys = getKeys();
+
+    // Bridge the keyboard (drei keymap names) into the controller.
+    const m = movement.current;
+    m.forward = !!keys.forward;
+    m.backward = !!keys.backward;
+    m.leftward = !!keys.leftward;
+    m.rightward = !!keys.rightward;
+    m.run = !!keys.run;
+    m.jump = !!keys.jump;
+    handle.setMovement(m);
 
     // Mirror the live position into the shared tracking object for the
     // camera rig — reading the handle avoids re-rendering per frame.
@@ -38,7 +61,7 @@ export function Character() {
     }
 
     // F while airborne re-opens the canopy (edge-detected).
-    const pressed = !!getKeys().glide;
+    const pressed = !!keys.glide;
     if (pressed && !glidePressed.current && !handle.isOnGround) {
       const euler = new THREE.Euler().setFromQuaternion(handle.currQuat);
       useGameStore
