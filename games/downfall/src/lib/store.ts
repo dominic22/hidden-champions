@@ -17,9 +17,13 @@ interface GameState {
   glideStart: THREE.Vector3;
   /** Heading (radians) the glider starts with, for phase continuity. */
   glideHeading: number;
+  /** Esc pause menu: also the game's pause flag. */
+  menuOpen: boolean;
   land: (pos: THREE.Vector3) => void;
   deployGlide: (pos: THREE.Vector3, heading: number) => void;
   setHud: (altitude: number, speed: number) => void;
+  toggleMenu: () => void;
+  setMenuOpen: (open: boolean) => void;
 }
 
 export const useGameStore = create<GameState>()((set) => ({
@@ -31,6 +35,7 @@ export const useGameStore = create<GameState>()((set) => ({
   landingPoint: new THREE.Vector3(0, 0, 0),
   glideStart: new THREE.Vector3(0, WORLD.spawnAltitude, 0),
   glideHeading: 0,
+  menuOpen: false,
   land: (pos) =>
     set({
       phase: "grounded",
@@ -45,4 +50,6 @@ export const useGameStore = create<GameState>()((set) => ({
       glideHeading: heading,
     }),
   setHud: (altitude, speed) => set({ altitude, speed }),
+  toggleMenu: () => set((s) => ({ menuOpen: !s.menuOpen })),
+  setMenuOpen: (open) => set({ menuOpen: open }),
 }));

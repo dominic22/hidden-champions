@@ -12,6 +12,7 @@ import { playerTracking } from "@/lib/player";
 export function Character() {
   const ecctrl = useRef<EcctrlHandle>(null);
   const phase = useGameStore((s) => s.phase);
+  const menuOpen = useGameStore((s) => s.menuOpen);
   const landingPoint = useGameStore((s) => s.landingPoint);
   const [, getKeys] = useKeyboardControls();
   const glidePressed = useRef(false);
@@ -19,7 +20,7 @@ export function Character() {
 
   useFrame(() => {
     const handle = ecctrl.current;
-    if (phase !== "grounded" || !handle) return;
+    if (menuOpen || phase !== "grounded" || !handle) return;
 
     // Mirror the live position into the shared tracking object for the
     // camera rig — reading the handle avoids re-rendering per frame.
@@ -59,6 +60,7 @@ export function Character() {
       maxRunVel={8}
       jumpVel={7}
       enableToggleRun={false}
+      enable={!menuOpen}
     >
       {/* Placeholder body — replaced by a real model later. */}
       <mesh position={[0, 0.15, 0]} castShadow>

@@ -1,20 +1,198 @@
 # Downfall
 
-A 3D web game, playable in the browser: paraglide and wingsuit down into
-multiple worlds, Zelda BotW-style. Currently a scaffold — the playable slice
-(test world, character, paraglider) lands step by step.
+> **Glide down into new worlds.** A 3D web game about leaving the sky —
+> paraglider open, worlds below.
+
+Downfall is a relaxing, Breath of the Wild–inspired 3D game that runs
+in a browser tab — no install, no launcher, no gaming rig. The core
+idea: **you glide or swing down mountains into new worlds.** You spawn
+300 m high with the canopy already open, and the descent is the first
+playable minute: read the terrain from altitude, bank toward a landing
+spot, touch down where you choose.
+
+Current state: a playable vertical slice — one procedural test world,
+sky spawn, paraglider glide, and a third-person character on the ground.
+
+## The design idea — what we want to do
+
+Downfall is built around one observation: the best minute in Breath of
+the Wild is the glide. The moment you step off a ledge, canopy open, and
+the world spreads out beneath you — steering matters, altitude matters,
+and where you land is your first real decision. Most games spend that
+feeling once, on an intro. We want to make it the way you enter **every**
+world.
+
+The pitch in one sentence: **a game where falling is travel.** You don't
+walk into new worlds — you glide or swing down mountains into them.
+
+What follows from that:
+
+1. **The sky is the front door.** No menu maze, no loading corridor, no
+   tutorial. You spawn at altitude, canopy open, world below — and within
+   ten seconds you're playing. The descent sets the tone, teaches
+   steering, and hands you your first choice (where to land) before your
+   feet ever touch the ground.
+2. **The fall is playable, not a cutscene.** The glide is camera-relative
+   steering with banking turns and a damped sink — it reads as a light
+   aircraft, not a falling rock. And it is deliberately *authored, not
+   simulated*: the glider is not a physics body, it's tuned transform math
+   (constant forward momentum, vertical speed eased toward terminal
+   velocity, analytic terrain landing). If it feels right, it is right.
+3. **Many worlds, one verb.** Landing is not the end of the glide, it's a
+   pause in it: jump, press F, and you're flying again. The loop — glide,
+   land, explore, jump, glide — is one continuous verb, and it carries
+   across every world we build. Later, a wingsuit adds the fast,
+   committed line down; thermals and stamina can add risk and reward.
+4. **Progression is collecting, not fighting.** Later, each world holds
+   **coins to collect**, and gathering enough of them **opens the next
+   world**. There is no combat, no fail state — you explore because the
+   world is worth exploring, and the coins give the glide a destination.
+5. **Every world is a unique scene.** Not a reskin: each world gets its
+   own distinct landscape, palette, and mood — a new place to fall into.
+   The mountain you leave is never the mountain you land on.
+6. **Relaxing first.** This is a chill game — no timers, no threats, no
+   pressure. A **chilling lofi atmosphere** (soft beats, warm tones,
+   slow light) carries the whole experience. You play Downfall the way
+   you put on a lofi mix: to breathe, not to sweat.
+7. **A browser tab is enough.** Web-native or it doesn't exist. That
+   constrains the art (toon-shaded, readable silhouettes) and the
+   performance budget (single-draw-call terrain, no shadows yet) — and
+   those constraints are the style, not a compromise.
+
+**Art direction:** bright, toon-shaded, readable from altitude — you
+*read* the world while you fall into it. Warm palettes, gentle light,
+lofi-album-cover moods. Reference images live in `visuals/` (BotW
+glider, wingsuit, low-poly landscapes, The Lightbringer's floating-text
+minimalism).
+
+**HUD philosophy: the world is the UI.** Like BotW mid-glide, the screen
+stays empty except a small floating-text cluster (world name, glider
+state, altitude · speed). Altitude turns amber below 50 m — brace for
+landing. Nothing else is visible during gameplay: no hints, no buttons.
+Controls live in exactly one place — the `Esc` pause menu.
+
+**Locked decisions for the slice:** English-first UI · toon-shaded
+placeholder art · no glide resource model (stamina/thermals later) ·
+minimal dark "open sky" HUD language (design drafted in
+`.opencode/design/downfall-hud/`).
+
+## What's playable today
+
+- **Test world** — a 512 m procedural heightmap: rolling hills, a central
+  massif, corner highlands; height bands from shore to grass, forest,
+  rock, and snow, toon-shaded with vertex colors.
+- **Sky spawn & glide** — you start at 300 m, canopy open. Camera-relative
+  steering with banking turns, 24 m/s forward momentum, damped descent
+  toward an 8 m/s sink.
+- **Analytic landing** — exact terrain-height queries (no tunneling
+  through slopes); touching down seamlessly mounts the ground character
+  at the landing point.
+- **Third-person character** — walk, run, jump via the ecctrl controller
+  on Rapier physics (heightfield collider for the terrain).
+- **Redeploy** — press `F` while airborne (e.g. after a jump) and the
+  canopy opens again. Glide → land → explore → jump → glide, repeatable.
+- **State** — the game is a two-phase loop (`gliding` ↔ `grounded`) in a
+  zustand store; HUD values (altitude, speed) already flow, integer-
+  throttled against per-frame re-renders.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| `W A S D` / arrow keys | Move on ground · steer the glider (camera-relative) |
+| `Shift` (hold) | Run |
+| `Space` | Jump |
+| `F` (while airborne) | Deploy glider |
+| `Esc` | Open/close pause menu (game pauses; controls listed there) |
+
+Keyboard only for now — touch and gamepad come later.
 
 ## Run
 
 ```sh
+cd games/downfall
 npm install
 npm run dev
 ```
 
-from this directory, or `npm run dev --prefix games/downfall` from the repo
-root. `next dev` starts on port 3000 and auto-increments if taken.
+or from the repo root:
+
+```sh
+npm run dev --prefix games/downfall
+```
+
+`next dev` serves on port 3000 and auto-increments if taken (e.g. while
+the sibling game `murder-labyrinth` is running). Node 22 (`.nvmrc`;
+engines floor 20.9).
+
+Verify:
+
+```sh
+npm run lint
+npm run typecheck   # after a build/dev boot generated next-env.d.ts
+npm run build
+```
 
 ## Stack
 
-Next.js (App Router) + TypeScript + Tailwind CSS; three.js via React Three
-Fiber, Rapier physics, ecctrl character controller.
+- **Next.js 16 (App Router) + TypeScript + Tailwind CSS 4** — app shell
+  mirrors the sibling game `murder-labyrinth/`
+- **three.js + React Three Fiber (+ drei)** — rendering, `Sky`,
+  `KeyboardControls`
+- **Rapier physics via @react-three/rapier** — terrain collision
+  (heightfield collider)
+- **ecctrl** — third-person character controller
+- **zustand** — phase & HUD state
+
+The scene is client-only: it mounts via `next/dynamic` with
+`ssr: false` in `src/components/game/game-mount.tsx`, because Rapier's
+WASM can't run on the server.
+
+### Why the glide is authored math
+
+The glider skips Rapier entirely — pure `useFrame` transform math plus
+analytic `terrainHeight` sampling. That gives an exact landing check (no
+mid-slope tunneling), a stable feel that tuning constants control
+(`GLIDE` in `glider.tsx`), and zero fighting between a physics engine
+and a flight model. The ground character is the opposite: a full physics
+body, because walking should obey the terrain. The store's phase switch
+is the hand-off point between the two.
+
+## Project layout
+
+```
+games/downfall/
+  src/
+    app/                layout + full-viewport page
+    components/game/
+      game-mount.tsx     client-only mount (dynamic scene import)
+      scene.tsx          Canvas: sky, fog, lights, Physics
+      terrain.tsx        displaced plane + heightfield collider
+      character.tsx      ecctrl character (grounded phase)
+      glider.tsx         paraglider (gliding phase)
+      camera-rig.tsx     smoothed follow camera
+      keymap.ts          KeyboardControls map
+    lib/
+      terrain.ts         WORLD constants, deterministic terrainHeight/terrainColor
+      store.ts           zustand phase state + HUD values
+      player.ts          per-frame player tracking (outside React state)
+  visuals/               concept-art references
+```
+
+## Next steps
+
+1. **Minimal HUD overlay** — BotW-style floating text; design drafted in
+   `.opencode/design/downfall-hud/`.
+2. **World identity** — give the test world a real look: models instead of
+   placeholder primitives (capsule pilot, box canopy), props, points of
+   interest worth gliding toward.
+3. **Coins & world unlock** — collectible coins; enough coins opens the
+   next world. First progression loop.
+4. **Second world, unique scene** — prove the "new world" promise: a
+   distinct landscape, palette, and mood, entered from the sky.
+5. **Wingsuit line** — the fast, committed way down
+   (`visuals/wingsuite.png`).
+6. **Lofi soundtrack & ambience** — the relaxing backbone; soft audio,
+   gentle day-night light.
+7. **Later** — thermals/stamina, save games, gamepad/touch, shadows &
+   postprocessing.

@@ -8,4 +8,5 @@ export const keymap: KeyboardControlsEntry[] = [
   { name: "jump", keys: ["Space"] },
   { name: "run", keys: ["ShiftLeft", "ShiftRight"] },
   { name: "glide", keys: ["KeyF"] },
+  { name: "menu", keys: ["Escape"] },
 ];

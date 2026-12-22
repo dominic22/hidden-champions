@@ -26,6 +26,7 @@ const GLIDE = {
 export function Glider() {
   const group = useRef<THREE.Group>(null);
   const phase = useGameStore((s) => s.phase);
+  const menuOpen = useGameStore((s) => s.menuOpen);
   const [, getKeys] = useKeyboardControls();
   const state = useRef({
     pos: new THREE.Vector3(),
@@ -49,7 +50,8 @@ export function Glider() {
   }, [phase]);
 
   useFrame((_, delta) => {
-    if (phase !== "gliding" || !group.current || !state.current) return;
+    if (menuOpen || phase !== "gliding" || !group.current || !state.current)
+      return;
     const s = state.current;
     const dt = Math.min(delta, 1 / 20);
     const input = getKeys();

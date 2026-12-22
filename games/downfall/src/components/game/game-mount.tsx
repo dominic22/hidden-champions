@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 
+import { Hud } from "./hud";
+
 const Scene = dynamic(() => import("./scene"), {
   ssr: false,
   loading: () => (
@@ -15,6 +17,7 @@ export function GameMount() {
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-night-sky">
       <Scene />
+      <Hud />
     </div>
   );
 }
