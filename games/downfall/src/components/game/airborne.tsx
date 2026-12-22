@@ -229,10 +229,10 @@ export function Airborne() {
 
   return (
     <group ref={group}>
-      {/* The authored pilot hangs here in its gliding pose; its pendulum
-          sway lives inside the Pilot component, in a child group of this
-          root (the root's rotation is overwritten every frame above). */}
-      <Pilot mode="gliding" />
+      {/* The authored pilot: the pose follows the live game phase
+          (freefall / gliding / jumpsuit poses inside, grounded stride
+          when mounted under Ecctrl). */}
+      <Pilot mode={phase} />
       {/* The canopy mounts only while the glider is open — F-close
           unmounts it, F-open mounts it fresh (same pop as redeploy). */}
       {phase === "gliding" && (

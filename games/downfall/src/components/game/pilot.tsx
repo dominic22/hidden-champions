@@ -4,12 +4,14 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-import { useGameStore } from "@/lib/store";
+import { useGameStore, type GamePhase } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
 import { gradientMap, PALETTE } from "@/lib/palette";
 
-// The authored low-poly pilot (design §4,
-// .opencode/design/downfall-world/design.md). Authored facing +z: ecctrl's
+// The authored low-poly pilot. This file is the living rig spec; the
+// aerial poses implement .opencode/design/downfall-aerial/design.md
+// (§2 falling, §3 jumpsuit, §5 goggles, §6 state table) — the gliding
+// hang pose is the shipped original, frozen. Authored facing +z: ecctrl's
 // autoBalance yaws the grounded body's +z along movement and children
 // inherit it — never counter-rotate inside the Ecctrl subtree. Total height
 // 1.2 m, feet at y ≈ −0.6, origin = the body origin (the 0.2 m floatHeight
@@ -27,6 +29,7 @@ const mats = {
   bedroll: toon(PALETTE.pilot.bedroll),
   cap: toon(PALETTE.pilot.cap),
   skin: toon(PALETTE.pilot.skin),
+  goggleLens: toon(PALETTE.canopy.cream),
 };
 
 // Exponential approach for the hang pose (module scope — no per-frame
@@ -41,7 +44,7 @@ function reachLimb(
   limb.rotation.z += (targetZ - limb.rotation.z) * k;
 }
 
-export function Pilot({ mode }: { mode: "grounded" | "gliding" }) {
+export function Pilot({ mode }: { mode: GamePhase }) {
   const menuOpen = useGameStore((s) => s.menuOpen);
   const rootBob = useRef<THREE.Group>(null);
   const torso = useRef<THREE.Mesh>(null);
@@ -99,17 +102,68 @@ export function Pilot({ mode }: { mode: "grounded" | "gliding" }) {
         torso.current.scale.set(s, 1, s);
       }
     } else {
-      // Gliding: the authored hang pose (§4.3), approached exponentially,
-      // plus the cosmetic pendulum sway (§4.4) in the wrapper group — never
-      // on the glider root, which is overwritten every frame.
+      // Aerial poses: exponential reach against mode-static base targets
+      // (k 8 ≈ 125 ms settle — every transition sweeps, never snaps);
+      // flutter is fed through the target on the cosmetic clock, so a
+      // pause holds the base pose while the flutter idles. The pendulum
+      // sway lives in the wrapper group — never on the airborne root,
+      // whose rotation is overwritten every frame.
       const k = 1 - Math.exp(-8 * dt);
-      if (armL.current) reachLimb(armL.current, -2.35, -0.12, k);
-      if (armR.current) reachLimb(armR.current, -2.35, 0.12, k);
-      if (legL.current) reachLimb(legL.current, -0.3, 0.05, k);
-      if (legR.current) reachLimb(legR.current, -0.22, -0.05, k);
-      if (sway.current) {
-        sway.current.rotation.x = Math.sin(a.t * 0.9) * 0.035;
-        sway.current.rotation.z = Math.sin(a.t * 0.62) * 0.045;
+      if (mode === "gliding") {
+        // The shipped hang pose — frozen, untouched.
+        if (armL.current) reachLimb(armL.current, -2.35, -0.12, k);
+        if (armR.current) reachLimb(armR.current, -2.35, 0.12, k);
+        if (legL.current) reachLimb(legL.current, -0.3, 0.05, k);
+        if (legR.current) reachLimb(legR.current, -0.22, -0.05, k);
+        if (sway.current) {
+          sway.current.rotation.x = Math.sin(a.t * 0.9) * 0.035;
+          sway.current.rotation.z = Math.sin(a.t * 0.62) * 0.045;
+        }
+      } else if (mode === "falling") {
+        // Freefall (design §2): the wind-buffeted X-arch — opposed arm
+        // pump, symmetric wing flap, opposed leg step on mutually
+        // detuned ~1 Hz clocks so the buffet never loops.
+        const fx = Math.cos(a.t * 5.8);
+        const fz = Math.sin(a.t * 6.5);
+        const fl = Math.sin(a.t * 6.0);
+        if (armL.current)
+          reachLimb(armL.current, -0.55 + fx * 0.09, -0.95 + fz * 0.08, k);
+        if (armR.current)
+          reachLimb(armR.current, -0.55 - fx * 0.09, 0.95 + fz * 0.08, k);
+        if (legL.current)
+          reachLimb(legL.current, -0.48 + fl * 0.11, -0.18, k);
+        if (legR.current)
+          reachLimb(legR.current, -0.18 - fl * 0.11, 0.18, k);
+        if (rootBob.current) rootBob.current.position.y = fz * 0.008;
+        if (torso.current) {
+          const s = 1 + Math.sin(a.t * 6.5 + 0.9) * 0.012;
+          torso.current.scale.set(s, 1, s);
+        }
+        if (sway.current) {
+          sway.current.rotation.x = Math.sin(a.t * 0.7) * 0.045;
+          sway.current.rotation.z = Math.sin(a.t * 0.53) * 0.055;
+        }
+      } else if (mode === "jumpsuit") {
+        // Jumpsuit dive (design §3): the taut swept delta — arms a
+        // fine-buzzed wing frame, legs a static V-tail the membranes
+        // anchor to (design §4.6).
+        const bz = Math.sin(a.t * 9.0);
+        const bx = Math.sin(a.t * 7.5 + 1.3);
+        if (armL.current)
+          reachLimb(armL.current, 0.22 + bx * 0.04, -1.12 + bz * 0.03, k);
+        if (armR.current)
+          reachLimb(armR.current, 0.22 + bx * 0.04, 1.12 + bz * 0.03, k);
+        if (legL.current) reachLimb(legL.current, 0.18, -0.32, k);
+        if (legR.current) reachLimb(legR.current, 0.18, 0.32, k);
+        if (rootBob.current) rootBob.current.position.y = bz * 0.004;
+        if (torso.current) {
+          const s = 1 + bz * 0.004;
+          torso.current.scale.set(s, 1, s);
+        }
+        if (sway.current) {
+          sway.current.rotation.x = Math.sin(a.t * 1.6) * 0.01;
+          sway.current.rotation.z = Math.sin(a.t * 1.1) * 0.012;
+        }
       }
     }
   });
@@ -130,6 +184,16 @@ export function Pilot({ mode }: { mode: "grounded" | "gliding" }) {
       </mesh>
       <mesh position={[0, 0.455, 0.135]} material={mats.cap}>
         <boxGeometry args={[0.11, 0.025, 0.07]} />
+      </mesh>
+      {/* Flight goggles (design §5): permanently worn — the dive's
+          "locked on" beat; static (the rig has no head pivot), zero
+          per-frame cost. Strap just under the cap line, lens on the
+          face catching the golden light. */}
+      <mesh position={[0, 0.452, 0]} material={mats.boots}>
+        <cylinderGeometry args={[0.132, 0.132, 0.035, 12]} />
+      </mesh>
+      <mesh position={[0, 0.452, 0.125]} material={mats.goggleLens}>
+        <boxGeometry args={[0.15, 0.035, 0.02]} />
       </mesh>
       {/* Backpack + bedroll: warm focal cues for the back view — the
           camera's view while gliding. */}
@@ -179,5 +243,8 @@ export function Pilot({ mode }: { mode: "grounded" | "gliding" }) {
     </group>
   );
 
-  return mode === "gliding" ? <group ref={sway}>{body}</group> : body;
+  // The sway wrapper mounts for every aerial mode with one tree shape so
+  // aerial↔aerial transitions never remount the limbs (the no-snap
+  // guarantee, design §1); grounded renders the body bare (shipped).
+  return mode === "grounded" ? body : <group ref={sway}>{body}</group>;
 }
