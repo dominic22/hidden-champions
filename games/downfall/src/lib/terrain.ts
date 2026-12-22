@@ -4,21 +4,26 @@
 // The rev-2 height function is deliberately ASYMMETRIC in x/z (the
 // S-curve canyon, cove bowl and river-mouth flare). The Rapier
 // heightfield matrix convention in terrain.tsx — column-major,
-// j -> x / i -> z — is therefore load-bearing: it was re-probed with
-// THIS function after rev 2 broke the old flip/swap invariance
-// (downward ray casts against the built 161² collider agree with the
-// visible mesh to 0.00 m island-wide, while a row/column swap would
-// displace hits by 33–153 m at the asymmetric sample points). Do not
-// "symmetrize" the formula or reorder the matrix without re-probing.
+// j -> x / i -> z — is therefore load-bearing: it was probed against
+// the rev-2 asymmetric shape after rev 2 broke the old flip/swap
+// invariance (downward ray casts against the built 161² collider agree
+// with the visible mesh to 0.00 m island-wide, while a row/column
+// swap would displace hits by 33–153 m at the asymmetric sample
+// points). The terrace retune keeps the same asymmetry class, so the
+// probe stands. Do not "symmetrize" the formula or reorder the matrix
+// without re-probing.
 //
 // Every constant was fitted numerically (standalone probe) against the
 // design's invariant table: riverbed 0.4–1.8 m along the spine for
-// z ∈ [-260, 220], 55–80 m waterline, west summit ~142 m / east ~156 m,
-// and h < 0 beyond r = 265 m at every angle. Landmark grounding on the
-// tuned surface: h(±56, 88) ≈ 80/83 (Chasm Bridge pylons), h(−86, 128)
-// ≈ 84 (Bastion shelf), h(88, 114) ≈ 73 (Trader Outpost), h(46, 205)
-// ≈ 3.3 (Sailor's Tinker Cove tavern), h(cx(148), 148) ≈ 0.7 (Canyon
-// Stone Arch riverbed).
+// z ∈ [-260, 220], 55–80 m waterline, terraced walls with absolute
+// flats at 38/76/114 m between sheer steps, west summit ~142 m /
+// east ~156 m, and h < 0 beyond r = 265 m at every angle. Landmark
+// grounding on the tuned surface: h(±56, 88) ≈ 75/41 (the Chasm
+// Suspension Bridge deck is fixed at y = 94 over the river — its
+// ends hang off the west 76 m shelf and the east 38 m shelf),
+// h(−86, 128) ≈ 85 (Bastion shelf), h(88, 114) ≈ 76 (Trader Outpost),
+// h(46, 205) ≈ 3.3 (Sailor's Tinker Cove tavern), h(cx(148), 148)
+// ≈ 0.7 (Canyon Stone Arch riverbed).
 
 import * as THREE from "three";
 
@@ -48,13 +53,12 @@ export function cx(z: number): number {
   return 24 * Math.sin(z * 0.009);
 }
 
-/** Deterministic terrain height in metres for a world-space (x, z) point. */
-export function terrainHeight(x: number, z: number): number {
-  // Gentle rolling relief across meadows and shelves.
-  const rolling =
-    4.5 * Math.cos(x * 0.013) * Math.cos(z * 0.013) +
-    2.5 * Math.cos(x * 0.031 + 1.7) * Math.cos(z * 0.027 + 0.9);
-
+/** Upland silhouette (meadow base + twin canyon ridges + cove headland
+ *  − the z-gated lagoon bowl): the height the canyon carve lifts from
+ *  the riverbed. The lagoon bowl only opens south of z ≈ 140–165, so
+ *  the canyon's south reach keeps river proportions until it flares
+ *  into Sailor's Tinker Cove (§4.1.3). */
+function uplandAt(x: number, z: number): number {
   // Meadow base: keeps the canyon rim above the waterline where the
   // ridge windows below are closed. Fades radially into the island
   // falloff, so the far-north river opens into a shallow delta over
@@ -69,30 +73,67 @@ export function terrainHeight(x: number, z: number): number {
   const west = 125 * envW * Math.exp(-(((x + 118) / 72) ** 4));
   const east = 142 * envE * Math.exp(-(((x - 122) / 73) ** 4));
 
-  // Cove headland knoll — counterweights the lagoon bowl so the tavern
-  // terrace stays above water — and the lagoon bowl itself (§4.1.3,
-  // centred on the design's (x - 35)² + (z - 205)² circle).
+  // Cove headland knoll counterweights the lagoon bowl so the tavern
+  // terrace stays above water.
   const head =
     42 * Math.exp(-(((x - 58) ** 2 + (z - 205) ** 2) / (2 * 22 ** 2)));
   const cove =
-    40 * Math.exp(-(((x - 35) ** 2 + (z - 205) ** 2) / (2 * 52 ** 2)));
-  const upland = base + rolling + west + east + head - cove;
+    40 *
+    smoothstep(z, 140, 165) *
+    Math.exp(-(((x - 35) ** 2 + (z - 205) ** 2) / (2 * 52 ** 2)));
+  return base + west + east + head - cove;
+}
+
+/** Deterministic terrain height in metres for a world-space (x, z) point. */
+export function terrainHeight(x: number, z: number): number {
+  // Gentle rolling relief across meadows and shelves.
+  const rolling =
+    4.5 * Math.cos(x * 0.013) * Math.cos(z * 0.013) +
+    2.5 * Math.cos(x * 0.031 + 1.7) * Math.cos(z * 0.027 + 0.9);
 
   // Asymmetric river banks: a wide western meadow bank, a narrower
   // eastern bank pinched at the cove latitude and flared into the
-  // river mouth. The carve blends bed → upland over an 11 m wall run.
+  // river mouth (§4.1).
   const d = x - cx(z);
   const edgeW = 41 + 4 * Math.sin(z * 0.008 - 1.05);
   const edgeE =
     20 + 9 * Math.sin(z * 0.006 + 1.95) -
     8 * Math.exp(-(((z - 205) / 14) ** 2)) +
     10 * smoothstep(z, 208, 226);
-  const blend =
-    d >= 0
-      ? smoothstep(d, edgeE, edgeE + 11)
-      : smoothstep(-d, edgeW, edgeW + 11);
+  const edge = d >= 0 ? edgeE : edgeW;
+  const sgn = d >= 0 ? 1 : -1;
+  const dAbs = Math.abs(d);
   const bed = 1.1 + 0.7 * Math.sin(z * 0.021 + 0.6);
-  let h = bed + (upland - bed) * blend;
+  const budget = uplandAt(x, z) - bed;
+
+  // Terrace probe (§4.1.2): this column's full wall potential, sampled
+  // 65 m past the bank — beyond the whole band stack below — so every
+  // terrace gate stays constant along a column instead of dying at the
+  // bank where the ridge quartic has not ramped up yet.
+  const probe = uplandAt(cx(z) + sgn * (edge + 65), z) - bed;
+
+  // Terraced wall (§4.1.2): sheer 10 m rises to absolute flats at
+  // 38/76/114 m — the design's grassy shelves — each band starting
+  // 18 m further out than the last; whatever budget remains climbs to
+  // the ridge in one final run. The flats read §2.2's elevation bands
+  // (meadow / terrace / ochre shelf); the sheer steps read its
+  // faceted cliffs.
+  let wall = 0;
+  let stackTop = 0;
+  let off = 0;
+  for (const level of [38, 76, 114]) {
+    const g = smoothstep(probe - (level - bed), 4, 14);
+    if (g <= 0) break;
+    const rise = level - bed - stackTop;
+    stackTop += rise * g;
+    wall += rise * g * smoothstep(dAbs, edge + off, edge + off + 10);
+    off += 18;
+  }
+  wall += (budget - stackTop) * smoothstep(dAbs, edge + off, edge + off + 11);
+
+  // Rolling relief joins past the bank edge over the same window the
+  // wall blends through, so shelves stay flat and the bed stays smooth.
+  let h = bed + wall + rolling * smoothstep(dAbs, edge, edge + 11);
 
   // Stepped terraces (§4.1.2): quantize 32% towards the nearest 38 m
   // shelf so cliff facets step cleanly near the design's ~38/~78/~116 m
