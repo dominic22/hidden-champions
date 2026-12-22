@@ -9,6 +9,7 @@ import { useGameStore } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
 import { WORLD, terrainHeight } from "@/lib/terrain";
 import { Pilot } from "./pilot";
+import { Canopy } from "./canopy";
 
 // Glide tuning (metres, seconds).
 const GLIDE = {
@@ -35,6 +36,10 @@ export function Glider() {
     velY: 0,
     lastHud: { alt: -1, spd: -1 },
   });
+  // Canopy sway spring (design §5.6): the wing lags and slightly
+  // overshoots the body bank, plus a slow idle pendulum.
+  const canopySway = useRef<THREE.Group>(null);
+  const sway = useRef({ roll: 0, vel: 0, t: 0 });
 
   // Re-arm on every deploy (initial sky spawn and F-redeploy alike). Runs
   // before paint so the glider never flashes at the origin.
@@ -101,6 +106,21 @@ export function Glider() {
     group.current.rotation.set(0.12, s.heading, -turn * 0.3);
   });
 
+  // Cosmetic canopy spring — deliberately NOT gated on menuOpen: while
+  // the pause menu is open the body bank is frozen and the wing settles
+  // against it, then idles (design §5.6).
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 1 / 20);
+    const s = sway.current;
+    if (!group.current || !canopySway.current) return;
+    s.t += dt;
+    const target = group.current.rotation.z;
+    s.vel += ((target - s.roll) * 42 - s.vel * 8) * dt;
+    s.roll += s.vel * dt;
+    canopySway.current.rotation.z = s.roll + Math.sin(s.t * 0.55) * 0.02;
+    canopySway.current.rotation.x = Math.sin(s.t * 0.4) * 0.015;
+  });
+
   if (phase !== "gliding") return null;
 
   return (
@@ -109,17 +129,12 @@ export function Glider() {
           sway lives inside the Pilot component, in a child group of this
           root (the root's rotation is overwritten every frame above). */}
       <Pilot mode="gliding" />
-      {/* Canopy above and slightly ahead of the pilot — the trailing
-          camera keeps the body clear of it that way. */}
-      <mesh position={[0, 1.1, 0.3]} rotation={[0.18, 0, 0]}>
-        <boxGeometry args={[3.4, 0.1, 1.6]} />
-        <meshToonMaterial color="#ffb84d" />
-      </mesh>
-      {/* Suspension line. */}
-      <mesh position={[0, 0.45, 0.15]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.9, 6]} />
-        <meshToonMaterial color="#8fa5bd" />
-      </mesh>
+      {/* The authored canopy: arc wing, cells, lines. The sway group is a
+          child of this root (the root's rotation is overwritten every
+          frame above); the spring in the frame loop lags the body bank. */}
+      <group ref={canopySway} position={[0, 1.35, 0.3]}>
+        <Canopy />
+      </group>
     </group>
   );
 }
