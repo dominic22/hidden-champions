@@ -57,7 +57,7 @@ const FLIGHT: Record<
     sinkEase: 3.0,
     turnRate: 1.3,
     bank: 0,
-    pitch: 0.28,
+    pitch: 1.2,
   },
   gliding: {
     forward: 24,

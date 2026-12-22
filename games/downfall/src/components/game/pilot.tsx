@@ -181,20 +181,23 @@ export function Pilot({ mode }: { mode: GamePhase }) {
           sway.current.rotation.z = Math.sin(a.t * 0.62) * 0.045;
         }
       } else if (mode === "falling") {
-        // Freefall (design §2): the wind-buffeted X-arch — opposed arm
-        // pump, symmetric wing flap, opposed leg step on mutually
-        // detuned ~1 Hz clocks so the buffet never loops.
+        // Freefall (design §2, retuned for the prone root): the
+        // belly-down X-arch — arms near-lateral in the classic arch
+        // (the old −x would point the hands at the ground), legs
+        // spread and trailing with the feet slightly up, everything
+        // buffeted on mutually detuned ~1 Hz clocks so the buffet
+        // never loops.
         const fx = Math.cos(a.t * 5.8);
         const fz = Math.sin(a.t * 6.5);
         const fl = Math.sin(a.t * 6.0);
         if (armL.current)
-          reachLimb(armL.current, -0.55 + fx * 0.09, -0.95 + fz * 0.08, k);
+          reachLimb(armL.current, 0.12 + fx * 0.09, -1.05 + fz * 0.08, k);
         if (armR.current)
-          reachLimb(armR.current, -0.55 - fx * 0.09, 0.95 + fz * 0.08, k);
+          reachLimb(armR.current, 0.12 - fx * 0.09, 1.05 + fz * 0.08, k);
         if (legL.current)
-          reachLimb(legL.current, -0.48 + fl * 0.11, -0.18, k);
+          reachLimb(legL.current, 0.15 + fl * 0.11, -0.28, k);
         if (legR.current)
-          reachLimb(legR.current, -0.18 - fl * 0.11, 0.18, k);
+          reachLimb(legR.current, 0.15 - fl * 0.11, 0.28, k);
         if (rootBob.current) rootBob.current.position.y = fz * 0.008;
         if (torso.current) {
           const s = 1 + Math.sin(a.t * 6.5 + 0.9) * 0.012;
