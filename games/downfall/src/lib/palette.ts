@@ -1,8 +1,9 @@
 // Single source of truth for Windcrag's colors. Rev 2 (design
 // .opencode/design/downfall-world/design.md §2): sky/water §2.1, faceted
 // terrain §2.2, lights §2.3, character & gear §2.4, landmarks & props §2.5
-// (+ §4.4 boulders). Rev-1 keys still feeding shipped consumers are pruned
-// in the cleanup task.
+// (+ §4.4 boulders). Rev-1 groups still feeding shipped consumers
+// (`pilot`, `canopy`, `wingsuit`, `props`, `poi`, `BANDS`) are pruned by
+// their owning tasks.
 import * as THREE from "three";
 
 export const PALETTE = {
@@ -16,35 +17,22 @@ export const PALETTE = {
     terrace: "#a4b856",
     ochreShelf: "#cab06a",
     snow: "#f4f6fb",
-    /** Rev-1 keys — dead since the terrain task; pruned in the cleanup. */
-    shore: "#e8d3a4",
-    grass: "#a3b264",
-    forest: "#4f7350",
-    rock: "#8a7568",
   },
   /** Sky & water (§2.1). `haze` is the fog color — the HUD's backdrop. */
   skyZenith: "#1b5ca8",
   skyHigh: "#3582d0",
   skyMid: "#66b3ea",
   skyLow: "#9cd7f5",
+  /** Cool atmospheric haze (§2.1): fog + the dome's below-horizon band. */
+  haze: "#c4e7f8",
   waterDeep: "#199ab0",
   waterShallow: "#56cfd6",
-  /** Rev-1 keys, flipped to §2.1 with the sky task. */
-  sea: "#418f92",
-  haze: "#d8a271",
-  domeLow: "#e8ae76",
-  domeGlow: "#f7bd88",
-  domeMid: "#b39ec8",
-  domeHigh: "#6d7fb0",
-  domeZenith: "#45608e",
-  /** Lights (§2.3). */
+  /** Lights (§2.3): hemisphere fill, golden sun, cove rim bounce. */
   lights: {
     hemiSky: "#a4c8f8",
     hemiGround: "#7d769b",
-    /** Rev-1 keys, flipped to §2.3 with the sky task. */
-    ambient: "#dfe6f0",
-    sun: "#ffdcae",
-    bounce: "#9db8d8",
+    sun: "#fff1cf",
+    bounce: "#6fd4dc",
   },
   /** Pilot colorway (§2.5). */
   pilot: {
@@ -127,8 +115,8 @@ export const PALETTE = {
   },
 } as const;
 
-/** Height-band thresholds in metres (§2.2) — terrainColor and prop
- * placement share these. */
+/** Rev-1 height-band thresholds in metres (§2.2) — band table kept only for lib/props.ts — the props
+ * task deletes it (rev-2 coloring is per-face in lib/terrain.ts). */
 export const BANDS = { shore: 2.5, grass: 12, forest: 22, rock: 30 } as const;
 
 // One shared 4-step toon ramp for all NEW materials (water, pilot, canopy,

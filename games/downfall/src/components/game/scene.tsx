@@ -16,22 +16,22 @@ import { Water } from "./water";
 import { Props } from "./props";
 import { Pois } from "./pois";
 
-// The authored sky (design §3.1): a vertex-colored gradient dome replaces
-// the Preetham sky — the camera always looks ~30° down (offset (0, 4, -7)),
-// so the visible "sky" is the dome's below-horizon band, held exactly at the
-// fog color so fogged world, sea, and dome melt with no seam. A shader sky
-// can't guarantee that hex; this one is exact.
+// The authored sky (design §2.1): a vertex-colored gradient dome replaces
+// the Preetham sky — the camera looks down through the flight phases, so
+// the visible "sky" is the dome's mid band; the below-horizon band is
+// held exactly at the fog color so fogged world, sea, and dome melt with
+// no seam. A shader sky can't guarantee that hex; this one is exact.
 const DOME_RADIUS = 2800;
 
-// Elevation stops in degrees (design §3.1): dusk-blue zenith down to the
-// golden glow, then held at the haze from the horizon down — the horizon of
-// the world and the HUD's backdrop.
+// Elevation stops in degrees (§2.1): deep azure zenith down through crisp
+// mid-morning cerulean to the bright cyan horizon band, then held at the
+// cool haze from the horizon down — the horizon of the world and the
+// HUD's backdrop.
 const DOME_STOPS: ReadonlyArray<[number, THREE.Color]> = [
-  [50, new THREE.Color(PALETTE.domeZenith)],
-  [30, new THREE.Color(PALETTE.domeHigh)],
-  [14, new THREE.Color(PALETTE.domeMid)],
-  [7, new THREE.Color(PALETTE.domeGlow)],
-  [3, new THREE.Color(PALETTE.domeLow)],
+  [52, new THREE.Color(PALETTE.skyZenith)],
+  [28, new THREE.Color(PALETTE.skyHigh)],
+  [12, new THREE.Color(PALETTE.skyMid)],
+  [3, new THREE.Color(PALETTE.skyLow)],
   [0, new THREE.Color(PALETTE.haze)],
 ];
 const DOME_HAZE = new THREE.Color(PALETTE.haze);
@@ -90,20 +90,26 @@ export default function Scene() {
         position: [0, 140, 220],
       }}
     >
-      <fog attach="fog" args={[PALETTE.haze, 300, 1800]} />
+      <fog attach="fog" args={[PALETTE.haze, 380, 2100]} />
       <SkyDome />
-      <ambientLight color={PALETTE.lights.ambient} intensity={1.15} />
-      {/* Low warm sun, front-right of the spawn glide; the cool counter-light
-          models the dusk sky's fill so shaded sides read blue, not dead. */}
-      <directionalLight
-        color={PALETTE.lights.sun}
-        intensity={1.55}
-        position={[150, 40, 60]}
+      {/* §2.3 two-tone sunlight: the hemisphere fill tints shaded facets
+          cool blue-lavender instead of dead grey; the golden sun rakes
+          across the N–S canyon so east-facing walls glow warm cream-gold
+          and west-facing facets sit in crisp lavender shadow. */}
+      <hemisphereLight
+        args={[PALETTE.lights.hemiSky, PALETTE.lights.hemiGround, 0.95]}
       />
       <directionalLight
+        color={PALETTE.lights.sun}
+        intensity={1.65}
+        position={[-160, 125, 70]}
+      />
+      {/* Cove rim bounce (§2.3): subtle turquoise water bounce on the
+          underside of the glider, jumpsuit, and bridge planks. */}
+      <directionalLight
         color={PALETTE.lights.bounce}
-        intensity={0.4}
-        position={[-160, 35, -70]}
+        intensity={0.28}
+        position={[80, 30, 180]}
       />
       <Physics>
         <KeyboardControls map={keymap}>
@@ -113,8 +119,10 @@ export default function Scene() {
           <Airborne />
         </KeyboardControls>
       </Physics>
-      {/* The sea mounts outside <Physics>: no collider, and it sits below
-          the 2 m landing clearance. */}
+      {/* The sea mounts outside <Physics>: no collider. It sits at 2.4 m —
+          above the 2 m landing clearance over the flooded riverbed, so
+          analytic landings there mount at terrainHeight + 1 and the
+          character wades (by design, no fail state). */}
       <Water />
       {/* Props and POIs are visual-only (no colliders): the glider lands
           analytically on the heightfield and the character walks it. */}
