@@ -15,18 +15,10 @@ import { Airborne } from "./airborne";
 import { CameraRig } from "./camera-rig";
 import { Water } from "./water";
 import { Props } from "./props";
+import { Pois } from "./pois";
 
-// The authored sky (design §2.1): a vertex-colored gradient dome replaces
-// the Preetham sky — the camera looks down through the flight phases, so
-// the visible "sky" is the dome's mid band; the below-horizon band is
-// held exactly at the fog color so fogged world, sea, and dome melt with
-// no seam. A shader sky can't guarantee that hex; this one is exact.
 const DOME_RADIUS = 2800;
 
-// Elevation stops in degrees (§2.1): deep azure zenith down through crisp
-// mid-morning cerulean to the bright cyan horizon band, then held at the
-// cool haze from the horizon down — the horizon of the world and the
-// HUD's backdrop.
 const DOME_STOPS: ReadonlyArray<[number, THREE.Color]> = [
   [52, new THREE.Color(PALETTE.skyZenith)],
   [28, new THREE.Color(PALETTE.skyHigh)],
@@ -82,6 +74,7 @@ function SkyDome() {
 export default function Scene() {
   return (
     <Canvas
+      shadows
       dpr={[1, 2]}
       camera={{
         fov: 55,
@@ -92,52 +85,42 @@ export default function Scene() {
     >
       <fog attach="fog" args={[PALETTE.haze, 380, 2100]} />
       <SkyDome />
-      {/* §2.3 two-tone sunlight: the hemisphere fill tints shaded facets
-          cool blue-lavender instead of dead grey; the golden sun rakes
-          across the N–S canyon so east-facing walls glow warm cream-gold
-          and west-facing facets sit in crisp lavender shadow. */}
+      {/* §2.3 two-tone sunlight + crisp directional shadow map across Windcrag */}
       <hemisphereLight
-        args={[PALETTE.lights.hemiSky, PALETTE.lights.hemiGround, 0.95]}
+        args={[PALETTE.lights.hemiSky, PALETTE.lights.hemiGround, 0.98]}
       />
       <directionalLight
+        castShadow
         color={PALETTE.lights.sun}
-        intensity={1.65}
-        position={[-160, 125, 70]}
+        intensity={1.68}
+        position={[-160, 145, 75]}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-265}
+        shadow-camera-right={265}
+        shadow-camera-top={265}
+        shadow-camera-bottom={-265}
+        shadow-camera-near={10}
+        shadow-camera-far={720}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.06}
       />
-      {/* Cove rim bounce (§2.3): subtle turquoise water bounce on the
-          underside of the glider, jumpsuit, and bridge planks. */}
+      {/* Cove rim bounce (§2.3): turquoise water lift on undersides */}
       <directionalLight
         color={PALETTE.lights.bounce}
-        intensity={0.28}
+        intensity={0.32}
         position={[80, 30, 180]}
       />
       <Physics>
         <KeyboardControls map={keymap}>
           <Terrain />
-          {/* Sky islands mount inside <Physics>: their deck cuboids are
-              the only island colliders — the grounded character walks
-              the decks, and airborne landings on them are analytic via
-              lib surfaceHeight. */}
           <SkyIslands />
-          {/* Props carry their own fixed colliders (trunk cylinders +
-              boulder cuboids, see props.tsx) — inside <Physics> so the
-              grounded character walks around trees and boulders; the
-              airborne glide is authored math and never sees them. */}
           <Props />
-          {/* Both self-gate on the game phase from the store. */}
+          <Pois />
           <Character />
           <Airborne />
         </KeyboardControls>
       </Physics>
-      {/* The sea mounts outside <Physics>: no collider. It sits at 2.4 m —
-          above the 2 m landing clearance over the flooded riverbed, so
-          analytic landings there mount at terrainHeight + 1 and the
-          character wades (by design, no fail state). */}
       <Water />
-      {/* The rev-1 landmark set (beacon/hamlet/great tree) is gone —
-          it never belonged to the rev-2 world and the sheer-terrace
-          retune left its footprints visibly floating. The six rev-2
-          landmarks (plan windcrag-rev2, Tasks 8–9) replace them. */}
       <CameraRig />
     </Canvas>
   );

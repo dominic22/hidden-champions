@@ -1,8 +1,6 @@
-// Single source of truth for Windcrag's colors. Rev 2 (design
+// Single source of truth for Windcrag's colors (design rev 2,
 // .opencode/design/downfall-world/design.md §2): sky/water §2.1, faceted
-// terrain §2.2, lights §2.3, character & gear §2.4, landmarks & props §2.5
-// (+ §4.4 boulders). Rev-1 groups still feeding shipped consumers
-// (`props`, `poi`, `BANDS`) are pruned by their owning tasks.
+// terrain §2.2, lights §2.3, character & gear §2.4, landmarks & props §2.5.
 import * as THREE from "three";
 
 export const PALETTE = {
@@ -32,24 +30,6 @@ export const PALETTE = {
     hemiGround: "#7d769b",
     sun: "#fff1cf",
     bounce: "#6fd4dc",
-  },
-  /** Props (§2.7). */
-  props: {
-    coniferFoliage: "#3d6b4a",
-    trunk: "#5a4634",
-    boulder: "#9c8a76",
-    cloud: "#f6e7d2",
-  },
-  /** Points of interest (§2.8) — rev-1 keys, replaced by the landmark
-   *  tasks. */
-  poi: {
-    beaconStone: "#d9c3a8",
-    terracotta: "#b0562f",
-    lantern: "#ffb545",
-    cottageWalls: "#e6d5b8",
-    cottageDoors: "#3a2e26",
-    pier: "#8a6b4a",
-    greatTreeCanopy: "#3a6b45",
   },
   /** The Skyfarer & aerial gear (§2.4). */
   character: {
@@ -86,16 +66,9 @@ export const PALETTE = {
   },
 } as const;
 
-/** Rev-1 height-band thresholds in metres (§2.2) — band table kept only for lib/props.ts — the props
- * task deletes it (rev-2 coloring is per-face in lib/terrain.ts). */
-export const BANDS = { shore: 2.5, grass: 12, forest: 22, rock: 30 } as const;
-
-// One shared 4-step toon ramp for all NEW materials (water, pilot, canopy,
-// props, POIs). The terrain deliberately keeps three's default ramp —
-// crisper band separation from altitude (§2.9). Gradient maps must not be
-// color-converted.
+// Shared 4-step cel/toon ramp across world, water, character, gear, and POIs.
 const ramp = new THREE.DataTexture(
-  new Uint8Array([110, 170, 218, 255]),
+  new Uint8Array([112, 168, 218, 255]),
   4,
   1,
   THREE.RedFormat,

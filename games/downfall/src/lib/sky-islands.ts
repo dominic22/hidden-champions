@@ -46,6 +46,9 @@ const PLANKS: readonly DeckRect[] = [
   { x0: -55.25, x1: -52.75, z0: 48, z1: 54, top: 266 },
   // Bridge Overlook launch plank, aimed south down the river canyon.
   { x0: 48.75, x1: 51.25, z0: 114.5, z1: 123, top: 212 },
+  // Sailor's Tinker Cove harbor piers (dry-foot landing onto the wooden docks).
+  { x0: 24, x1: 42, z0: 204, z1: 207.4, top: 3.15 },
+  { x0: 43, x1: 46.4, z0: 210, z1: 228, top: 3.15 },
 ];
 
 /** Every walkable rectangle: the four deck squares plus the planks. */

@@ -20,6 +20,9 @@ import { gradientMap, PALETTE } from "@/lib/palette";
 // - Sculpted rigger's flight pack: buckled leather flap, strapped bedroll,
 //   brass-capped map scroll tubes, multi-coil hemp rope, crossed wooden spars,
 //   spinning 4-blade brass wind-vane, and a caged glowing ember lantern
+// - Articulated stylized gait: knee/ankle/elbow joints, heel-toe roll,
+//   counter-rotating pelvis & chest, and a cadence calibrated so the stance
+//   foot plants instead of skating.
 // - Tapered sleeves, buckled forearm gauntlets with 3-feather brass wing clasps,
 //   diamond knee-pad trousers, criss-cross puttee shin wraps & laced boots.
 
@@ -68,6 +71,50 @@ function mixPose(
   riseBlend: number,
 ) {
   return stride * (1 - airBlend) + (fall + (rise - fall) * riseBlend) * airBlend;
+}
+
+/** Hip pivot → sole, in metres (leg group y −0.02, sole bottom −0.587).
+ * Converts stride amplitude into the pelvis drop that keeps the stance
+ * foot planted — see the hip-height term of the walk loop. */
+const LEG_LEN = 0.567;
+
+// One leg's grounded stride at cycle phase `ph`, authored as a
+// ground-tracked walk rather than a bare pendulum:
+//  - the thigh swings ±A; the knee folds only through the swing half
+//    (max(0, cos ph) — heel strike and toe-off ride a straight leg) and
+//    softens toward mid-stance while the leg carries load;
+//  - the sole rolls heel → toe while planted (`fw` is its desired WORLD
+//    pitch, toes-up positive): toe-up at heel strike, level under the
+//    hip, toes-down at the push-off; through swing it dangles with the
+//    knee (a planted-flat foot mid-air is the scuffing tell);
+//  - the ankle servo solves `fw − thigh + knee` so the sole lands at the
+//    authored world pitch — the term that hides the whole joint stack.
+function legPose(
+  ph: number,
+  A: number,
+  B: number,
+  flex: number,
+  fwScale: number,
+) {
+  const c = Math.cos(ph);
+  const sn = Math.sin(ph);
+  // Swing mask: 1 mid-swing, 0 through stance, smoothed around the
+  // heel-strike/toe-off crossings.
+  let s = THREE.MathUtils.clamp((c + 0.15) / 0.3, 0, 1);
+  s = s * s * (3 - 2 * s);
+  const knee =
+    B * Math.pow(Math.max(0, c), 1.15) + flex * (1 - Math.abs(sn)) * (1 - s);
+  // Stance progress: 0 at heel strike → 1 at toe-off, mirrored past
+  // toe-off so the curve stays continuous across the wrap — the swing
+  // half is masked out by (1 − s), but the mask is half-open at the
+  // crossing and a discontinuous masked value would leak into the pose.
+  const u = ((((ph - Math.PI / 2) / Math.PI) % 2) + 2) % 2;
+  const uu = u > 1 ? 2 - u : u;
+  const fw =
+    (s * (0.06 - 0.28 * Math.max(0, c)) +
+      (1 - s) * (0.14 - 0.44 * uu + 0.24 * uu * (1 - uu))) *
+    fwScale;
+  return { thigh: A * sn, knee, ankle: fw - A * sn + knee };
 }
 
 // Normalize index & UV attributes so any mix of smooth spheres/cylinders and
@@ -579,14 +626,39 @@ const legLacesAndBuckles = merged([
   put(new THREE.BoxGeometry(0.04, 0.007, 0.008), 0, -0.526, 0.078, 0.55, 0, 0.28),
 ]);
 
+// Re-base the split-limb pieces onto their joints — the gait articulates
+// knee, ankle and elbow (see legPose), so each geometry must live in the
+// group that rotates about its joint:
+//   shin (knee pivot −0.28)   ← puttee;
+//   foot  (ankle pivot −0.452)← boot & laces;
+//   forearm (elbow pivot −0.24)← gauntlet & wing clasps.
+// The constants above keep their authored hip/arm-local coordinates; the
+// translate is a one-time module-scope shift, not a per-frame cost.
+legPuttee.translate(0, 0.28, 0);
+legBoot.translate(0, 0.452, 0);
+legLacesAndBuckles.translate(0, 0.452, 0);
+armLeather.translate(0, 0.24, 0);
+armClaspL.translate(0, 0.24, 0);
+armClaspR.translate(0, 0.24, 0);
+
 export function Pilot({ mode }: { mode: GamePhase }) {
   const menuOpen = useGameStore((s) => s.menuOpen);
   const rootBob = useRef<THREE.Group>(null);
   const torso = useRef<THREE.Mesh>(null);
+  // Trunk split for the stride: the chest (torso + pack + arms)
+  // counter-rotates against the pelvis (legs) — see the walk loop.
+  const chest = useRef<THREE.Group>(null);
+  const pelvis = useRef<THREE.Group>(null);
   const armL = useRef<THREE.Group>(null);
   const armR = useRef<THREE.Group>(null);
+  const foreL = useRef<THREE.Group>(null);
+  const foreR = useRef<THREE.Group>(null);
   const legL = useRef<THREE.Group>(null);
   const legR = useRef<THREE.Group>(null);
+  const shinL = useRef<THREE.Group>(null);
+  const shinR = useRef<THREE.Group>(null);
+  const footL = useRef<THREE.Group>(null);
+  const footR = useRef<THREE.Group>(null);
   const sway = useRef<THREE.Group>(null);
   const scarf1 = useRef<THREE.Group>(null);
   const scarf2 = useRef<THREE.Group>(null);
@@ -602,22 +674,30 @@ export function Pilot({ mode }: { mode: GamePhase }) {
 
     if (mode === "grounded") {
       const airborne = playerTracking.airborne;
-      if (!menuOpen && !airborne) a.phase += playerTracking.moveSpeed * dt * 3.4;
-
-      const moveBlend = THREE.MathUtils.clamp(
-        playerTracking.moveSpeed / 1.2,
-        0,
-        1,
-      );
-      const runBlend = THREE.MathUtils.clamp(
-        (playerTracking.moveSpeed - 4.5) / 3.5,
-        0,
-        1,
-      );
-      const legAmp = (0.55 + 0.35 * runBlend) * moveBlend;
-      const armAmp = (0.38 + 0.3 * runBlend) * moveBlend;
+      const speed = playerTracking.moveSpeed;
+      const moveBlend = THREE.MathUtils.clamp(speed / 1.2, 0, 1);
+      const runBlend = THREE.MathUtils.clamp((speed - 4.5) / 3.5, 0, 1);
       const idleBlend = 1 - moveBlend;
-      const idleArm = (-0.05 + breath * 0.02) * idleBlend;
+      // Stride amplitudes: scissor (thigh), knee fold (swing), load flex
+      // (stance). The sprint scissor runs wide — the calibrated cadence
+      // below keeps even that planted, and a modest swing would skate.
+      const legAmp = (0.55 + 0.45 * runBlend) * moveBlend;
+      const kneeAmp = (0.62 + 0.55 * runBlend) * moveBlend;
+      const armAmp = (0.34 + 0.32 * runBlend) * moveBlend;
+      const stanceFlex = 0.24 * moveBlend * (1 - 0.5 * runBlend);
+
+      // Cadence calibrated against the stance foot: a half cycle sweeps
+      // 2·LEG_LEN·sin(legAmp) of ground, so this rate plants the foot at
+      // any speed instead of skating (the old fixed rate moonwalked),
+      // capped just past the sprint rate so a flat-out run doesn't
+      // churn. Guarded because sin(legAmp) → 0 as the stride fades out.
+      if (!menuOpen && !airborne && legAmp > 0.04 && speed > 0.1) {
+        a.phase +=
+          Math.min(
+            (Math.PI * speed) / (2 * LEG_LEN * Math.sin(legAmp)),
+            24,
+          ) * dt;
+      }
 
       a.air += ((airborne ? 1 : 0) - a.air) * (1 - Math.exp(-10 * dt));
       const ab = a.air;
@@ -626,10 +706,24 @@ export function Pilot({ mode }: { mode: GamePhase }) {
         0,
         1,
       );
+      const th = a.phase;
+      const poseL = legPose(th, legAmp, kneeAmp, stanceFlex, moveBlend);
+      const poseR = legPose(
+        th + Math.PI,
+        legAmp,
+        kneeAmp,
+        stanceFlex,
+        moveBlend,
+      );
+      const idleArm = (-0.05 + breath * 0.02) * idleBlend;
+      // Elbows hinge with the swing — a pendulum arm reads as a puppet;
+      // the bend peaks as each arm swings forward.
+      const elbowBase = 0.1 + 0.08 * moveBlend;
+      const elbowSwing = (0.16 + 0.5 * runBlend) * moveBlend;
 
       if (armL.current) {
         armL.current.rotation.x = mixPose(
-          -Math.sin(a.phase) * armAmp + idleArm,
+          -Math.sin(th) * armAmp + idleArm,
           -0.45,
           -2.35,
           ab,
@@ -639,7 +733,7 @@ export function Pilot({ mode }: { mode: GamePhase }) {
       }
       if (armR.current) {
         armR.current.rotation.x = mixPose(
-          Math.sin(a.phase) * armAmp + idleArm,
+          Math.sin(th) * armAmp + idleArm,
           -0.45,
           -2.35,
           ab,
@@ -647,41 +741,104 @@ export function Pilot({ mode }: { mode: GamePhase }) {
         );
         armR.current.rotation.z = mixPose(0, 1.05, 0.25, ab, rb);
       }
-      if (legL.current) {
-        legL.current.rotation.x = mixPose(
-          Math.sin(a.phase) * legAmp,
-          0.35,
-          0.85,
+      if (foreL.current)
+        foreL.current.rotation.x = mixPose(
+          elbowBase + elbowSwing * Math.max(0, -Math.sin(th)),
+          0.45,
+          0.3,
           ab,
           rb,
         );
+      if (foreR.current)
+        foreR.current.rotation.x = mixPose(
+          elbowBase + elbowSwing * Math.max(0, Math.sin(th)),
+          0.45,
+          0.3,
+          ab,
+          rb,
+        );
+      if (legL.current) {
+        legL.current.rotation.x = mixPose(poseL.thigh, 0.35, 0.85, ab, rb);
         legL.current.rotation.z = mixPose(0, -0.08, -0.08, ab, rb);
       }
-      if (legR.current) {
-        legR.current.rotation.x = mixPose(
-          -Math.sin(a.phase) * legAmp,
-          -0.3,
-          -0.2,
+      if (shinL.current)
+        shinL.current.rotation.x = mixPose(
+          -poseL.knee,
+          -0.28,
+          -0.65,
           ab,
           rb,
         );
+      if (footL.current)
+        footL.current.rotation.x = mixPose(poseL.ankle, 0.3, 0.45, ab, rb);
+      if (legR.current) {
+        legR.current.rotation.x = mixPose(poseR.thigh, -0.3, -0.2, ab, rb);
         legR.current.rotation.z = mixPose(0, 0.08, 0.08, ab, rb);
       }
-      if (rootBob.current)
+      if (shinR.current)
+        shinR.current.rotation.x = mixPose(
+          -poseR.knee,
+          -0.22,
+          -0.5,
+          ab,
+          rb,
+        );
+      if (footR.current)
+        footR.current.rotation.x = mixPose(poseR.ankle, 0.3, 0.45, ab, rb);
+      if (rootBob.current) {
+        // Hip height follows the stance leg's reach exactly — highest as
+        // the leg passes under the hip, lowest at double support — so
+        // the sole stays planted instead of skating or sinking. The old
+        // sin(2·phase) bob peaked at max leg spread: a waddle. At a run
+        // the reach outgrows the bob and the weight eases off — the
+        // flight phase a sprint is supposed to have.
+        const reachDrop =
+          LEG_LEN * (1 - Math.cos(legAmp * Math.abs(Math.sin(th))));
+        const flexDrop =
+          LEG_LEN *
+          (1 - Math.cos((stanceFlex * (1 - Math.abs(Math.sin(th)))) / 2));
         rootBob.current.position.y =
-          Math.sin(2 * a.phase) * 0.02 * moveBlend * (1 - ab) +
+          -(reachDrop + flexDrop) * (1 - 0.65 * runBlend) * (1 - ab) +
           breath * 0.006 * idleBlend;
+        // Weight shifts over the stance foot, once per stride.
+        rootBob.current.position.x =
+          0.024 * Math.cos(th) * moveBlend * (1 - ab);
+        // A sprint leans into its stride.
+        rootBob.current.rotation.x = 0.14 * runBlend * moveBlend * (1 - ab);
+      }
+      // Hips swing with the legs, chest counters — the counter-rotation
+      // that keeps a walk from reading as a plank on stilts.
+      if (pelvis.current)
+        pelvis.current.rotation.y = 0.1 * Math.sin(th) * moveBlend * (1 - ab);
+      if (chest.current)
+        chest.current.rotation.y =
+          -0.16 * Math.sin(th) * moveBlend * (1 - ab);
       if (torso.current) {
         const s = 1 + breath * 0.015 * idleBlend;
         torso.current.scale.set(s, 1, s);
       }
     } else {
       const k = 1 - Math.exp(-8 * dt);
+      // Walk-cycle leftovers ease out: the trunk yaw, run lean and stance
+      // weight shift have no meaning in the air.
+      if (pelvis.current) pelvis.current.rotation.y *= 1 - k;
+      if (chest.current) chest.current.rotation.y *= 1 - k;
+      if (rootBob.current) {
+        rootBob.current.position.x *= 1 - k;
+        rootBob.current.rotation.x *= 1 - k;
+      }
       if (mode === "gliding") {
         if (armL.current) reachLimb(armL.current, -2.62, -0.08, k);
         if (armR.current) reachLimb(armR.current, -2.62, 0.08, k);
+        // Arms overhead on the bar, elbows bent to the grip.
+        if (foreL.current) reachLimb(foreL.current, 0.55, 0, k);
+        if (foreR.current) reachLimb(foreR.current, 0.55, 0, k);
         if (legL.current) reachLimb(legL.current, 0.28, 0.05, k);
         if (legR.current) reachLimb(legR.current, 0.42, -0.05, k);
+        if (shinL.current) reachLimb(shinL.current, -0.15, 0, k);
+        if (shinR.current) reachLimb(shinR.current, -0.15, 0, k);
+        if (footL.current) reachLimb(footL.current, 0.12, 0, k);
+        if (footR.current) reachLimb(footR.current, 0.12, 0, k);
         if (sway.current) {
           sway.current.rotation.x = Math.sin(a.t * 0.9) * 0.035;
           sway.current.rotation.z = Math.sin(a.t * 0.62) * 0.045;
@@ -694,10 +851,17 @@ export function Pilot({ mode }: { mode: GamePhase }) {
           reachLimb(armL.current, 0.12 + fx * 0.09, -1.05 + fz * 0.08, k);
         if (armR.current)
           reachLimb(armR.current, 0.12 - fx * 0.09, 1.05 + fz * 0.08, k);
+        if (foreL.current) reachLimb(foreL.current, 0.45, 0, k);
+        if (foreR.current) reachLimb(foreR.current, 0.45, 0, k);
         if (legL.current)
           reachLimb(legL.current, 0.15 + fl * 0.11, -0.28, k);
         if (legR.current)
           reachLimb(legR.current, 0.15 - fl * 0.11, 0.28, k);
+        if (shinL.current) reachLimb(shinL.current, -0.3, 0, k);
+        if (shinR.current) reachLimb(shinR.current, -0.3, 0, k);
+        // Toes trail the flail, the way a relaxed ankle does.
+        if (footL.current) reachLimb(footL.current, 0.35 + fl * 0.08, 0, k);
+        if (footR.current) reachLimb(footR.current, 0.35 - fl * 0.08, 0, k);
         if (rootBob.current) rootBob.current.position.y = fz * 0.008;
         if (torso.current) {
           const s = 1 + Math.sin(a.t * 6.5 + 0.9) * 0.012;
@@ -714,8 +878,14 @@ export function Pilot({ mode }: { mode: GamePhase }) {
           reachLimb(armL.current, 0.22 + bx * 0.04, -1.12 + bz * 0.03, k);
         if (armR.current)
           reachLimb(armR.current, 0.22 + bx * 0.04, 1.12 + bz * 0.03, k);
+        if (foreL.current) reachLimb(foreL.current, 0.4, 0, k);
+        if (foreR.current) reachLimb(foreR.current, 0.4, 0, k);
         if (legL.current) reachLimb(legL.current, 0.18, -0.32, k);
         if (legR.current) reachLimb(legR.current, 0.18, 0.32, k);
+        if (shinL.current) reachLimb(shinL.current, -0.12, 0, k);
+        if (shinR.current) reachLimb(shinR.current, -0.12, 0, k);
+        if (footL.current) reachLimb(footL.current, 0.2, 0, k);
+        if (footR.current) reachLimb(footR.current, 0.2, 0, k);
         if (rootBob.current) rootBob.current.position.y = bz * 0.004;
         if (torso.current) {
           const s = 1 + bz * 0.004;
@@ -771,70 +941,93 @@ export function Pilot({ mode }: { mode: GamePhase }) {
 
   const body = (
     <group ref={rootBob}>
-      <mesh
-        ref={torso}
-        position={[0, 0.19, 0]}
-        geometry={tunicTorso}
-        material={mats.tunic}
-        castShadow
-        receiveShadow
-      />
-      <mesh geometry={bodyTunicTrim} material={mats.tunicTrim} castShadow receiveShadow />
-      <mesh geometry={bodyCanvas} material={mats.canvas} castShadow receiveShadow />
-      <mesh geometry={bodyBrass} material={mats.brass} castShadow />
-      <mesh geometry={bodyPants} material={mats.pants} castShadow receiveShadow />
-      <mesh geometry={bodyBoots} material={mats.boots} castShadow receiveShadow />
-      <mesh geometry={bodySkin} material={mats.skin} castShadow receiveShadow />
-      <mesh geometry={bodyHair} material={mats.hair} castShadow />
-      <mesh geometry={bodyEyeDark} material={mats.eyeDark} />
-      <mesh geometry={bodyEyeWhite} material={mats.eyeWhite} />
-      <mesh geometry={bodySpar} material={mats.sparWood} castShadow receiveShadow />
-      <mesh geometry={bodyHood} material={mats.hood} castShadow receiveShadow />
-      <mesh geometry={bodyHoodDark} material={mats.hoodDark} castShadow />
-      <mesh geometry={bodyRope} material={mats.rope} castShadow />
-      <mesh geometry={bodyLens} material={mats.goggleLens} />
+      {/* Chest: trunk, pack, head gear and arms — counter-rotates
+          against the pelvis through the stride (see the walk loop). */}
+      <group ref={chest}>
+        <mesh
+          ref={torso}
+          position={[0, 0.19, 0]}
+          geometry={tunicTorso}
+          material={mats.tunic}
+          castShadow
+          receiveShadow
+        />
+        <mesh geometry={bodyTunicTrim} material={mats.tunicTrim} castShadow receiveShadow />
+        <mesh geometry={bodyCanvas} material={mats.canvas} castShadow receiveShadow />
+        <mesh geometry={bodyBrass} material={mats.brass} castShadow />
+        <mesh geometry={bodyPants} material={mats.pants} castShadow receiveShadow />
+        <mesh geometry={bodyBoots} material={mats.boots} castShadow receiveShadow />
+        <mesh geometry={bodySkin} material={mats.skin} castShadow receiveShadow />
+        <mesh geometry={bodyHair} material={mats.hair} castShadow />
+        <mesh geometry={bodyEyeDark} material={mats.eyeDark} />
+        <mesh geometry={bodyEyeWhite} material={mats.eyeWhite} />
+        <mesh geometry={bodySpar} material={mats.sparWood} castShadow receiveShadow />
+        <mesh geometry={bodyHood} material={mats.hood} castShadow receiveShadow />
+        <mesh geometry={bodyHoodDark} material={mats.hoodDark} castShadow />
+        <mesh geometry={bodyRope} material={mats.rope} castShadow />
+        <mesh geometry={bodyLens} material={mats.goggleLens} />
 
-      <group ref={scarf1} position={[0, 0.38, -0.11]}>
-        <mesh geometry={scarfSeg1} material={mats.hood} castShadow />
-        <mesh geometry={scarfBand1} material={mats.canvas} />
-        <group ref={scarf2} position={[0, 0, -0.24]}>
-          <mesh geometry={scarfSeg2} material={mats.hood} castShadow />
-          <mesh geometry={scarfBand2} material={mats.canvas} />
+        <group ref={scarf1} position={[0, 0.38, -0.11]}>
+          <mesh geometry={scarfSeg1} material={mats.hood} castShadow />
+          <mesh geometry={scarfBand1} material={mats.canvas} />
+          <group ref={scarf2} position={[0, 0, -0.24]}>
+            <mesh geometry={scarfSeg2} material={mats.hood} castShadow />
+            <mesh geometry={scarfBand2} material={mats.canvas} />
+          </group>
+        </group>
+
+        <group ref={vane} position={[0.11, 0.65, -0.345]}>
+          <mesh geometry={vaneWheel} material={mats.brass} castShadow />
+        </group>
+        <group ref={lantern} position={[0, 0.238, -0.34]}>
+          <mesh geometry={lanternBrass} material={mats.brass} castShadow />
+          <mesh geometry={lanternGlow} material={mats.ember} />
+        </group>
+
+        {/* Shoulder → elbow → gauntlet: the forearm hinges on the
+            elbow pivot (−0.24). */}
+        <group ref={armL} position={[-0.17, 0.34, 0]}>
+          <mesh geometry={armSleeve} material={mats.tunic} castShadow receiveShadow />
+          <group ref={foreL} position={[0, -0.24, 0]}>
+            <mesh geometry={armLeather} material={mats.boots} castShadow receiveShadow />
+            <mesh geometry={armClaspL} material={mats.brass} castShadow />
+          </group>
+        </group>
+        <group ref={armR} position={[0.17, 0.34, 0]}>
+          <mesh geometry={armSleeve} material={mats.tunic} castShadow receiveShadow />
+          <group ref={foreR} position={[0, -0.24, 0]}>
+            <mesh geometry={armLeather} material={mats.boots} castShadow receiveShadow />
+            <mesh geometry={armClaspR} material={mats.brass} castShadow />
+          </group>
         </group>
       </group>
 
-      <group ref={vane} position={[0.11, 0.65, -0.345]}>
-        <mesh geometry={vaneWheel} material={mats.brass} castShadow />
-      </group>
-      <group ref={lantern} position={[0, 0.238, -0.34]}>
-        <mesh geometry={lanternBrass} material={mats.brass} castShadow />
-        <mesh geometry={lanternGlow} material={mats.ember} />
-      </group>
-
-      <group ref={armL} position={[-0.17, 0.34, 0]}>
-        <mesh geometry={armSleeve} material={mats.tunic} castShadow receiveShadow />
-        <mesh geometry={armLeather} material={mats.boots} castShadow receiveShadow />
-        <mesh geometry={armClaspL} material={mats.brass} castShadow />
-      </group>
-      <group ref={armR} position={[0.17, 0.34, 0]}>
-        <mesh geometry={armSleeve} material={mats.tunic} castShadow receiveShadow />
-        <mesh geometry={armLeather} material={mats.boots} castShadow receiveShadow />
-        <mesh geometry={armClaspR} material={mats.brass} castShadow />
-      </group>
-
-      <group ref={legL} position={[-0.085, -0.02, 0]}>
-        <mesh geometry={legTrouser} material={mats.pants} castShadow receiveShadow />
-        <mesh geometry={legKneePad} material={mats.boots} castShadow />
-        <mesh geometry={legPuttee} material={mats.canvas} castShadow receiveShadow />
-        <mesh geometry={legBoot} material={mats.boots} castShadow receiveShadow />
-        <mesh geometry={legLacesAndBuckles} material={mats.brass} />
-      </group>
-      <group ref={legR} position={[0.085, -0.02, 0]}>
-        <mesh geometry={legTrouser} material={mats.pants} castShadow receiveShadow />
-        <mesh geometry={legKneePad} material={mats.boots} castShadow />
-        <mesh geometry={legPuttee} material={mats.canvas} castShadow receiveShadow />
-        <mesh geometry={legBoot} material={mats.boots} castShadow receiveShadow />
-        <mesh geometry={legLacesAndBuckles} material={mats.brass} />
+      {/* Pelvis: the legs' yaw pivot — swings with the stride. */}
+      <group ref={pelvis}>
+        {/* Hip → knee (−0.28) → ankle (−0.452): thigh, puttee shin and
+            the laced boot articulate like the walk loop commands. */}
+        <group ref={legL} position={[-0.085, -0.02, 0]}>
+          <mesh geometry={legTrouser} material={mats.pants} castShadow receiveShadow />
+          <mesh geometry={legKneePad} material={mats.boots} castShadow />
+          <group ref={shinL} position={[0, -0.28, 0]}>
+            <mesh geometry={legPuttee} material={mats.canvas} castShadow receiveShadow />
+            <group ref={footL} position={[0, -0.172, 0]}>
+              <mesh geometry={legBoot} material={mats.boots} castShadow receiveShadow />
+              <mesh geometry={legLacesAndBuckles} material={mats.brass} />
+            </group>
+          </group>
+        </group>
+        <group ref={legR} position={[0.085, -0.02, 0]}>
+          <mesh geometry={legTrouser} material={mats.pants} castShadow receiveShadow />
+          <mesh geometry={legKneePad} material={mats.boots} castShadow />
+          <group ref={shinR} position={[0, -0.28, 0]}>
+            <mesh geometry={legPuttee} material={mats.canvas} castShadow receiveShadow />
+            <group ref={footR} position={[0, -0.172, 0]}>
+              <mesh geometry={legBoot} material={mats.boots} castShadow receiveShadow />
+              <mesh geometry={legLacesAndBuckles} material={mats.brass} />
+            </group>
+          </group>
+        </group>
       </group>
     </group>
   );
