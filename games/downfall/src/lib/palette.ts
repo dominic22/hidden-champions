@@ -2,8 +2,8 @@
 // .opencode/design/downfall-world/design.md §2): sky/water §2.1, faceted
 // terrain §2.2, lights §2.3, character & gear §2.4, landmarks & props §2.5
 // (+ §4.4 boulders). Rev-1 groups still feeding shipped consumers
-// (`canopy`, `wingsuit`, `props`, `poi`, `BANDS`) are pruned by their
-// owning tasks.
+// (`canopy`, `props`, `poi`, `BANDS`) are pruned by their owning
+// tasks.
 import * as THREE from "three";
 
 export const PALETTE = {
@@ -41,16 +41,6 @@ export const PALETTE = {
     tip: "#1d5f5c",
     lines: "#cbbfa8",
     riser: "#3a2e26",
-  },
-  /** Wingsuit membranes (aerial design §4.7) — the suit is sewn from
-   *  the same sailcloth as the glider: one flight kit. */
-  wingsuit: {
-    membrane: "#f2e2c4", // = canopy.cream
-    spar: "#d19b3e", // NEW: brass-amber — deeper than the HUD glow #ffd98a
-    chevron: "#1d5f5c", // = canopy.tip
-    scallop: "#c9552e", // = canopy.sail
-    web: "#1d5f5c", // = canopy.tip
-    webNotch: "#c9552e", // = canopy.sail
   },
   /** Props (§2.7). */
   props: {
