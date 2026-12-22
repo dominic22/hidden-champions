@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+:root {
+  --df-night-sky: #0b1524;
+  --df-ink: #0e1c30;
+  --df-panel: #13233b;
+  --df-line: #24405f;
+  --df-cloud: #eaf2fa;
+  --df-muted: #8fa5bd;
+  --df-sky: #6db3f2;
+  --df-glow: #ffd98a;
+}
+
+@theme inline {
+  --color-night-sky: var(--df-night-sky);
+  --color-ink: var(--df-ink);
+  --color-panel: var(--df-panel);
+  --color-line: var(--df-line);
+  --color-cloud: var(--df-cloud);
+  --color-muted: var(--df-muted);
+  --color-sky: var(--df-sky);
+  --color-glow: var(--df-glow);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--df-night-sky);
+  color: var(--df-cloud);
+}
+
+/* Everything clickable shows the pointer — Tailwind v4's preflight
+   does not set this for buttons. Disabled controls stay as-is. */
+button:not(:disabled),
+[role="button"]:not(:disabled) {
+  cursor: pointer;
+}
