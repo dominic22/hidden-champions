@@ -3,7 +3,9 @@ import * as THREE from "three";
 
 import { WORLD } from "@/lib/terrain";
 
-export type GamePhase = "gliding" | "grounded";
+export type GamePhase = "falling" | "gliding" | "jumpsuit" | "grounded";
+/** The three airborne states — mid-air transitions switch only the phase. */
+export type AerialPhase = Exclude<GamePhase, "grounded">;
 
 interface GameState {
   phase: GamePhase;
@@ -21,6 +23,9 @@ interface GameState {
   menuOpen: boolean;
   land: (pos: THREE.Vector3) => void;
   deployGlide: (pos: THREE.Vector3, heading: number) => void;
+  /** Mid-air state switch (freefall/glider/jumpsuit) — no re-arm payload:
+   * the airborne controller keeps its live position, heading, and speed. */
+  setAirPhase: (phase: AerialPhase) => void;
   setHud: (altitude: number, speed: number) => void;
   toggleMenu: () => void;
   setMenuOpen: (open: boolean) => void;
@@ -49,6 +54,7 @@ export const useGameStore = create<GameState>()((set) => ({
       glideStart: pos.clone(),
       glideHeading: heading,
     }),
+  setAirPhase: (phase) => set({ phase }),
   setHud: (altitude, speed) => set({ altitude, speed }),
   toggleMenu: () => set((s) => ({ menuOpen: !s.menuOpen })),
   setMenuOpen: (open) => set({ menuOpen: open }),
