@@ -8,7 +8,7 @@ import * as THREE from "three";
 
 import { PALETTE } from "@/lib/palette";
 import { keymap } from "./keymap";
-import { Terrain } from "./terrain";
+import { Chunks } from "./chunks";
 import { SkyIslands } from "./sky-islands";
 import { Character } from "./character";
 import { Airborne } from "./airborne";
@@ -112,7 +112,10 @@ export default function Scene() {
       />
       <Physics>
         <KeyboardControls map={keymap}>
-          <Terrain />
+          {/* The endless archipelago: chunk-streamed terrain builds
+              around the player (tiered LOD + colliders on the
+              near ring, see chunks.tsx). */}
+          <Chunks />
           <SkyIslands />
           <Props />
           <Pois />

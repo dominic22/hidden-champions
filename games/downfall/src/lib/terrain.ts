@@ -44,9 +44,6 @@ export const WORLD = {
    *  The chunk streamer has no bound; this is the world-0 scatter
    *  bound (lib/props.ts) and the spawn column's home. */
   size: 640,
-  /** Kept for the interim single-mesh terrain build (segments per
-   *  axis, 2.5 m cells); the chunk streamer re-derives its own. */
-  segments: 256,
   /** Rev-2 spawn: freefall off the Sanctum launch plank. Every world
    *  spawns here — the Cloud-Ring jump respawns at the same column. */
   spawnPos: [0, 342, -10] as const,

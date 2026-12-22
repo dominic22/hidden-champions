@@ -14,8 +14,8 @@
 //   tier 1 (d ≤ 4):   160 m chunks, 16 segments — silhouettes in the
 //                     fog band.
 //   tier 2 (tiles):   320 m tiles (2×2 chunk groups), 8 segments —
-//                     far shorelines out to ~1.6 km, where the fog is
-//                     ≥ 70% and the sea skirt takes over.
+//                     far shorelines out to ~2 km, where the fog is
+//                     ≥ 89% and the sea skirt takes over.
 // Segment counts divide the tier-0 grid (64 = 4·16, 40 m = 16·2.5 m)
 // so tier boundaries share vertices — cracks stay sub-metre and
 // fog-softened. Colliders span only the uniform tier-0 ring: no
@@ -43,8 +43,9 @@ export const TILE = 320;
 export const TIER_SEGMENTS = [64, 16, 8] as const;
 /** Chebyshev CHUNK radius for tier 0 and 1. */
 export const CHUNK_RADIUS = [2, 4] as const;
-/** Chebyshev TILE radius for tier 2 (covers chunks out to ~1.6 km). */
-export const TILE_RADIUS = 4;
+/** Chebyshev TILE radius for tier 2 (covers chunks out to ~2 km —
+ * pop-in lands at ≥ 89% fog, invisible under the 2100 m haze). */
+export const TILE_RADIUS = 6;
 
 export type Tier = 0 | 1 | 2;
 
@@ -107,7 +108,7 @@ export function buildPatch(
   size: number,
   tier: Tier,
 ): PatchBuild {
-  const seg = tier === 2 ? TIER_SEGMENTS[2] : TIER_SEGMENTS[tier];
+  const seg = TIER_SEGMENTS[tier];
   const n = seg + 1;
   const cell = size / seg;
 
@@ -171,7 +172,7 @@ export function buildPatch(
 
   const surface: SurfaceGrid = { x0, z0, cell, n, heights: grid };
   registerSurface(key, surface);
-  const { trees, boulders } = scatterChunkProps(x0, z0, key);
+  const { trees, boulders } = scatterChunkProps(x0, z0);
   return {
     key,
     x0,
@@ -301,20 +302,19 @@ function jitterTint(rand: () => number, base: THREE.Color): THREE.Color {
   );
 }
 
-/** Deterministic tree/boulder scatter for one tier-0 chunk (skipped on
- *  world 0's origin island — the authored scatter owns it, and the
- *  two must never double-place). */
+/** Deterministic tree/boulder scatter for one tier-0 chunk. On
+ *  world 0's origin island every candidate cell within r < 340 is
+ *  skipped PER-CELL — the authored scatter (lib/props.ts) owns the
+ *  whole island, and a chunk-level skip would double-place trees on
+ *  the island rim in boundary chunks. */
 function scatterChunkProps(
   x0: number,
   z0: number,
-  key: string,
 ): { trees: TreeInstance[]; boulders: BoulderInstance[] } {
   const trees: TreeInstance[] = [];
   const boulders: BoulderInstance[] = [];
-  if (getActiveIndex() === 0 && Math.hypot(x0 + CHUNK / 2, z0 + CHUNK / 2) < 340) {
-    return { trees, boulders };
-  }
   const world = resolveWorld(getActiveIndex());
+  const originIsland = getActiveIndex() === 0;
   const canopy = new THREE.Color(world.palette.trees.canopy);
   const accent = new THREE.Color(world.palette.trees.accent);
   const slate = new THREE.Color(world.palette.terrain.cliffSlate);
@@ -330,6 +330,7 @@ function scatterChunkProps(
   for (let k = 0; k < 110 && trees.length < 24; k++) {
     const x = x0 + rng() * CHUNK;
     const z = z0 + rng() * CHUNK;
+    if (originIsland && x * x + z * z < 340 * 340) continue;
     if (Math.hypot(x - PORTAL_LANE.x, z - PORTAL_LANE.z) < PORTAL_LANE.clearance)
       continue;
     const h = terrainHeight(x, z);
@@ -350,6 +351,7 @@ function scatterChunkProps(
   for (let k = 0; k < 48 && boulders.length < 10; k++) {
     const x = x0 + rng() * CHUNK;
     const z = z0 + rng() * CHUNK;
+    if (originIsland && x * x + z * z < 340 * 340) continue;
     if (Math.hypot(x - PORTAL_LANE.x, z - PORTAL_LANE.z) < PORTAL_LANE.clearance)
       continue;
     const h = terrainHeight(x, z);
