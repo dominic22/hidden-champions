@@ -127,7 +127,6 @@ export function Airborne() {
   useFrame((_, delta) => {
     if (menuOpen || phase === "grounded" || !group.current) return;
     const s = state.current;
-    const tune = FLIGHT[phase];
     const dt = Math.min(delta, 1 / 20);
     const input = getKeys();
     const store = useGameStore.getState();
@@ -135,28 +134,38 @@ export function Airborne() {
     // Held-mode state machine. Shift is a held mode (no edge detect):
     // holding it dives, releasing floats back. F toggles the canopy —
     // and wins over a still-held Shift (canopyLock until release).
+    // One pass on a local `active` phase: a switch must not cost a
+    // frame of motion, so the machine resolves the phase first and
+    // the rest of the frame already integrates with the new targets.
+    // At most one switch per frame; a Shift switch swallows a
+    // coincident F edge to the next frame (s.fPressed is untouched —
+    // shipped behavior).
     const shiftHeld = !!input.run;
     if (s.canopyLock && !shiftHeld) s.canopyLock = false;
-    if (shiftHeld && !s.canopyLock && phase !== "jumpsuit") {
+    let active = phase;
+    if (shiftHeld && !s.canopyLock && active !== "jumpsuit") {
       store.setAirPhase("jumpsuit");
-      return;
-    }
-    if (!shiftHeld && phase === "jumpsuit") {
+      active = "jumpsuit";
+    } else if (!shiftHeld && active === "jumpsuit") {
       store.setAirPhase("falling");
-      return;
-    }
-    const pressed = !!input.glide;
-    if (pressed && !s.fPressed) {
-      if (phase === "gliding") {
-        store.setAirPhase("falling");
-      } else {
-        // Freefall or dive → canopy catches; live speed and sink ease
-        // toward the glider's targets (no snap, no teleport).
-        store.setAirPhase("gliding");
-        if (phase === "jumpsuit") s.canopyLock = true;
+      active = "falling";
+    } else {
+      const pressed = !!input.glide;
+      if (pressed && !s.fPressed) {
+        if (active === "gliding") {
+          store.setAirPhase("falling");
+          active = "falling";
+        } else {
+          // Freefall or dive → canopy catches; live speed and sink ease
+          // toward the glider's targets (no snap, no teleport).
+          store.setAirPhase("gliding");
+          active = "gliding";
+          if (phase === "jumpsuit") s.canopyLock = true;
+        }
       }
+      s.fPressed = pressed;
     }
-    s.fPressed = pressed;
+    const tune = FLIGHT[active];
 
     // Steering is camera-relative: the camera trails the pilot, so
     // turning left/right rotates the heading within the view.
