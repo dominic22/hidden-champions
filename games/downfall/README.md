@@ -112,8 +112,10 @@ procedural art (no model or texture assets) · no glide resource model
 - **Analytic landing** — exact terrain-height queries (no tunneling
   through slopes); touching down seamlessly mounts the ground character
   at the landing point.
-- **Third-person character** — walk, run, jump via the ecctrl controller
-  on Rapier physics (heightfield collider for the terrain).
+- **Third-person character** — walk, run, jump and double jump via the
+  ecctrl controller on Rapier physics (heightfield collider for the
+  terrain), with jump-'n'-run feel: coyote time, a jump buffer, variable
+  jump height, and mid-air steering.
 - **Redeploy** — press `F` while airborne (e.g. after a jump) and the
   canopy opens again. Glide → land → explore → jump → glide, repeatable.
 - **HUD & pause menu** — during play the screen shows only a small
@@ -130,7 +132,7 @@ procedural art (no model or texture assets) · no glide resource model
 | --- | --- |
 | `W A S D` / arrow keys | Move · steer in the air (camera-relative) |
 | `Shift` (hold) | Run · hold in air for jumpsuit |
-| `Space` | Jump |
+| `Space` | Jump · press again mid-air (double jump) |
 | `F` (while airborne) | Open & close glider (mid-air) |
 | `Esc` | Open/close pause menu (game pauses; controls listed there) |
 
@@ -185,8 +187,11 @@ check (no mid-slope tunneling, at any sink rate), a stable feel that
 tuning constants control (`FLIGHT` in `airborne.tsx`), and zero
 fighting between a physics engine and a flight model. The ground
 character is the opposite: a full physics body, because walking should
-obey the terrain. The store's phase switch is the hand-off point
-between the two.
+obey the terrain. Its jump feel is authored on top in
+`character.tsx` (`JUMP`): every jump — ground, coyote, double, buffered —
+is one state machine that pulses ecctrl's jump input so the physics
+spring never eats a takeoff, plus a release-cut for variable jump height.
+The store's phase switch is the hand-off point between the two.
 
 ## Project layout
 
@@ -199,7 +204,7 @@ games/downfall/
       scene.tsx          Canvas: gradient dome, fog, lights, Physics
       terrain.tsx        displaced plane + heightfield collider
       water.tsx          calm sea plane at y 1.2 (no collider)
-      character.tsx      ecctrl character (grounded phase)
+      character.tsx      ecctrl character + jump state machine (grounded phase)
       pilot.tsx          low-poly pilot: stride + one pose per aerial phase
       airborne.tsx       flight controller: freefall, glider, jumpsuit
       canopy.tsx         arc-cell wing, suspension lines (vertex colors)
