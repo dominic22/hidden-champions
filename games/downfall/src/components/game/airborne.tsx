@@ -13,11 +13,26 @@ import { Canopy } from "./canopy";
 import { Wingsuit } from "./wingsuit";
 
 // Flight tuning per aerial state (metres, seconds). Gliding keeps the
-// shipped feel exactly; freefall and jumpsuit are new authored states.
+// shipped cruise; freefall and jumpsuit are the new authored states.
 //   forward / sink: the horizontal and vertical speed targets the live
-//   values ease toward (min(1, k·dt) — never a snap);
+//   values ease toward;
+//   forwardEase / sinkEase: per-entry transition rates — k only
+//   matters while the live value closes the gap to the phase's target
+//   (90% settling = ln(10)/k; initial closing rate = k × gap);
 //   turnRate: heading radians per second at full A/D input;
 //   bank / pitch: cosmetic attitude targets (never physics).
+// BotW-paraglider feel: the canopy-open catch and the close tip-over
+// are sub-second beats, not 1.4 s settles —
+//   gliding sinkEase 4.5: the catch decelerates at ≈63 m/s² from the
+//     freefall gap (≈83 at the flare peak; real paraglider openings
+//     run 3–7 g) and 90%-settles in 0.51 s;
+//   falling sinkEase 3.0: closing the canopy tips over at ≈42 m/s²,
+//     gravity-like, 90% in 0.77 s;
+//   falling forwardEase 0.8: horizontal momentum decays as drag —
+//     24 → 14 covers 90% in 2.9 s, so the fall keeps its speed for
+//     seconds (BotW keeps it; dumping to 10 read as a stall);
+//   jumpsuit sinkEase 2.5: the dive builds over ~1 s — a carve, not
+//     a snap.
 const FLIGHT: Record<
   AerialPhase,
   {
@@ -31,10 +46,10 @@ const FLIGHT: Record<
   }
 > = {
   falling: {
-    forward: 10,
+    forward: 14,
     sink: -22,
-    forwardEase: 1.2,
-    sinkEase: 1.5,
+    forwardEase: 0.8,
+    sinkEase: 3.0,
     turnRate: 1.3,
     bank: 0.18,
     pitch: 0.28,
@@ -43,7 +58,7 @@ const FLIGHT: Record<
     forward: 24,
     sink: -8,
     forwardEase: 3.0,
-    sinkEase: 1.6,
+    sinkEase: 4.5,
     turnRate: 1.1,
     bank: 0.30,
     pitch: 0.12,
@@ -52,12 +67,24 @@ const FLIGHT: Record<
     forward: 36,
     sink: -13,
     forwardEase: 2.5,
-    sinkEase: 2.0,
+    sinkEase: 2.5,
     turnRate: 1.45,
     bank: 0.72,
     pitch: 1.34,
   },
 };
+
+// The canopy-open catch flare (BotW's opening beat): for FLARE.time
+// after the canopy opens, the sink target rides a half-sine lift bump
+// — the craft decelerates hard and visits ≈ −4.5 m/s (from a −22
+// freefall entry; ≈ −3.8 from a dive) before relaxing to the −8
+// cruise. Sized by simulation against the sinkEase: a shorter/smaller
+// bump is invisible (the ease lags the moving target), and velY stays
+// below 0 from every aerial entry — altitude never ticks up (worst
+// case, a rapid F double-tap re-entering mid-flare at ≈ −4.5, dips
+// only to ≈ −3.1). A half-sine on the target keeps the authored-math
+// style: exact control, no oscillation-prone spring state.
+const FLARE = { lift: 6, time: 0.7 };
 
 // Touch down when this close to the ground (all three states land the
 // same way — falling is travel, never punishment).
@@ -88,6 +115,10 @@ export function Airborne() {
     // F is edge-detected; the ref also swallows the press that fired
     // deployGlide from the ground (it is still held on the first frame).
     fPressed: false,
+    // The catch-flare clock (seconds since the canopy opened);
+    // Infinity = idle. Lives in the main frame, so Esc holds it
+    // mid-beat.
+    flareT: Infinity,
     // Cosmetic attitude, eased toward the phase's pitch/bank targets.
     pitch: 0.12,
     bank: 0,
@@ -114,6 +145,8 @@ export function Airborne() {
     s.heading = glideHeading;
     s.velY = 0;
     s.forward = FLIGHT[phase].forward;
+    // Spawn and redeploy are canopy-opens too — play the catch flare.
+    if (phase === "gliding") s.flareT = 0;
     s.lastHud.alt = -1;
     s.lastHud.spd = -1;
     // Consume the F press that fired deployGlide (character.tsx
@@ -161,6 +194,7 @@ export function Airborne() {
           store.setAirPhase("gliding");
           active = "gliding";
           if (phase === "jumpsuit") s.canopyLock = true;
+          s.flareT = 0;
         }
       }
       s.fPressed = pressed;
@@ -174,9 +208,16 @@ export function Airborne() {
 
     // Authored flight: forward speed and vertical speed both ease
     // toward the current state's targets — gliding, diving, and
-    // freefall feel like one continuous craft with three settings.
+    // freefall feel like one continuous craft with three settings. The
+    // sink target rides the catch flare while it is active.
     s.forward += (tune.forward - s.forward) * Math.min(1, tune.forwardEase * dt);
-    s.velY += (tune.sink - s.velY) * Math.min(1, tune.sinkEase * dt);
+    if (s.flareT < FLARE.time) s.flareT += dt;
+    const flare =
+      s.flareT < FLARE.time
+        ? FLARE.lift * Math.sin((Math.PI * s.flareT) / FLARE.time)
+        : 0;
+    s.velY +=
+      (tune.sink + flare - s.velY) * Math.min(1, tune.sinkEase * dt);
 
     s.pos.x += Math.sin(s.heading) * s.forward * dt;
     s.pos.z += Math.cos(s.heading) * s.forward * dt;
