@@ -7,6 +7,7 @@ import { Physics } from "@react-three/rapier";
 import { keymap } from "./keymap";
 import { Terrain } from "./terrain";
 import { Character } from "./character";
+import { Glider } from "./glider";
 import { CameraRig } from "./camera-rig";
 
 export default function Scene() {
@@ -27,7 +28,9 @@ export default function Scene() {
       <Physics>
         <KeyboardControls map={keymap}>
           <Terrain />
+          {/* Both self-gate on the game phase from the store. */}
           <Character />
+          <Glider />
         </KeyboardControls>
       </Physics>
       <CameraRig />

@@ -2,27 +2,59 @@
 
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { useKeyboardControls } from "@react-three/drei";
+import * as THREE from "three";
 import { Ecctrl, type EcctrlHandle } from "ecctrl";
 
+import { useGameStore } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
-import { terrainHeight } from "@/lib/terrain";
 
 export function Character() {
   const ecctrl = useRef<EcctrlHandle>(null);
+  const phase = useGameStore((s) => s.phase);
+  const landingPoint = useGameStore((s) => s.landingPoint);
+  const [, getKeys] = useKeyboardControls();
+  const glidePressed = useRef(false);
+  const lastHud = useRef({ alt: -1, spd: -1 });
 
   useFrame(() => {
+    const handle = ecctrl.current;
+    if (phase !== "grounded" || !handle) return;
+
     // Mirror the live position into the shared tracking object for the
     // camera rig — reading the handle avoids re-rendering per frame.
-    if (ecctrl.current) {
-      playerTracking.pos.copy(ecctrl.current.currPos);
-      playerTracking.speed = ecctrl.current.moveSpeed;
+    playerTracking.pos.copy(handle.currPos);
+    playerTracking.speed = handle.moveSpeed;
+
+    // HUD values, integer-throttled (no per-frame renders).
+    const alt = Math.round(handle.currPos.y);
+    const spd = Math.round(handle.moveSpeed);
+    if (alt !== lastHud.current.alt || spd !== lastHud.current.spd) {
+      lastHud.current.alt = alt;
+      lastHud.current.spd = spd;
+      useGameStore.getState().setHud(alt, spd);
     }
+
+    // F while airborne re-opens the canopy (edge-detected).
+    const pressed = !!getKeys().glide;
+    if (pressed && !glidePressed.current && !handle.isOnGround) {
+      const euler = new THREE.Euler().setFromQuaternion(handle.currQuat);
+      useGameStore
+        .getState()
+        .deployGlide(
+          handle.currPos.clone().add(new THREE.Vector3(0, 2, 0)),
+          euler.y,
+        );
+    }
+    glidePressed.current = pressed;
   });
+
+  if (phase !== "grounded") return null;
 
   return (
     <Ecctrl
       ref={ecctrl}
-      position={[0, terrainHeight(0, 0) + 2, 0]}
+      position={[landingPoint.x, landingPoint.y, landingPoint.z]}
       maxWalkVel={4.5}
       maxRunVel={8}
       jumpVel={7}
