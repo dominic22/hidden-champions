@@ -9,52 +9,65 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { gradientMap, PALETTE } from "@/lib/palette";
 import { SKY_ISLANDS, WALKABLE_RECTS } from "@/lib/sky-islands";
 
-// The floating sky islands (design rev 2 §4.2): four sanctuaries between
-// y = 166 and 344 m — turf decks on faceted inverted-cone crags, with the
-// Sanctum's launch plank (the freefall spawn steps off its tip), the
-// Spire's windmill and sky-waterfall, the Overlook's rope sky-bridge to a
-// satellite crag, and the Cove's windsock. Construction follows the
-// canopy/props pattern: every static part is a flat-faceted primitive,
-// painted with one vertex color, merged per bucket (toon / glow / sheer)
-// — 4 draw calls for the whole archipelago. The windmill sail is the one
-// moving piece (rotation writes on the frame clock, the clouds' drift
-// rule: cosmetic motion, keeps running during pause).
+// Enriched Floating Sky-Island Sanctuaries (`01-world.png`, `05-freefall.png`,
+// design rev 2 §4.2):
+// - Stepped mossy turf decks with overhanging sod ledges & stone curbing
+// - Multi-spire fractured crag monolith undersides, hanging stalactite points,
+//   and trailing cliff-ivy clusters
+// - Sky-Arch Sanctum: 11-voussoir curved Roman ruin archway with keystone,
+//   twin braziers, corner tree, and 18-plank cantilevered timber launch pier
+// - West Cloud Spire: crenellated stone ruin tower, golden-ochre tree,
+//   conical-roofed windmill with 4 lattice canvas sails, cascading skyfall & mist
+// - Bridge Overlook Isle: ruined colonnade, multi-shard satellite crag,
+//   12-plank catenary rope sky-bridge with vertical rope hangers, launch ramp
+// - Cove Leap Crag: stone cairn, shrubs, and striped 4-ring windsock.
 
 type Vec3 = [number, number, number];
 
-// sRGB hexes convert through THREE.Color (linear working space, design
-// §0) — vertex color attributes hold linear values.
 const C = {
   turf: PALETTE.terrain.meadow,
+  turfLush: "#5da341",
+  turfSun: "#84c456",
   crag: PALETTE.terrain.cliffSlate,
+  cragDeep: "#716f8c",
+  cragLight: PALETTE.terrain.cliffHigh,
   stone: PALETTE.landmarks.bastionStone,
+  stoneWarm: "#c2bdd4",
   timber: PALETTE.landmarks.timber,
+  timberDark: "#754628",
+  terracotta: PALETTE.landmarks.terracottaRoof,
   brass: PALETTE.character.brass,
   canvas: PALETTE.character.canvas,
   rust: PALETTE.character.featherRust,
   trunk: PALETTE.landmarks.trunk,
+  emerald: PALETTE.landmarks.treeEmerald,
   ochre: PALETTE.landmarks.treeOchre,
   rope: PALETTE.character.rope,
   ember: PALETTE.landmarks.ember,
   water: PALETTE.waterShallow,
+  foam: "#eefbff",
   mist: PALETTE.landmarks.cloudWhite,
 } as const;
 
-/** Flat-facet (non-indexed), transform, paint, and file the part. */
 function part(
   bucket: THREE.BufferGeometry[],
   geo: THREE.BufferGeometry,
   hex: string,
   pos: Vec3,
   rot?: Vec3,
+  scale?: Vec3,
 ): void {
   const flat = geo.index ? geo.toNonIndexed() : geo;
+  if (flat !== geo) geo.dispose();
+  flat.deleteAttribute("uv");
+  if (scale) flat.scale(scale[0], scale[1], scale[2]);
   if (rot) {
     if (rot[0]) flat.rotateX(rot[0]);
     if (rot[1]) flat.rotateY(rot[1]);
     if (rot[2]) flat.rotateZ(rot[2]);
   }
   flat.translate(pos[0], pos[1], pos[2]);
+  flat.computeVertexNormals();
   const c = new THREE.Color(hex);
   const n = flat.attributes.position.count;
   const colors = new Float32Array(n * 3);
@@ -69,13 +82,13 @@ function part(
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** A thin cylinder between two points (rope bridge cables, struts). */
 function beam(
   bucket: THREE.BufferGeometry[],
   from: Vec3,
   to: Vec3,
   radius: number,
   hex: string,
+  segs = 6,
 ): void {
   const dir = new THREE.Vector3(
     to[0] - from[0],
@@ -83,7 +96,8 @@ function beam(
     to[2] - from[2],
   );
   const len = dir.length();
-  const geo = new THREE.CylinderGeometry(radius, radius, len, 5);
+  if (len < 0.001) return;
+  const geo = new THREE.CylinderGeometry(radius, radius, len, segs);
   geo.applyQuaternion(
     new THREE.Quaternion().setFromUnitVectors(UP, dir.normalize()),
   );
@@ -94,7 +108,6 @@ function beam(
   ]);
 }
 
-/** A glowing brass brazier (§4.2): stem, bowl, ember coals. */
 function brazier(
   bucket: THREE.BufferGeometry[],
   glow: THREE.BufferGeometry[],
@@ -102,21 +115,199 @@ function brazier(
   top: number,
   z: number,
 ): void {
-  part(bucket, new THREE.CylinderGeometry(0.12, 0.18, 1.1, 6), C.brass, [
+  // Stepped stone pedestal + ornate brass stem & bowl + glowing coals
+  part(bucket, new THREE.CylinderGeometry(0.42, 0.5, 0.24, 8), C.stone, [
     x,
-    top + 0.55,
+    top + 0.12,
     z,
   ]);
-  part(bucket, new THREE.CylinderGeometry(0.55, 0.32, 0.42, 7), C.brass, [
+  part(bucket, new THREE.CylinderGeometry(0.14, 0.24, 0.95, 8), C.brass, [
     x,
-    top + 1.3,
+    top + 0.7,
     z,
   ]);
-  part(glow, new THREE.IcosahedronGeometry(0.3, 0), C.ember, [
+  part(bucket, new THREE.TorusGeometry(0.18, 0.04, 6, 10), C.brass, [
     x,
-    top + 1.5,
+    top + 0.85,
+    z,
+  ], [Math.PI / 2, 0, 0]);
+  part(bucket, new THREE.CylinderGeometry(0.62, 0.3, 0.42, 8), C.brass, [
+    x,
+    top + 1.34,
     z,
   ]);
+  part(glow, new THREE.IcosahedronGeometry(0.34, 1), C.ember, [
+    x,
+    top + 1.58,
+    z,
+  ], undefined, [1.1, 1.35, 1.1]);
+}
+
+/** Sculpted tree placed directly on a sky-island deck. */
+function islandTree(
+  bucket: THREE.BufferGeometry[],
+  x: number,
+  top: number,
+  z: number,
+  foliageHex: string,
+  scale = 1,
+): void {
+  part(
+    bucket,
+    new THREE.CylinderGeometry(0.16 * scale, 0.28 * scale, 2.3 * scale, 7),
+    C.trunk,
+    [x, top + 1.15 * scale, z],
+    [0.05, 0, -0.07],
+  );
+  const lobes: Array<[number, number, number, number, string]> = [
+    [0, 2.65, 0, 1.25, foliageHex],
+    [0.65, 2.35, 0.35, 0.92, foliageHex],
+    [-0.6, 2.45, -0.25, 0.96, foliageHex],
+    [0.2, 3.35, -0.15, 0.88, foliageHex],
+    [-0.25, 2.95, 0.5, 0.78, foliageHex],
+  ];
+  for (const [lx, ly, lz, r, col] of lobes) {
+    part(
+      bucket,
+      new THREE.IcosahedronGeometry(r * scale, 1),
+      col,
+      [x + lx * scale, top + ly * scale, z + lz * scale],
+      [lx, lz, 0],
+      [1.08, 0.82, 1.04],
+    );
+  }
+}
+
+/** Multi-crag fractured rock monolith + mossy stepped turf cap for one sky-island. */
+function buildMonolithBase(
+  toon: THREE.BufferGeometry[],
+  cx: number,
+  top: number,
+  cz: number,
+  size: number,
+  depth: number,
+  seedOffset: number,
+): void {
+  // Walkable top turf slab (exact top face = `top`)
+  part(toon, new THREE.BoxGeometry(size, 0.9, size), C.turf, [
+    cx,
+    top - 0.45,
+    cz,
+  ]);
+  // Chamfered mossy rim ledges around all 4 edges + hanging sod clumps
+  const half = size * 0.5;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + seedOffset;
+    const rad = half * (0.86 + 0.16 * Math.sin(i * 2.7 + seedOffset));
+    const px = cx + Math.cos(a) * rad;
+    const pz = cz + Math.sin(a) * rad;
+    part(
+      toon,
+      new THREE.IcosahedronGeometry(size * 0.16, 0),
+      i % 2 === 0 ? C.turfLush : C.turfSun,
+      [px, top - 0.55, pz],
+      [i * 0.5, a, 0],
+      [1.35, 0.52, 1.15],
+    );
+  }
+
+  // Stone shelf collar under the turf
+  part(
+    toon,
+    new THREE.CylinderGeometry(half * 0.98, half * 0.82, 2.4, 9),
+    C.cragLight,
+    [cx, top - 1.8, cz],
+    [0, seedOffset, 0],
+  );
+
+  // Central deep inverted crag core
+  part(
+    toon,
+    new THREE.ConeGeometry(size * 0.48, depth, 8),
+    C.crag,
+    [cx, top - 1.2 - depth * 0.5, cz],
+    [Math.PI, seedOffset * 0.7, 0],
+  );
+
+  // 8 asymmetric jagged rock buttresses & hanging stalactite spires
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2 + seedOffset * 1.3;
+    const rOff = size * (0.26 + 0.12 * ((k * 37) % 5) * 0.25);
+    const shardH = depth * (0.52 + 0.36 * (((k * 53) % 7) / 7));
+    const shardR = size * (0.18 + 0.08 * ((k + 1) % 3));
+    const sx = cx + Math.cos(a) * rOff;
+    const sz = cz + Math.sin(a) * rOff;
+    part(
+      toon,
+      new THREE.ConeGeometry(shardR, shardH, 6),
+      k % 3 === 0 ? C.cragDeep : C.crag,
+      [sx, top - 1.5 - shardH * 0.48, sz],
+      [Math.PI + Math.sin(a) * 0.12, a, Math.cos(a) * 0.12],
+    );
+
+    // Trailing cliff-vine / moss tufts hanging off alternate crag ribs
+    if (k % 2 === 0) {
+      const vx = cx + Math.cos(a) * (half * 0.92);
+      const vz = cz + Math.sin(a) * (half * 0.92);
+      for (let v = 0; v < 3; v++) {
+        part(
+          toon,
+          new THREE.IcosahedronGeometry(0.45 - v * 0.1, 0),
+          C.turfLush,
+          [vx, top - 1.3 - v * 0.95, vz],
+          [v, a, 0],
+          [0.7, 1.45, 0.7],
+        );
+      }
+    }
+  }
+
+  // Bottom stalactite tip spire
+  part(
+    toon,
+    new THREE.ConeGeometry(size * 0.14, depth * 0.35, 5),
+    C.cragDeep,
+    [cx + 0.4, top - depth - 0.8, cz - 0.3],
+    [Math.PI, 0.4, 0.05],
+  );
+}
+
+/** Planked wooden pier / ramp helper (top surface sits flush at `top`). */
+function buildPlankRamp(
+  toon: THREE.BufferGeometry[],
+  x: number,
+  top: number,
+  zStart: number,
+  zEnd: number,
+  width: number,
+  plankCount: number,
+): void {
+  const zMin = Math.min(zStart, zEnd);
+  const zMax = Math.max(zStart, zEnd);
+  const len = zMax - zMin;
+  const midZ = (zMin + zMax) * 0.5;
+
+  // Twin longitudinal under-stringer beams
+  for (const side of [-1, 1]) {
+    part(
+      toon,
+      new THREE.BoxGeometry(0.22, 0.28, len),
+      C.timberDark,
+      [x + side * (width * 0.38), top - 0.24, midZ],
+    );
+  }
+  // Individual weathered cross-planks
+  const step = len / plankCount;
+  for (let i = 0; i < plankCount; i++) {
+    const pz = zMin + (i + 0.5) * step;
+    const col = i % 3 === 0 ? C.timberDark : C.timber;
+    part(
+      toon,
+      new THREE.BoxGeometry(width, 0.12, step * 0.84),
+      col,
+      [x, top - 0.06, pz],
+    );
+  }
 }
 
 function buildIslands(): {
@@ -129,271 +320,394 @@ function buildIslands(): {
   const glow: THREE.BufferGeometry[] = [];
   const sheer: THREE.BufferGeometry[] = [];
 
-  for (const { center: [cx, top, cz], size, depth } of SKY_ISLANDS) {
-    // Turf deck: walkable top face exactly at `top`.
-    part(toon, new THREE.BoxGeometry(size, 1, size), C.turf, [
-      cx,
-      top - 0.5,
-      cz,
-    ]);
-    // Faceted inverted-cone crag underside, base flush under the deck.
-    part(
-      toon,
-      new THREE.ConeGeometry(size * 0.52, depth, 7),
-      C.crag,
-      [cx, top - 1 - depth / 2, cz],
-      [Math.PI, 0, 0],
-    );
+  SKY_ISLANDS.forEach(({ center: [cx, top, cz], size, depth }, idx) => {
+    buildMonolithBase(toon, cx, top, cz, size, depth, idx * 1.17 + 0.3);
 
     if (cx === 0 && cz === -26) {
-      // --- Sky-Arch Sanctum (§4.2.1, the spawn island) ---
-      // Ancient pale-stone archway, 8.5 m tall, at the deck's far side.
-      part(toon, new THREE.BoxGeometry(1.1, 7.5, 1.4), C.stone, [
-        -2.4,
-        top + 3.75,
-        cz - 5.5,
-      ]);
-      part(toon, new THREE.BoxGeometry(1.1, 7.5, 1.4), C.stone, [
-        2.4,
-        top + 3.75,
-        cz - 5.5,
-      ]);
-      part(toon, new THREE.BoxGeometry(6.4, 1.0, 1.5), C.stone, [
-        0,
-        top + 8.0,
-        cz - 5.5,
-      ]);
-      brazier(toon, glow, -5.5, top, cz - 4);
-      // 13 m cantilevered timber launch plank reaching (0, 344, -13) —
-      // the rev-2 spawn (0, 342, -10) steps off its tip.
-      part(toon, new THREE.BoxGeometry(3, 0.3, 13), C.timber, [
-        0,
-        top - 0.15,
-        cz + 6.5,
-      ]);
-      part(toon, new THREE.BoxGeometry(0.22, 3.4, 0.22), C.timber, [
-        -1.1,
-        top - 0.8,
-        cz + 9.5,
-      ], [-0.7, 0, 0]);
-      part(toon, new THREE.BoxGeometry(0.22, 3.4, 0.22), C.timber, [
-        1.1,
-        top - 0.8,
-        cz + 9.5,
-      ], [-0.7, 0, 0]);
-      // Twin rust-and-gold wind-banners at the plank tip.
+      // --- 1 · Sky-Arch Sanctum (Spawn Island, `01-world.png` / `05-freefall.png`) ---
+      const archZ = cz - 4.8;
+      const archR = 3.2;
+      const pierH = 4.6;
+
+      // Stone paving courtyard slabs leading to the launch plank
+      for (let s = 0; s < 7; s++) {
+        part(
+          toon,
+          new THREE.BoxGeometry(2.8 - (s % 2) * 0.3, 0.08, 1.3),
+          s % 2 === 0 ? C.stone : C.stoneWarm,
+          [0, top + 0.03, archZ + 1.8 + s * 1.55],
+        );
+      }
+
+      // Twin sculpted archway columns (stepped plinth + shaft + molded capital)
       for (const side of [-1, 1]) {
-        part(toon, new THREE.BoxGeometry(0.12, 2.8, 0.12), C.timber, [
-          side * 1.6,
-          top + 1.4,
+        const px = side * archR;
+        part(toon, new THREE.BoxGeometry(1.75, 0.55, 1.85), C.stone, [
+          px,
+          top + 0.275,
+          archZ,
+        ]);
+        part(toon, new THREE.BoxGeometry(1.28, pierH, 1.42), C.stoneWarm, [
+          px,
+          top + 0.55 + pierH * 0.5,
+          archZ,
+        ]);
+        part(toon, new THREE.BoxGeometry(1.65, 0.42, 1.72), C.stone, [
+          px,
+          top + 0.55 + pierH + 0.21,
+          archZ,
+        ]);
+      }
+
+      // 11 radial voussoir wedge blocks forming a true semicircular stone arch
+      const archSpringY = top + 0.55 + pierH + 0.35;
+      const voussoirs = 11;
+      for (let v = 0; v < voussoirs; v++) {
+        const theta = Math.PI * ((v + 0.5) / voussoirs); // 0 → π
+        const isKeystone = v === 5;
+        const vx = -Math.cos(theta) * archR;
+        const vy = archSpringY + Math.sin(theta) * archR;
+        part(
+          toon,
+          new THREE.BoxGeometry(
+            isKeystone ? 1.15 : 0.96,
+            isKeystone ? 1.38 : 1.08,
+            isKeystone ? 1.62 : 1.44,
+          ),
+          isKeystone || v % 2 === 0 ? C.stone : C.stoneWarm,
+          [vx, vy, archZ],
+          [0, 0, theta - Math.PI * 0.5],
+        );
+      }
+      // Mossy turf tufts perched atop the ancient arch crown
+      part(toon, new THREE.IcosahedronGeometry(0.65, 0), C.turfLush, [
+        -0.9,
+        archSpringY + archR + 0.55,
+        archZ,
+      ], undefined, [1.5, 0.5, 1.1]);
+      part(toon, new THREE.IcosahedronGeometry(0.5, 0), C.turf, [
+        1.1,
+        archSpringY + archR + 0.4,
+        archZ,
+      ], undefined, [1.3, 0.45, 1.0]);
+
+      // Twin ornate braziers + lush emerald sanctuary tree + fallen ruin stones
+      brazier(toon, glow, -5.6, top, cz - 3.6);
+      brazier(toon, glow, 5.6, top, cz - 3.6);
+      islandTree(toon, -6.2, top, cz + 4.2, C.emerald, 1.05);
+      part(toon, new THREE.BoxGeometry(1.1, 0.7, 0.9), C.stone, [
+        5.8,
+        top + 0.35,
+        cz + 3.2,
+      ], [0.12, 0.4, -0.08]);
+
+      // 18-plank cantilevered timber launch pier to (0, 344, -13)
+      buildPlankRamp(toon, 0, top, cz, cz + 13, 3.0, 18);
+      // Heavy diagonal under-deck timber A-struts
+      beam(toon, [-1.15, top - 3.6, cz + 5.5], [-1.15, top - 0.3, cz + 11.2], 0.16, C.timberDark);
+      beam(toon, [1.15, top - 3.6, cz + 5.5], [1.15, top - 0.3, cz + 11.2], 0.16, C.timberDark);
+      // Rope side-railings & twin tall wind-banner standards at the plank tip
+      for (const side of [-1, 1]) {
+        for (let p = 0; p < 4; p++) {
+          const pz = cz + 3.5 + p * 3.1;
+          part(toon, new THREE.CylinderGeometry(0.07, 0.08, 1.05, 6), C.timber, [
+            side * 1.45,
+            top + 0.52,
+            pz,
+          ]);
+        }
+        beam(toon, [side * 1.45, top + 0.92, cz + 3.5], [side * 1.45, top + 0.92, cz + 12.8], 0.028, C.rope);
+
+        // Tall tip banner pole + crossbar + layered rust/gold swallowtail banner
+        part(toon, new THREE.CylinderGeometry(0.065, 0.085, 3.4, 7), C.timberDark, [
+          side * 1.62,
+          top + 1.7,
           cz + 12.8,
         ]);
-        part(toon, new THREE.BoxGeometry(1.0, 0.1, 0.1), C.timber, [
-          side * 1.6,
-          top + 2.7,
+        part(toon, new THREE.SphereGeometry(0.11, 8, 6), C.brass, [
+          side * 1.62,
+          top + 3.45,
           cz + 12.8,
         ]);
-        part(toon, new THREE.BoxGeometry(0.85, 1.6, 0.05), C.rust, [
-          side * 1.6,
-          top + 1.9,
+        part(toon, new THREE.BoxGeometry(0.95, 0.09, 0.09), C.timber, [
+          side * 1.62,
+          top + 3.15,
           cz + 12.8,
         ]);
-        part(toon, new THREE.BoxGeometry(0.85, 0.16, 0.06), C.brass, [
-          side * 1.6,
-          top + 1.15,
+        part(toon, new THREE.BoxGeometry(0.82, 1.75, 0.045), C.rust, [
+          side * 1.62,
+          top + 2.22,
+          cz + 12.8,
+        ]);
+        part(toon, new THREE.BoxGeometry(0.84, 0.18, 0.052), C.brass, [
+          side * 1.62,
+          top + 1.48,
           cz + 12.8,
         ]);
       }
     }
 
     if (cx === -54 && cz === 42) {
-      // --- West Cloud Spire & Skyfall (§4.2.2) ---
-      part(toon, new THREE.CylinderGeometry(2.6, 3.1, 2.6, 8), C.stone, [
-        -56.5,
-        top + 1.3,
-        44.5,
+      // --- 2 · West Cloud Spire & Skyfall (§4.2.2) ---
+      // Crenellated stone ruin watchtower
+      part(toon, new THREE.CylinderGeometry(2.5, 3.0, 2.8, 8), C.stone, [
+        -56.8,
+        top + 1.4,
+        44.2,
       ]);
-      part(toon, new THREE.CylinderGeometry(2.0, 2.4, 2.2, 8), C.stone, [
-        -56.5,
-        top + 3.7,
-        44.5,
+      part(toon, new THREE.CylinderGeometry(2.1, 2.45, 2.4, 8), C.stoneWarm, [
+        -56.8,
+        top + 3.9,
+        44.2,
       ]);
-      part(toon, new THREE.CylinderGeometry(1.1, 1.4, 1.2, 8), C.stone, [
-        -56.5,
-        top + 5.4,
-        44.5,
-      ]);
-      // Ochre clump tree.
-      part(toon, new THREE.CylinderGeometry(0.2, 0.28, 2.2, 6), C.trunk, [
+      for (let m = 0; m < 8; m++) {
+        const a = (m / 8) * Math.PI * 2;
+        part(
+          toon,
+          new THREE.BoxGeometry(0.65, 0.65, 0.45),
+          C.stone,
+          [-56.8 + Math.sin(a) * 1.95, top + 5.35, 44.2 + Math.cos(a) * 1.95],
+          [0, a, 0],
+        );
+      }
+
+      // Golden-ochre canopy tree
+      islandTree(toon, -50.8, top, 37.8, C.ochre, 0.95);
+
+      // Rustic stone-and-timber windmill with terracotta cap (sails at (-50.5, 269.9, 46.85))
+      part(toon, new THREE.CylinderGeometry(1.25, 1.45, 1.2, 8), C.stone, [
         -50.5,
-        top + 1.1,
-        38,
+        top + 0.6,
+        45.6,
       ]);
-      part(toon, new THREE.IcosahedronGeometry(1.1, 0), C.ochre, [
+      part(toon, new THREE.CylinderGeometry(0.88, 1.2, 2.8, 8), C.timber, [
         -50.5,
-        top + 3.0,
-        38,
+        top + 2.6,
+        45.6,
       ]);
-      part(toon, new THREE.IcosahedronGeometry(0.8, 0), C.ochre, [
-        -51.4,
-        top + 2.4,
-        38.6,
-      ]);
-      part(toon, new THREE.IcosahedronGeometry(0.7, 0), C.ochre, [
-        -49.7,
-        top + 2.5,
-        37.3,
-      ]);
-      // Rustic timber windmill tower (the sails spin separately).
-      part(toon, new THREE.CylinderGeometry(0.8, 1.1, 3.4, 7), C.timber, [
+      part(toon, new THREE.ConeGeometry(1.12, 1.35, 8), C.terracotta, [
         -50.5,
-        top + 1.7,
-        46.5,
+        top + 4.65,
+        45.6,
       ]);
-      part(toon, new THREE.IcosahedronGeometry(0.2, 0), C.brass, [
+      part(toon, new THREE.CylinderGeometry(0.14, 0.14, 1.3, 8), C.timberDark, [
         -50.5,
         top + 3.9,
-        46.5,
+        46.25,
+      ], [Math.PI / 2, 0, 0]);
+      part(toon, new THREE.SphereGeometry(0.2, 8, 6), C.brass, [
+        -50.5,
+        top + 3.9,
+        46.9,
       ]);
-      // Narrow sky-waterfall spilling off the east lip into mist.
-      part(toon, new THREE.BoxGeometry(1.6, 0.7, 2.6), C.stone, [
+
+      // Cascading sky-waterfall spillway + twin water ribbons + frothy mist cloud
+      part(toon, new THREE.BoxGeometry(2.2, 0.75, 3.0), C.stone, [
         -47.4,
-        top - 0.4,
+        top - 0.35,
         42,
       ]);
-      part(sheer, new THREE.BoxGeometry(0.7, 34, 1.7), C.water, [
-        -47.8,
-        top - 18.5,
+      part(sheer, new THREE.BoxGeometry(0.85, 35, 2.0), C.water, [
+        -47.2,
+        top - 18.2,
         42,
       ]);
-      part(sheer, new THREE.IcosahedronGeometry(2.4, 0), C.mist, [
-        -47.8,
-        top - 36,
+      part(sheer, new THREE.BoxGeometry(0.45, 35, 1.1), C.foam, [
+        -46.95,
+        top - 18.2,
         42,
       ]);
-      // Wooden jump ramp off the south edge.
-      part(toon, new THREE.BoxGeometry(2.5, 0.3, 6), C.timber, [
-        -54,
-        top - 0.15,
-        51,
-      ]);
+      const mistOffsets: Vec3[] = [
+        [0, 0, 0],
+        [1.4, -1.2, 1.1],
+        [-1.1, -0.8, -1.3],
+        [0.6, 1.5, -0.9],
+      ];
+      for (const [mx, my, mz] of mistOffsets) {
+        part(
+          sheer,
+          new THREE.IcosahedronGeometry(2.1, 1),
+          C.mist,
+          [-47.2 + mx, top - 36 + my, 42 + mz],
+          undefined,
+          [1.25, 0.85, 1.2],
+        );
+      }
+
+      // Planked wooden jump-ramp off the south edge
+      buildPlankRamp(toon, -54, top, 48, 54, 2.5, 9);
     }
 
     if (cx === 50 && cz === 108) {
-      // --- Bridge Overlook Isle (§4.2.3) ---
-      part(toon, new THREE.BoxGeometry(2.6, 1.1, 2.6), C.stone, [
-        52.5,
-        top + 0.55,
-        104.5,
+      // --- 3 · Bridge Overlook Isle (§4.2.3) ---
+      // Ruined colonnade plinth + two fluted-look columns + broken lintel
+      part(toon, new THREE.BoxGeometry(3.8, 0.65, 3.2), C.stone, [
+        52.4,
+        top + 0.325,
+        104.2,
       ]);
-      part(toon, new THREE.CylinderGeometry(0.42, 0.5, 1.5, 7), C.stone, [
-        54.2,
-        top + 0.75,
-        103.2,
+      part(toon, new THREE.CylinderGeometry(0.42, 0.48, 3.2, 8), C.stoneWarm, [
+        51.1,
+        top + 2.25,
+        103.6,
       ]);
-      part(toon, new THREE.IcosahedronGeometry(0.6, 0), C.stone, [
-        53.4,
-        top + 0.3,
-        102.4,
+      part(toon, new THREE.CylinderGeometry(0.42, 0.48, 2.1, 8), C.stoneWarm, [
+        53.7,
+        top + 1.7,
+        103.6,
       ]);
-      brazier(toon, glow, 46.5, top, 104.8);
-      // Satellite crag with its own turf cap.
-      part(
-        toon,
-        new THREE.ConeGeometry(4.6, 11, 6),
-        C.crag,
-        [64, 201.5, 117],
-        [Math.PI, 0, 0],
-      );
-      part(toon, new THREE.CylinderGeometry(4.0, 4.5, 0.8, 6), C.turf, [
-        64,
-        207.4,
-        117,
-      ]);
-      // High rope sky-bridge: posts, sagging planks, twin rope rails.
-      const a: Vec3 = [57.8, top + 0.1, 110.3];
-      const b: Vec3 = [63.6, 207.9, 116.6];
-      part(toon, new THREE.BoxGeometry(0.14, 1.1, 0.14), C.timber, [
-        a[0],
-        top + 0.55,
-        a[2],
-      ]);
-      part(toon, new THREE.BoxGeometry(0.14, 1.1, 0.14), C.timber, [
-        b[0],
-        208.45,
-        b[2],
-      ]);
+      part(toon, new THREE.BoxGeometry(2.2, 0.55, 0.9), C.stone, [
+        51.6,
+        top + 4.1,
+        103.6,
+      ], [0, 0, -0.06]);
+      brazier(toon, glow, 45.8, top, 104.5);
+      islandTree(toon, 45.5, top, 111.5, C.emerald, 0.9);
+
+      // Multi-shard satellite crag at (64, 207.8, 117)
+      buildMonolithBase(toon, 64, 207.8, 117, 7.6, 11.5, 4.2);
+      islandTree(toon, 65.2, 207.8, 118.2, C.ochre, 0.72);
+
+      // Detailed 12-plank catenary rope sky-bridge
+      const a: Vec3 = [57.2, top + 0.05, 110.2];
+      const b: Vec3 = [61.2, 207.85, 114.4];
       const yaw = Math.atan2(b[0] - a[0], b[2] - a[2]);
-      for (let i = 0; i < 6; i++) {
-        const t = 0.1 + (0.8 * i) / 5;
-        const sag = 1.1 * Math.sin(Math.PI * t);
+      const perpX = Math.cos(yaw) * 0.62;
+      const perpZ = -Math.sin(yaw) * 0.62;
+
+      for (const side of [-1, 1]) {
+        part(toon, new THREE.CylinderGeometry(0.09, 0.11, 1.45, 6), C.timberDark, [
+          a[0] + perpX * side,
+          a[1] + 0.72,
+          a[2] + perpZ * side,
+        ]);
+        part(toon, new THREE.CylinderGeometry(0.09, 0.11, 1.45, 6), C.timberDark, [
+          b[0] + perpX * side,
+          b[1] + 0.72,
+          b[2] + perpZ * side,
+        ]);
+      }
+
+      const bridgeSteps = 10;
+      for (let i = 0; i < bridgeSteps; i++) {
+        const t0 = i / bridgeSteps;
+        const t1 = (i + 1) / bridgeSteps;
+        const tm = (t0 + t1) * 0.5;
+        const sagM = 0.85 * Math.sin(Math.PI * tm);
+        const px = a[0] + (b[0] - a[0]) * tm;
+        const py = a[1] + (b[1] - a[1]) * tm - sagM;
+        const pz = a[2] + (b[2] - a[2]) * tm;
         part(
           toon,
-          new THREE.BoxGeometry(0.95, 0.09, 0.4),
-          C.timber,
-          [
-            a[0] + (b[0] - a[0]) * t,
-            a[1] + (b[1] - a[1]) * t - sag,
-            a[2] + (b[2] - a[2]) * t,
-          ],
+          new THREE.BoxGeometry(1.18, 0.09, 0.42),
+          i % 2 === 0 ? C.timber : C.timberDark,
+          [px, py, pz],
           [0, yaw, 0],
         );
+
+        // Catenary handrail cable segments + vertical hanger ropes
+        const railSag0 = 0.65 * Math.sin(Math.PI * t0);
+        const railSag1 = 0.65 * Math.sin(Math.PI * t1);
+        for (const side of [-1, 1]) {
+          const r0: Vec3 = [
+            a[0] + (b[0] - a[0]) * t0 + perpX * side,
+            a[1] + 1.25 + (b[1] - a[1]) * t0 - railSag0,
+            a[2] + (b[2] - a[2]) * t0 + perpZ * side,
+          ];
+          const r1: Vec3 = [
+            a[0] + (b[0] - a[0]) * t1 + perpX * side,
+            a[1] + 1.25 + (b[1] - a[1]) * t1 - railSag1,
+            a[2] + (b[2] - a[2]) * t1 + perpZ * side,
+          ];
+          beam(toon, r0, r1, 0.026, C.rope);
+          if (i % 2 === 1) {
+            beam(
+              toon,
+              [px + perpX * side, py, pz + perpZ * side],
+              [(r0[0] + r1[0]) * 0.5, (r0[1] + r1[1]) * 0.5, (r0[2] + r1[2]) * 0.5],
+              0.016,
+              C.rope,
+            );
+          }
+        }
       }
-      for (const side of [1, -1]) {
-        // Rope rails offset across the walk direction.
-        const off: Vec3 = [
-          Math.cos(yaw) * 0.55 * side,
-          0,
-          -Math.sin(yaw) * 0.55 * side,
-        ];
-        beam(
-          toon,
-          [a[0] + off[0], top + 1.1, a[2] + off[2]],
-          [b[0] + off[0], 209.0, b[2] + off[2]],
-          0.03,
-          C.rope,
-        );
-      }
-      // Launch plank aimed south down the river canyon.
-      part(toon, new THREE.BoxGeometry(2.5, 0.3, 8.5), C.timber, [
-        50,
-        top - 0.15,
-        118.75,
-      ]);
+
+      // Planked south canyon launch ramp
+      buildPlankRamp(toon, 50, top, 114.5, 123, 2.5, 12);
     }
 
     if (cx === -28 && cz === 174) {
-      // --- Cove Leap Crag (§4.2.4) ---
-      part(toon, new THREE.CylinderGeometry(0.07, 0.09, 3.0, 5), C.timber, [
-        -28,
-        top + 1.5,
-        174,
-      ]);
-      // Fluttering cloth windsock, apex streaming east toward the cove.
-      part(
-        toon,
-        new THREE.ConeGeometry(0.34, 1.5, 6),
-        C.rust,
-        [-27.25, top + 2.9, 174],
-        [0, 0, -Math.PI / 2],
-      );
-      part(toon, new THREE.IcosahedronGeometry(0.85, 0), C.stone, [
+      // --- 4 · Cove Leap Crag (§4.2.4) ---
+      // Stacked stone navigator cairn + shrubs + striped 4-ring windsock
+      part(toon, new THREE.DodecahedronGeometry(0.85, 0), C.stone, [
         -31.2,
-        top + 0.35,
+        top + 0.45,
+        171.2,
+      ], undefined, [1.2, 0.7, 1.1]);
+      part(toon, new THREE.DodecahedronGeometry(0.55, 0), C.stoneWarm, [
+        -31.1,
+        top + 1.05,
+        171.2,
+      ], undefined, [1.1, 0.75, 1.0]);
+      part(toon, new THREE.DodecahedronGeometry(0.32, 0), C.stone, [
+        -31.1,
+        top + 1.5,
         171.2,
       ]);
-    }
-  }
 
-  // Windmill sails: a 4-blade canvas cross, merged — one rotating mesh.
+      part(toon, new THREE.CylinderGeometry(0.08, 0.11, 3.8, 7), C.timberDark, [
+        -26.2,
+        top + 1.9,
+        175.5,
+      ]);
+      part(toon, new THREE.SphereGeometry(0.12, 8, 6), C.brass, [
+        -26.2,
+        top + 3.85,
+        175.5,
+      ]);
+      // 4-band rust & cream tapered windsock streaming east toward Sailor's Cove
+      for (let w = 0; w < 4; w++) {
+        const r0 = 0.36 - w * 0.06;
+        const r1 = 0.36 - (w + 1) * 0.06;
+        part(
+          toon,
+          new THREE.CylinderGeometry(r1, r0, 0.46, 8),
+          w % 2 === 0 ? C.rust : C.canvas,
+          [-25.7 + w * 0.44, top + 3.55 - w * 0.06, 175.5],
+          [0, 0, -Math.PI / 2 + 0.14],
+        );
+      }
+    }
+  });
+
+  // 4-blade rustic timber-lattice + canvas windmill sails
   const bladeParts: THREE.BufferGeometry[] = [];
-  part(bladeParts, new THREE.BoxGeometry(0.42, 3.0, 0.07), C.canvas, [0, 0, 0]);
-  part(bladeParts, new THREE.BoxGeometry(3.0, 0.42, 0.07), C.canvas, [0, 0, 0]);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    const arm = new THREE.Group();
+    void arm;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    // Main wooden spar + offset cream canvas sail panel
+    part(
+      bladeParts,
+      new THREE.CylinderGeometry(0.045, 0.06, 2.35, 6),
+      C.timberDark,
+      [ca * 1.18, sa * 1.18, 0],
+      [0, 0, a - Math.PI / 2],
+    );
+    part(
+      bladeParts,
+      new THREE.BoxGeometry(0.56, 1.85, 0.04),
+      i % 2 === 0 ? C.canvas : C.rust,
+      [ca * 1.38 - sa * 0.24, sa * 1.38 + ca * 0.24, 0.03],
+      [0, 0.16, a - Math.PI / 2],
+    );
+  }
 
   const merged = (bucket: THREE.BufferGeometry[]) => {
     const out = mergeGeometries(bucket);
     if (!out) throw new Error("sky islands failed to merge");
-    out.computeVertexNormals();
     return out;
   };
   return {
@@ -404,8 +718,6 @@ function buildIslands(): {
   };
 }
 
-// Module-scope materials, created once and shared (§2.9 ramp). The sheer
-// bucket (sky-waterfall, mist) writes no depth so the haze reads through.
 const toonMat = new THREE.MeshToonMaterial({
   vertexColors: true,
   gradientMap,
@@ -414,7 +726,7 @@ const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 const sheerMat = new THREE.MeshBasicMaterial({
   vertexColors: true,
   transparent: true,
-  opacity: 0.8,
+  opacity: 0.82,
   depthWrite: false,
 });
 
@@ -423,24 +735,18 @@ export function SkyIslands() {
   const sails = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
     if (sails.current) {
-      sails.current.rotation.z += Math.min(delta, 1 / 20) * 1.4;
+      sails.current.rotation.z += Math.min(delta, 1 / 20) * 1.35;
     }
   });
 
   return (
     <group>
-      <mesh geometry={geo.toon} material={toonMat} />
+      <mesh geometry={geo.toon} material={toonMat} castShadow receiveShadow />
       <mesh geometry={geo.glow} material={glowMat} />
       <mesh geometry={geo.sheer} material={sheerMat} />
-      {/* The windmill sails: the islands' one moving piece. */}
-      <group ref={sails} position={[-50.5, 269.9, 46.85]}>
-        <mesh geometry={geo.blades} material={toonMat} />
+      <group ref={sails} position={[-50.5, 269.9, 46.95]}>
+        <mesh geometry={geo.blades} material={toonMat} castShadow />
       </group>
-      {/* Walkable decks: fixed cuboids whose TOP face is the deck
-          surface — the grounded character walks them, and the analytic
-          surfaceHeight (lib) agrees to the metre. Visual-only parts
-          (crag undersides, archway, rope bridge) get no colliders:
-          airborne flight is authored math and lands analytically. */}
       <RigidBody type="fixed" colliders={false}>
         {WALKABLE_RECTS.map((r, i) => (
           <CuboidCollider

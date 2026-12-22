@@ -12,6 +12,7 @@ import { surfaceHeight } from "@/lib/sky-islands";
 import { Pilot } from "./pilot";
 import { Canopy } from "./canopy";
 import { Wingsuit } from "./wingsuit";
+import { WindLines } from "./wind-lines";
 
 // Flight tuning per aerial state (metres, seconds). Gliding is the
 // BotW cruise — slow and floaty; freefall and jumpsuit are the
@@ -467,6 +468,7 @@ export function Airborne() {
           of the pilot (outside its sway wrapper, by design §1/§4.6);
           unmount destroys the inflation state, so every dive re-inflates. */}
       {phase === "jumpsuit" && <Wingsuit />}
+      <WindLines phase={phase} />
       {/* The canopy stays mounted through every aerial phase: F-close
           folds it to the pack (~0.2 s), F-open unfurls it (~0.3 s) —
           one eased scalar, never a remount pop. `visible` starts

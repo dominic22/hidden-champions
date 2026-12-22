@@ -1,333 +1,404 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { gradientMap, PALETTE } from "@/lib/palette";
 
-// The crafted wooden-spar glider (world design §3.4 State 2,
-// .opencode/design/downfall-world/design.md): a 3.8 m stitched-canvas
-// wing — swept timber spars with a gull kink at mid-span (+5° inner,
-// −8° outer, both swept back 14°), a carved bronze-bound nose boss, a
-// 1.15 m central keel riding ~4 mm under the sail cloth, rope lashings
-// and a twin-cord trapeze crossbar the Skyfarer's gauntlets grip —
-// with two articulated wingtip streamers. The design renames this
-// file glider-rig.tsx; it stays canopy.tsx: the mount/nesting contract
-// with airborne.tsx (canopyDeploy > canopySway > Canopy) is the
-// shipped no-snap machinery and a rename is churn with no payoff.
-// The crossbar: §3.4 gives "(0, 0.56, 0.12)" as glider-root space,
-// which would sit inside the wing — read as body space it is the
-// raised hands; the live gliding pose (arms x −2.62, z ∓0.08) puts
-// the gloves at body (±0.20, 0.66, 0.18), so the 0.44 m bar centres
-// at glider-local (0, −0.76, −0.04) against the (0, 1.42, 0.22)
-// mount and the gauntlets swallow its ends. Frame parts merge per
-// material at module scope (the sky-islands bucket pattern, index
-// state normalized per the pilot merge fix); the sail is the old
-// canopy's non-indexed flat-facet pattern — vertex colors per panel,
-// DoubleSide, zero per-frame vertex writes. The streamers undulate
-// on a cosmetic clock (§3.4: sin(t·5.2 − seg·0.9)·0.14) that, like
-// the deploy spring, is not gated on the pause menu.
+// Crafted Wooden-Spar & Stitched Multi-Panel Glider (`03-gliding.png`,
+// design §3.4 State 2):
+// - 3.8 m swept wooden leading-edge spars with gull dihedral, central keel
+//   beam, diagonal cross-struts, 8 slender wooden sail battens & bronze caps
+// - Hemp rope lashings & 10 rigging cords down to a wooden trapeze crossbar
+//   with leather hand grips at (±0.195, -0.76, -0.04) matching CANOPY_MOUNT
+//   (0, 1.42, 0.22) and the Skyfarer's raised hands
+// - 10-panel cambered & curved-scallop sailcloth wing in cream (#f2e5cb),
+//   rust-crimson (#c84b39) leading sleeve + chevrons, deep sea-teal (#1f6670)
+//   tips, and gold stitched seam strips (#d19b3e)
+// - Twin 4-segment articulated red-and-cream swallowtail streamers.
 
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const SPAN = 3.8;
+const HALF_SPAN = SPAN / 2;
+const RIBS = 11;
+const CHORD_STATIONS = 6;
 
-// Frame constants (§3.4 State 2): the nose boss is the origin story —
-// both spars and the keel root there — and the leading edge sweeps
-// back 14° with the gull kink at mid-span.
-const HALF_SPAN = 1.9;
-const NOSE = V(0, 0.04, 0.42);
-const KINK_X = 0.95;
-const TAN_SWEEP = Math.tan(THREE.MathUtils.degToRad(14));
-const TAN_IN = Math.tan(THREE.MathUtils.degToRad(5));
-const TAN_OUT = Math.tan(THREE.MathUtils.degToRad(8));
-const MID = V(KINK_X, NOSE.y + KINK_X * TAN_IN, NOSE.z - KINK_X * TAN_SWEEP);
-const TIP = V(
-  HALF_SPAN,
-  MID.y - (HALF_SPAN - KINK_X) * TAN_OUT,
-  NOSE.z - HALF_SPAN * TAN_SWEEP,
-);
-const MID_L = V(-MID.x, MID.y, MID.z);
-const TIP_L = V(-TIP.x, TIP.y, TIP.z);
-// The trapeze crossbar (see header): at the raised hands.
-const CROSSBAR = V(0, -0.76, -0.04);
-// Sail constants: chord 1.05 m centre → 0.52 m tip, a 12 cm
-// rust leading-edge border strip, the trailing edge drooping 6 cm
-// behind the spar line and scalloped (mid-panel chord × 0.93).
-const CHORD_CENTER = 1.05;
-const CHORD_TIP = 0.52;
-const BORDER = 0.12;
-const TE_DROOP = 0.06;
+const UP = new THREE.Vector3(0, 1, 0);
 
-const leY = (ax: number) =>
-  ax <= KINK_X ? NOSE.y + ax * TAN_IN : MID.y - (ax - KINK_X) * TAN_OUT;
-const leZ = (ax: number) => NOSE.z - ax * TAN_SWEEP;
-const chordAt = (ax: number) =>
-  CHORD_CENTER - (CHORD_CENTER - CHORD_TIP) * (ax / HALF_SPAN);
+function wingY(u: number): number {
+  const a = Math.abs(u);
+  return 0.09 * Math.sin(Math.min(1, a / 0.55) * Math.PI * 0.5) - 0.34 * a * a;
+}
 
-// An oriented, tapered cylinder between two points — the suspension
-// line pattern from the shipped canopy, generalized to the frame.
-function strut(
+function leZ(u: number): number {
+  const a = Math.abs(u);
+  return 0.44 - 0.5 * Math.pow(a, 1.12);
+}
+
+function chordAt(u: number): number {
+  const a = Math.abs(u);
+  return 1.08 - 0.6 * Math.pow(a, 1.15);
+}
+
+function prep(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  if (g !== geo) geo.dispose();
+  g.deleteAttribute("uv");
+  return g;
+}
+
+function beamBetween(
   from: THREE.Vector3,
   to: THREE.Vector3,
   rFrom: number,
   rTo: number,
+  radial = 8,
 ): THREE.BufferGeometry {
-  const geo = new THREE.CylinderGeometry(rTo, rFrom, from.distanceTo(to), 6);
-  geo.applyQuaternion(
-    new THREE.Quaternion().setFromUnitVectors(
-      V(0, 1, 0),
-      to.clone().sub(from).normalize(),
-    ),
+  const dir = new THREE.Vector3().subVectors(to, from);
+  const len = dir.length();
+  const geo = prep(new THREE.CylinderGeometry(rTo, rFrom, len, radial));
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, dir.normalize()));
+  geo.translate(
+    (from.x + to.x) * 0.5,
+    (from.y + to.y) * 0.5,
+    (from.z + to.z) * 0.5,
   );
-  geo.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
   return geo;
 }
 
-// A rope ring around an axis — the lashing pattern.
-function ring(
-  center: THREE.Vector3,
-  axis: THREE.Vector3,
-  R: number,
-  r: number,
-): THREE.BufferGeometry {
-  const geo = new THREE.TorusGeometry(R, r, 5, 10);
-  geo.applyQuaternion(
-    new THREE.Quaternion().setFromUnitVectors(
-      V(0, 0, 1),
-      axis.clone().normalize(),
-    ),
-  );
-  geo.translate(center.x, center.y, center.z);
-  return geo;
-}
+const C = {
+  cream: new THREE.Color(PALETTE.character.canvas),
+  rust: new THREE.Color(PALETTE.character.featherRust),
+  teal: new THREE.Color(PALETTE.character.featherTeal),
+  gold: new THREE.Color(PALETTE.character.brass),
+};
 
-function merged(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  // Uniform index state is a merge precondition (the pilot merge
-  // fix): flatten indexed parts to a triangle soup first; authored
-  // normals ride along and the rendered triangles are identical.
-  const flat = parts.map((p) => (p.index ? p.toNonIndexed() : p));
-  const out = mergeGeometries(flat);
-  if (!out) throw new Error("glider frame failed to merge");
-  return out;
-}
-
-// The timber frame: four spar segments (inner + outer per side), the
-// keel and the crossbar — one merged sparWood mesh.
-const frameGeo = merged([
-  strut(NOSE, MID, 0.032, 0.027),
-  strut(MID, TIP, 0.027, 0.022),
-  strut(NOSE, MID_L, 0.032, 0.027),
-  strut(MID_L, TIP_L, 0.027, 0.022),
-  // The 1.15 m keel, parallel to and ~4 mm under the sail cloth.
-  strut(V(0, 0.015, 0.4), V(0, -0.055, -0.75), 0.024, 0.02),
-  // The 0.44 m control crossbar at the gauntlets.
-  strut(V(-0.22, CROSSBAR.y, CROSSBAR.z), V(0.22, CROSSBAR.y, CROSSBAR.z), 0.02, 0.02),
-]);
-
-// The carved bronze-bound nose boss where the spars meet, one merged
-// brass mesh.
-const bossCyl = new THREE.CylinderGeometry(0.048, 0.048, 0.1, 6);
-bossCyl.rotateX(Math.PI / 2);
-bossCyl.translate(0, 0.04, 0.44);
-const bossCone = new THREE.ConeGeometry(0.05, 0.07, 6);
-bossCone.rotateX(Math.PI / 2);
-bossCone.translate(0, 0.04, 0.505);
-const brassGeo = merged([bossCyl, bossCone]);
-
-// Twin angled down-cords from the keel to the bar ends, plus rope
-// lashings at the spar kinks and the boss — one merged rope mesh.
-const ropeGeo = merged([
-  strut(V(0.025, 0.012, 0.24), V(0.22, CROSSBAR.y, CROSSBAR.z), 0.008, 0.008),
-  strut(V(-0.025, 0.012, 0.24), V(-0.22, CROSSBAR.y, CROSSBAR.z), 0.008, 0.008),
-  ring(MID, TIP.clone().sub(MID), 0.036, 0.0075),
-  ring(MID_L, TIP_L.clone().sub(MID_L), 0.036, 0.0075),
-  ring(V(0, 0.04, 0.37), V(0, 0, 1), 0.05, 0.008),
-]);
-
-// The stitched 8-panel sail (§3.4 State 2): centre 4 panels cream,
-// flanking 2 rust chevron, outer 2 sea-teal; gold-embroidered seams
-// between the centre panels; a rust leading-edge border; a scalloped
-// trailing edge. Stations are [x, the body colour of the gap starting
-// here, mid-panel scallop].
-const sail = new THREE.Color(PALETTE.character.canvas);
-const teal = new THREE.Color(PALETTE.character.featherTeal);
-const rust = new THREE.Color(PALETTE.character.featherRust);
-const gold = new THREE.Color(PALETTE.character.brass);
-const ST: Array<{ x: number; c: THREE.Color; scallop: boolean }> = [
-  { x: -1.9, c: teal, scallop: false },
-  { x: -1.6625, c: teal, scallop: true },
-  { x: -1.425, c: rust, scallop: false },
-  { x: -1.1875, c: rust, scallop: true },
-  { x: -0.95, c: sail, scallop: false },
-  { x: -0.7125, c: sail, scallop: true },
-  { x: -0.49, c: gold, scallop: false },
-  { x: -0.46, c: sail, scallop: false },
-  { x: -0.2375, c: sail, scallop: true },
-  { x: -0.015, c: gold, scallop: false },
-  { x: 0.015, c: sail, scallop: false },
-  { x: 0.2375, c: sail, scallop: true },
-  { x: 0.46, c: gold, scallop: false },
-  { x: 0.49, c: sail, scallop: false },
-  { x: 0.7125, c: sail, scallop: true },
-  { x: 0.95, c: rust, scallop: false },
-  { x: 1.1875, c: rust, scallop: true },
-  { x: 1.425, c: teal, scallop: false },
-  { x: 1.6625, c: teal, scallop: true },
-  { x: 1.9, c: teal, scallop: false },
+const PANEL_COLORS: THREE.Color[] = [
+  C.teal,
+  C.rust,
+  C.cream,
+  C.cream,
+  C.cream,
+  C.cream,
+  C.cream,
+  C.cream,
+  C.rust,
+  C.teal,
 ];
 
-// Vertex at spanwise x, chord station j: 0 = the spar line, 1 = the
-// border strip's end, 2 = the drooping, scalloped trailing edge.
-function sailVertex(
-  x: number,
-  j: 0 | 1 | 2,
-  scallop: boolean,
-  out: THREE.Vector3,
-) {
-  const ax = Math.abs(x);
-  const chord = chordAt(ax) * (scallop ? 0.93 : 1);
-  if (j === 0) out.set(x, leY(ax), leZ(ax));
-  else if (j === 1) out.set(x, leY(ax), leZ(ax) - BORDER);
-  else out.set(x, leY(ax) - TE_DROOP, leZ(ax) - chord);
-  return out;
-}
-
-function sailGeometry(): THREE.BufferGeometry {
-  // Non-indexed quads (two triangles each) — flat facets between the
-  // stations read as stitched panels; vertex colors are constant per
-  // gap (the shipped canopy pattern).
+function buildSailGeometry(): THREE.BufferGeometry {
   const positions: number[] = [];
   const colors: number[] = [];
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
-  const c = new THREE.Vector3();
-  const d = new THREE.Vector3();
-  const facet = (color: THREE.Color) => {
-    for (const v of [a, b, d]) {
-      positions.push(v.x, v.y, v.z);
-      colors.push(color.r, color.g, color.b);
-    }
-    for (const v of [a, c, d]) {
-      positions.push(v.x, v.y, v.z);
-      colors.push(color.r, color.g, color.b);
-    }
+
+  const sample = (u: number, v: number, scallopDepth: number): THREE.Vector3 => {
+    const chord = chordAt(u) - scallopDepth * v * v;
+    const camber =
+      0.085 * Math.sin(Math.PI * Math.pow(v, 0.78)) * (1 - 0.35 * Math.abs(u));
+    return new THREE.Vector3(
+      u * HALF_SPAN,
+      wingY(u) + camber,
+      leZ(u) - chord * v,
+    );
   };
-  for (let i = 0; i < ST.length - 1; i++) {
-    const s0 = ST[i];
-    const s1 = ST[i + 1];
-    // Rust leading-edge border strip, then the panel body out to the
-    // scalloped trailing edge.
-    sailVertex(s0.x, 0, s0.scallop, a);
-    sailVertex(s1.x, 0, s1.scallop, b);
-    sailVertex(s0.x, 1, s0.scallop, c);
-    sailVertex(s1.x, 1, s1.scallop, d);
-    facet(rust);
-    sailVertex(s0.x, 1, s0.scallop, a);
-    sailVertex(s1.x, 1, s1.scallop, b);
-    sailVertex(s0.x, 2, s0.scallop, c);
-    sailVertex(s1.x, 2, s1.scallop, d);
-    facet(s0.c);
+
+  const panels = RIBS - 1;
+  const subSpan = 3;
+  for (let p = 0; p < panels; p++) {
+    const uStart = -1 + (2 * p) / panels;
+    const uEnd = -1 + (2 * (p + 1)) / panels;
+    const baseColor = PANEL_COLORS[p];
+
+    for (let s = 0; s < subSpan; s++) {
+      const f0 = s / subSpan;
+      const f1 = (s + 1) / subSpan;
+      const u0 = uStart + (uEnd - uStart) * f0;
+      const u1 = uStart + (uEnd - uStart) * f1;
+      const sc0 = 0.085 * Math.sin(Math.PI * f0);
+      const sc1 = 0.085 * Math.sin(Math.PI * f1);
+
+      for (let j = 0; j < CHORD_STATIONS - 1; j++) {
+        const v0 = j / (CHORD_STATIONS - 1);
+        const v1 = (j + 1) / (CHORD_STATIONS - 1);
+
+        const a = sample(u0, v0, sc0);
+        const b = sample(u1, v0, sc1);
+        const c = sample(u0, v1, sc0);
+        const d = sample(u1, v1, sc1);
+
+        let col = baseColor;
+        if (j === 0) {
+          col = p === 0 || p === panels - 1 ? C.teal : C.rust;
+        } else if (j === CHORD_STATIONS - 2 && baseColor === C.cream) {
+          col = C.gold;
+        }
+
+        positions.push(
+          a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z,
+          a.x, a.y, a.z, d.x, d.y, d.z, c.x, c.y, c.z,
+        );
+        for (let k = 0; k < 6; k++) {
+          colors.push(col.r, col.g, col.b);
+        }
+      }
+    }
   }
+
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(positions, 3),
-  );
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   return geo;
 }
 
-const sailGeo = sailGeometry();
+const BAR_Y = -0.76;
+const BAR_Z = -0.04;
+const BAR_HALF_W = 0.26;
 
-// Module-scope materials, created once and shared (§2.9 ramp). The
-// sail is double-sided: a wing visible from both sides in flight.
-// Its geometry is non-indexed, so computeVertexNormals yields flat
-// per-face normals — the design's flat-shaded panels come from the
-// geometry itself.
+function buildFrameGeometries(): {
+  wood: THREE.BufferGeometry;
+  rope: THREE.BufferGeometry;
+  brass: THREE.BufferGeometry;
+  leather: THREE.BufferGeometry;
+} {
+  const wood: THREE.BufferGeometry[] = [];
+  const rope: THREE.BufferGeometry[] = [];
+  const brass: THREE.BufferGeometry[] = [];
+  const leather: THREE.BufferGeometry[] = [];
+
+  const nose = new THREE.Vector3(0, wingY(0) + 0.015, leZ(0) + 0.04);
+  const keelTail = new THREE.Vector3(
+    0,
+    wingY(0) + 0.01,
+    leZ(0) - chordAt(0) - 0.14,
+  );
+
+  wood.push(beamBetween(nose, keelTail, 0.026, 0.018, 10));
+
+  const noseCone = prep(new THREE.ConeGeometry(0.038, 0.11, 10));
+  noseCone.rotateX(Math.PI / 2);
+  noseCone.translate(nose.x, nose.y, nose.z + 0.04);
+  brass.push(noseCone);
+
+  const tailCap = prep(new THREE.ConeGeometry(0.022, 0.07, 8));
+  tailCap.rotateX(-Math.PI / 2);
+  tailCap.translate(keelTail.x, keelTail.y, keelTail.z - 0.025);
+  brass.push(tailCap);
+
+  const sparSegs = 5;
+  for (const side of [-1, 1] as const) {
+    for (let s = 0; s < sparSegs; s++) {
+      const u0 = (s / sparSegs) * side;
+      const u1 = ((s + 1) / sparSegs) * side;
+      const p0 = new THREE.Vector3(u0 * HALF_SPAN, wingY(u0) + 0.012, leZ(u0));
+      const p1 = new THREE.Vector3(u1 * HALF_SPAN, wingY(u1) + 0.012, leZ(u1));
+      const r0 = 0.028 - (s / sparSegs) * 0.01;
+      const r1 = 0.028 - ((s + 1) / sparSegs) * 0.01;
+      wood.push(beamBetween(p0, p1, r0, r1, 9));
+    }
+
+    const keelMid = new THREE.Vector3(0, wingY(0) - 0.02, leZ(0) - 0.56);
+    const wingJoin = new THREE.Vector3(
+      side * 0.55 * HALF_SPAN,
+      wingY(0.55),
+      leZ(0.55) - 0.04,
+    );
+    wood.push(beamBetween(keelMid, wingJoin, 0.02, 0.018, 8));
+
+    const lash = prep(new THREE.TorusGeometry(0.029, 0.008, 6, 12));
+    lash.rotateY(Math.PI / 2);
+    lash.translate(wingJoin.x, wingJoin.y, wingJoin.z);
+    rope.push(lash);
+
+    const tipPos = new THREE.Vector3(side * HALF_SPAN, wingY(1) + 0.01, leZ(1));
+    const tipCap = prep(new THREE.SphereGeometry(0.024, 8, 6));
+    tipCap.translate(tipPos.x, tipPos.y, tipPos.z);
+    brass.push(tipCap);
+
+    for (const ur of [0.2, 0.4, 0.6, 0.8]) {
+      const u = side * ur;
+      const bFront = new THREE.Vector3(u * HALF_SPAN, wingY(u) + 0.014, leZ(u));
+      const bBack = new THREE.Vector3(
+        u * HALF_SPAN,
+        wingY(u) + 0.008,
+        leZ(u) - chordAt(u) - 0.02,
+      );
+      wood.push(beamBetween(bFront, bBack, 0.01, 0.006, 6));
+    }
+
+    const apex = new THREE.Vector3(side * 0.06, wingY(0) - 0.01, leZ(0) - 0.36);
+    const barEnd = new THREE.Vector3(side * BAR_HALF_W, BAR_Y, BAR_Z);
+    wood.push(beamBetween(apex, barEnd, 0.016, 0.016, 8));
+
+    const corner = prep(new THREE.SphereGeometry(0.022, 8, 6));
+    corner.translate(barEnd.x, barEnd.y, barEnd.z);
+    brass.push(corner);
+
+    const grip = prep(new THREE.CylinderGeometry(0.022, 0.022, 0.095, 10));
+    grip.rotateZ(Math.PI / 2);
+    grip.translate(side * 0.195, BAR_Y, BAR_Z);
+    leather.push(grip);
+
+    const rigAnchors: Array<[number, number]> = [
+      [0.35, 0.02],
+      [0.68, -0.04],
+      [0.92, -0.02],
+    ];
+    for (const [ua, zOff] of rigAnchors) {
+      const u = side * ua;
+      const anchor = new THREE.Vector3(
+        u * HALF_SPAN,
+        wingY(u) - 0.01,
+        leZ(u) + zOff,
+      );
+      rope.push(beamBetween(barEnd, anchor, 0.0055, 0.0055, 5));
+    }
+    rope.push(beamBetween(barEnd, nose, 0.005, 0.005, 5));
+    rope.push(beamBetween(barEnd, keelTail, 0.005, 0.005, 5));
+  }
+
+  wood.push(
+    beamBetween(
+      new THREE.Vector3(-BAR_HALF_W - 0.03, BAR_Y, BAR_Z),
+      new THREE.Vector3(BAR_HALF_W + 0.03, BAR_Y, BAR_Z),
+      0.017,
+      0.017,
+      10,
+    ),
+  );
+  const noseLash = prep(new THREE.TorusGeometry(0.034, 0.009, 6, 12));
+  noseLash.translate(0, wingY(0) + 0.012, leZ(0) - 0.01);
+  rope.push(noseLash);
+
+  const mustMerge = (arr: THREE.BufferGeometry[]) => {
+    const m = mergeGeometries(arr);
+    if (!m) throw new Error("glider frame merge failed");
+    return m;
+  };
+
+  return {
+    wood: mustMerge(wood),
+    rope: mustMerge(rope),
+    brass: mustMerge(brass),
+    leather: mustMerge(leather),
+  };
+}
+
+const streamerRustSeg = (() => {
+  const g = prep(new THREE.BoxGeometry(0.086, 0.01, 0.34));
+  g.translate(0, 0, -0.17);
+  return g;
+})();
+const streamerCreamSeg = (() => {
+  const g = prep(new THREE.BoxGeometry(0.078, 0.01, 0.32));
+  g.translate(0, 0, -0.16);
+  return g;
+})();
+const streamerTailSeg = (() => {
+  const a = prep(new THREE.ConeGeometry(0.022, 0.28, 5));
+  a.rotateX(-Math.PI / 2);
+  a.translate(-0.018, 0, -0.14);
+  const b = prep(new THREE.ConeGeometry(0.022, 0.28, 5));
+  b.rotateX(-Math.PI / 2);
+  b.translate(0.018, 0, -0.14);
+  const m = mergeGeometries([a, b]);
+  if (!m) throw new Error("streamer tail merge failed");
+  return m;
+})();
+
 const sailMat = new THREE.MeshToonMaterial({
   vertexColors: true,
   gradientMap,
   side: THREE.DoubleSide,
 });
-const sparMat = new THREE.MeshToonMaterial({
+const woodMat = new THREE.MeshToonMaterial({
   color: PALETTE.character.sparWood,
-  gradientMap,
-});
-const brassMat = new THREE.MeshToonMaterial({
-  color: PALETTE.character.brass,
   gradientMap,
 });
 const ropeMat = new THREE.MeshToonMaterial({
   color: PALETTE.character.rope,
   gradientMap,
 });
+const brassMat = new THREE.MeshToonMaterial({
+  color: PALETTE.character.brass,
+  gradientMap,
+});
+const leatherMat = new THREE.MeshToonMaterial({
+  color: PALETTE.character.boots,
+  gradientMap,
+});
 const rustMat = new THREE.MeshToonMaterial({
   color: PALETTE.character.featherRust,
   gradientMap,
+  side: THREE.DoubleSide,
 });
 const creamMat = new THREE.MeshToonMaterial({
   color: PALETTE.character.canvas,
   gradientMap,
+  side: THREE.DoubleSide,
 });
 
-// The wingtip streamers (§3.4 State 2): 1.35 m articulated 4-segment
-// red-and-cream ribbons, 0.09 m wide.
-const STREAMER_SEG = 0.3375;
+function WingtipStreamer({ side }: { side: -1 | 1 }) {
+  const s1 = useRef<THREE.Group>(null);
+  const s2 = useRef<THREE.Group>(null);
+  const s3 = useRef<THREE.Group>(null);
+  const s4 = useRef<THREE.Group>(null);
+  const tRef = useRef(side === 1 ? 0 : 1.7);
 
-export function Canopy() {
-  const segs = useRef<THREE.Group[]>([]);
-  const anim = useRef({ t: 0 });
-
-  // Undulation on a cosmetic clock — the rotation writes are the only
-  // per-frame work, against per-mount refs (the pilot's anim pattern).
   useFrame((_, delta) => {
-    const a = anim.current;
-    a.t += Math.min(delta, 1 / 20);
-    for (let k = 0; k < 8; k++) {
-      const g = segs.current[k];
-      if (g) g.rotation.x = Math.sin(a.t * 5.2 - (k % 4) * 0.9) * 0.14;
+    const dt = Math.min(delta, 1 / 20);
+    tRef.current += dt;
+    const t = tRef.current;
+    if (s1.current) {
+      s1.current.rotation.x = -0.12 + Math.sin(t * 5.2) * 0.11;
+      s1.current.rotation.y = Math.cos(t * 4.1) * 0.08;
+    }
+    if (s2.current) {
+      s2.current.rotation.x = Math.sin(t * 5.2 - 0.85) * 0.14;
+      s2.current.rotation.y = Math.cos(t * 4.1 - 0.85) * 0.1;
+    }
+    if (s3.current) {
+      s3.current.rotation.x = Math.sin(t * 5.2 - 1.7) * 0.16;
+      s3.current.rotation.y = Math.cos(t * 4.1 - 1.7) * 0.12;
+    }
+    if (s4.current) {
+      s4.current.rotation.x = Math.sin(t * 5.2 - 2.55) * 0.18;
     }
   });
 
-  const segRef =
-    (k: number) =>
-    (g: THREE.Group | null): void => {
-      if (g) segs.current[k] = g;
-    };
+  const tipX = side * 0.96 * HALF_SPAN;
+  const tipY = wingY(0.96);
+  const tipZ = leZ(0.96) - chordAt(0.96) * 0.85;
 
-  const streamer = (side: 1 | -1, first: number) => (
-    <group position={[side * 1.82, -0.12, -0.22]} ref={segRef(first)}>
-      <mesh position={[0, 0, -STREAMER_SEG / 2]} material={rustMat}>
-        <boxGeometry args={[0.09, 0.012, STREAMER_SEG]} />
-      </mesh>
-      <group position={[0, 0, -STREAMER_SEG]} ref={segRef(first + 1)}>
-        <mesh position={[0, 0, -STREAMER_SEG / 2]} material={creamMat}>
-          <boxGeometry args={[0.09, 0.012, STREAMER_SEG]} />
-        </mesh>
-        <group position={[0, 0, -STREAMER_SEG]} ref={segRef(first + 2)}>
-          <mesh position={[0, 0, -STREAMER_SEG / 2]} material={rustMat}>
-            <boxGeometry args={[0.09, 0.012, STREAMER_SEG]} />
-          </mesh>
-          <group position={[0, 0, -STREAMER_SEG]} ref={segRef(first + 3)}>
-            <mesh position={[0, 0, -STREAMER_SEG / 2]} material={creamMat}>
-              <boxGeometry args={[0.09, 0.012, STREAMER_SEG]} />
-            </mesh>
+  return (
+    <group ref={s1} position={[tipX, tipY, tipZ]}>
+      <mesh geometry={streamerRustSeg} material={rustMat} castShadow />
+      <group ref={s2} position={[0, 0, -0.33]}>
+        <mesh geometry={streamerCreamSeg} material={creamMat} castShadow />
+        <group ref={s3} position={[0, 0, -0.31]}>
+          <mesh geometry={streamerRustSeg} material={rustMat} castShadow />
+          <group ref={s4} position={[0, 0, -0.33]}>
+            <mesh geometry={streamerTailSeg} material={creamMat} />
           </group>
         </group>
       </group>
     </group>
   );
+}
+
+export function Canopy() {
+  const sail = useMemo(() => buildSailGeometry(), []);
+  const frame = useMemo(() => buildFrameGeometries(), []);
 
   return (
     <group>
-      <mesh geometry={sailGeo} material={sailMat} />
-      <mesh geometry={frameGeo} material={sparMat} />
-      <mesh geometry={brassGeo} material={brassMat} />
-      <mesh geometry={ropeGeo} material={ropeMat} />
-      {streamer(1, 0)}
-      {streamer(-1, 4)}
+      <mesh geometry={sail} material={sailMat} castShadow receiveShadow />
+      <mesh geometry={frame.wood} material={woodMat} castShadow />
+      <mesh geometry={frame.rope} material={ropeMat} />
+      <mesh geometry={frame.brass} material={brassMat} castShadow />
+      <mesh geometry={frame.leather} material={leatherMat} />
+      <WingtipStreamer side={-1} />
+      <WingtipStreamer side={1} />
     </group>
   );
 }
