@@ -111,11 +111,11 @@ const WING_BANK = 0.3;
 // its flight mount — one eased scalar (the wingsuit §4.5 inflation
 // pattern), never a remount pop. Rates: k 10 open (95% in 0.30 s — the
 // §4.5 precedent), k 14 close (0.21 s — a quick, confident fold). The
-// drift keeps the riser knots near the pilot's hands throughout (they
-// ride the lerp from behind the back), so the suspension lines stay
-// attached from fold to full flight.
-const CANOPY_MOUNT = new THREE.Vector3(0, 1.35, 0.3);
-const CANOPY_STOW = new THREE.Vector3(0, 0.45, -0.35);
+// drift keeps the trapeze crossbar near the pilot's hands throughout
+// (it rides the lerp from behind the back), so the gauntlets stay
+// gripped from fold to full flight.
+const CANOPY_MOUNT = new THREE.Vector3(0, 1.42, 0.22);
+const CANOPY_STOW = new THREE.Vector3(0, 0.52, -0.16);
 const CANOPY_OPEN_K = 10;
 const CANOPY_CLOSE_K = 14;
 
