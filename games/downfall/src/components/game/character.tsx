@@ -24,7 +24,10 @@ const JUMP = {
   /** Takeoff velocity — also ecctrl's jumpVel: while the takeoff is
    * still inside the ground ray, ecctrl re-asserts it every frame. */
   vel: 7,
-  /** The mid-air (double) jump, slightly softer than the takeoff. */
+  /** The mid-air (double) jump, slightly softer than the takeoff —
+   * except when pressed while still inside the ground ray, where
+   * ecctrl re-asserts the takeoff velocity instead (an ultra-fast
+   * double-tap reads a touch stronger; accepted). */
   doubleVel: 6,
   coyote: 0.12,
   buffer: 0.12,
@@ -33,9 +36,9 @@ const JUMP = {
   cutWindow: 0.35,
 } as const;
 const MAX_JUMPS = 2;
-/** Rising faster than this while the ground ray still hits = mid-jump,
- * not standing. The budget must never re-arm while ascending through
- * the ray zone right after a takeoff. */
+/** Upward speed (m/s) that still counts as standing on the ground ray —
+ * reached by slope-following motion and settled landings. Jumps are
+ * excluded by the jumpActive window, not by this threshold. */
 const STAND_VEL = 0.5;
 /** ecctrl's jumpActive window per jump pulse: it suspends the float
  * spring's damping while the takeoff clears the ground ray (~0.1 s at
@@ -119,7 +122,14 @@ export function Character() {
 
   useFrame((_, delta) => {
     const handle = ecctrl.current;
-    if (menuOpen || phase !== "grounded" || !handle) return;
+    if (menuOpen) {
+      // The edge detector stays synced while paused: keys pressed or
+      // released during the menu must never read as a fresh press (or
+      // a swallowed one) on the first frame back.
+      jump.current.prevKey = !!getKeys().jump;
+      return;
+    }
+    if (phase !== "grounded" || !handle) return;
     const dt = Math.min(delta, 1 / 20);
     const s = jump.current;
     s.t += dt;
@@ -128,8 +138,13 @@ export function Character() {
     // Standing = ground ray hit and not rising through it. A descending
     // character inside the ray zone already counts, so the budget
     // returns a hair before touchdown — exactly when a buffered press
-    // wants to fire.
-    const standing = handle.isOnGround && handle.verticalSpeed <= STAND_VEL;
+    // wants to fire. Climbing counts too (its upward speed follows the
+    // terrain, it is not a jump): the only ascent that blocks standing
+    // is one of our own takeoffs, which is exactly what ecctrl's
+    // jumpActive window marks.
+    const standing =
+      handle.isOnGround &&
+      (handle.verticalSpeed <= STAND_VEL || !handle.jumpActive);
     if (standing) {
       s.used = 0;
       s.lastGroundedAt = s.t;

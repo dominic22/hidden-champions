@@ -13,7 +13,8 @@ export const playerTracking = {
   /** Vertical speed in m/s (up axis), written by the grounded controller
    * and read by the pilot's takeoff/fall pose blend. */
   verticalSpeed: 0,
-  /** True while the grounded character is mid-jump (no stand under the
-   * ground ray) — drives the pilot's airborne pose. */
+  /** True while the grounded character is not standing — mid-jump
+   * (including rising through the ground ray) or properly airborne.
+   * Drives the pilot's takeoff/fall pose. */
   airborne: false,
 };
