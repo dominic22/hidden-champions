@@ -1,67 +1,197 @@
-// Terrain of Windcrag.
+// Terrain of Windcrag (design rev 2 — .opencode/design/downfall-world/
+// design.md: §4.1 topology, §2.2 faceted face colours).
 //
-// The height function is deliberately invariant under x/z axis flips and the
-// (x, z) -> (z, x) swap: every term is a cos(f·x)·cos(f·z) product with one
-// frequency per axis, a radial (x² + z²) feature, or an |x|/|z| mirror set.
-// The Rapier heightfield collider for this terrain is built from the same
-// function; the invariance guarantees collider and visible mesh agree
-// regardless of the heights-matrix ordering convention. Keep the invariance
-// before adding phases or off-axis features.
+// The rev-2 height function is deliberately ASYMMETRIC in x/z (the
+// S-curve canyon, cove bowl and river-mouth flare). The Rapier
+// heightfield matrix convention in terrain.tsx — column-major,
+// j -> x / i -> z — is therefore load-bearing: it was re-probed with
+// THIS function after rev 2 broke the old flip/swap invariance
+// (downward ray casts against the built 161² collider agree with the
+// visible mesh to 0.00 m island-wide, while a row/column swap would
+// displace hits by 33–153 m at the asymmetric sample points). Do not
+// "symmetrize" the formula or reorder the matrix without re-probing.
+//
+// Every constant was fitted numerically (standalone probe) against the
+// design's invariant table: riverbed 0.4–1.8 m along the spine for
+// z ∈ [-260, 220], 55–80 m waterline, west summit ~142 m / east ~156 m,
+// and h < 0 beyond r = 265 m at every angle. Landmark grounding on the
+// tuned surface: h(±56, 88) ≈ 80/83 (Chasm Bridge pylons), h(−86, 128)
+// ≈ 84 (Bastion shelf), h(88, 114) ≈ 73 (Trader Outpost), h(46, 205)
+// ≈ 3.3 (Sailor's Tinker Cove tavern), h(cx(148), 148) ≈ 0.7 (Canyon
+// Stone Arch riverbed).
 
 import * as THREE from "three";
 
-import { BANDS, PALETTE } from "@/lib/palette";
+import { PALETTE } from "@/lib/palette";
 
 export const WORLD = {
   /** World extent in metres (x and z). */
-  size: 512,
-  /** Plane subdivisions per axis — (segments + 1)² height samples. */
-  segments: 128,
-  /** Paraglider spawn height above sea level. */
+  size: 640,
+  /** Plane subdivisions per axis — (segments + 1)² height samples
+   *  (4 m cells, 51,200 flat-shaded triangles in one draw call). */
+  segments: 160,
+  /** Rev-2 spawn: freefall off the Sanctum launch plank. */
+  spawnPos: [0, 342, -10] as const,
+  /** Rev-1 spawn altitude — the store still reads it until its spawn
+   *  task migrates to `spawnPos`; the cleanup task deletes it. */
   spawnAltitude: 300,
 } as const;
 
-/** Deterministic terrain height in metres for a world-space (x, z) point. */
-export function terrainHeight(x: number, z: number): number {
-  const rolling =
-    6 * Math.cos(x * 0.011) * Math.cos(z * 0.011) +
-    3.5 * Math.cos(x * 0.026) * Math.cos(z * 0.026) +
-    1.8 * Math.cos(x * 0.049) * Math.cos(z * 0.049);
-
-  // Central massif.
-  const massif = 26 * Math.exp(-(x * x + z * z) / (95 * 95));
-
-  // Four highland bumps towards the world corners.
-  const dx = Math.abs(x) - 150;
-  const dz = Math.abs(z) - 150;
-  const highlands = 12 * Math.exp(-(dx * dx + dz * dz) / (70 * 70));
-
-  return Math.max(0, rolling + massif + highlands);
+/** Hermite smoothstep, clamped to [0, 1]. */
+function smoothstep(x: number, lo: number, hi: number): number {
+  const t = Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
+  return t * t * (3 - 2 * t);
 }
 
-// Band colors converted once (sRGB hex → linear working space): vertex
-// color attributes hold linear values, so raw sRGB floats would render
-// washed out (design §0).
-const BAND_COLORS = {
-  shore: new THREE.Color(PALETTE.terrain.shore),
-  grass: new THREE.Color(PALETTE.terrain.grass),
-  forest: new THREE.Color(PALETTE.terrain.forest),
-  rock: new THREE.Color(PALETTE.terrain.rock),
+/** The canyon spine: the S-curve centreline of the river (§4.1). */
+export function cx(z: number): number {
+  return 24 * Math.sin(z * 0.009);
+}
+
+/** Deterministic terrain height in metres for a world-space (x, z) point. */
+export function terrainHeight(x: number, z: number): number {
+  // Gentle rolling relief across meadows and shelves.
+  const rolling =
+    4.5 * Math.cos(x * 0.013) * Math.cos(z * 0.013) +
+    2.5 * Math.cos(x * 0.031 + 1.7) * Math.cos(z * 0.027 + 0.9);
+
+  // Meadow base: keeps the canyon rim above the waterline where the
+  // ridge windows below are closed. Fades radially into the island
+  // falloff, so the far-north river opens into a shallow delta over
+  // the island lip instead of a wall of meadow.
+  const base = 12 * (1 - smoothstep(Math.hypot(x, z), 235, 258));
+
+  // Twin canyon ridges: flat-topped super-Gaussian domes in x whose
+  // reach breathes along z through window envelopes. West ridge
+  // centres at x = -118 (summit ~142 m), east at x = +122 (~156 m).
+  const envW = 1 - smoothstep(Math.abs(z - 50), 70, 90);
+  const envE = 1 - smoothstep(Math.abs(z - 40), 60, 87);
+  const west = 125 * envW * Math.exp(-(((x + 118) / 72) ** 4));
+  const east = 142 * envE * Math.exp(-(((x - 122) / 73) ** 4));
+
+  // Cove headland knoll — counterweights the lagoon bowl so the tavern
+  // terrace stays above water — and the lagoon bowl itself (§4.1.3,
+  // centred on the design's (x - 35)² + (z - 205)² circle).
+  const head =
+    42 * Math.exp(-(((x - 58) ** 2 + (z - 205) ** 2) / (2 * 22 ** 2)));
+  const cove =
+    40 * Math.exp(-(((x - 35) ** 2 + (z - 205) ** 2) / (2 * 52 ** 2)));
+  const upland = base + rolling + west + east + head - cove;
+
+  // Asymmetric river banks: a wide western meadow bank, a narrower
+  // eastern bank pinched at the cove latitude and flared into the
+  // river mouth. The carve blends bed → upland over an 11 m wall run.
+  const d = x - cx(z);
+  const edgeW = 41 + 4 * Math.sin(z * 0.008 - 1.05);
+  const edgeE =
+    20 + 9 * Math.sin(z * 0.006 + 1.95) -
+    8 * Math.exp(-(((z - 205) / 14) ** 2)) +
+    10 * smoothstep(z, 208, 226);
+  const blend =
+    d >= 0
+      ? smoothstep(d, edgeE, edgeE + 11)
+      : smoothstep(-d, edgeW, edgeW + 11);
+  const bed = 1.1 + 0.7 * Math.sin(z * 0.021 + 0.6);
+  let h = bed + (upland - bed) * blend;
+
+  // Stepped terraces (§4.1.2): quantize 32% towards the nearest 38 m
+  // shelf so cliff facets step cleanly near the design's ~38/~78/~116 m
+  // benches. Ramped in from 14–30 m so riverbed and beaches stay smooth.
+  const ramp = smoothstep(h, 14, 30);
+  if (ramp > 0) {
+    const q = Math.round(h / 38) * 38;
+    h += (q - h) * 0.32 * ramp;
+  }
+
+  // Island falloff (§4.1.3): the whole landmass drops beneath the sea
+  // beyond r = 265 m — a vertical island in open turquoise water.
+  const t = smoothstep(Math.hypot(x, z), 257, 279);
+  h += (-16 - h) * t;
+  return h;
+}
+
+// Faceted face colours (§2.2). sRGB hexes convert to linear working
+// space once here: color attributes hold linear values (design §0), so
+// raw sRGB floats would render washed out.
+const FACE_COLORS = {
+  cliffSlate: new THREE.Color(PALETTE.terrain.cliffSlate),
+  cliffHigh: new THREE.Color(PALETTE.terrain.cliffHigh),
+  trail: new THREE.Color(PALETTE.terrain.trail),
+  sand: new THREE.Color(PALETTE.terrain.sand),
+  meadow: new THREE.Color(PALETTE.terrain.meadow),
+  terrace: new THREE.Color(PALETTE.terrain.terrace),
+  ochreShelf: new THREE.Color(PALETTE.terrain.ochreShelf),
   snow: new THREE.Color(PALETTE.terrain.snow),
 } as const;
 
-/** Height band -> vertex colour for the toon-shaded look. Linear-space
- * floats, ready for the color attribute. */
-export function terrainColor(height: number): [number, number, number] {
-  const band =
-    height < BANDS.shore
-      ? BAND_COLORS.shore
-      : height < BANDS.grass
-        ? BAND_COLORS.grass
-        : height < BANDS.forest
-          ? BAND_COLORS.forest
-          : height < BANDS.rock
-            ? BAND_COLORS.rock
-            : BAND_COLORS.snow;
+/** The west-cliff trail spline (§2.2 `trail`): the winding terracotta
+ *  switchback from the Chasm Bridge's west pylons down past the Bastion
+ *  into Sailor's Tinker Cove. 2-D waypoints [x, z]; sampled heights on
+ *  the tuned surface run 80 → 113 → 84 → 11 → 10 → 7 → −3 m. The 3.2 m
+ *  corridor paints only flat faces (`normal.y ≥ 0.62` gate), so steep
+ *  cliff stretches stay unpainted by design (sparse patches accepted;
+ *  the trail's posts and railings land with the landmark task). */
+export const TRAIL: ReadonlyArray<readonly [number, number]> = [
+  [-56, 88],
+  [-70, 100],
+  [-86, 128],
+  [-98, 148],
+  [-95, 168],
+  [-70, 182],
+  [-40, 196],
+];
+
+/** Horizontal distance in metres from (x, z) to the TRAIL spline. */
+export function trailDistance(x: number, z: number): number {
+  let best = Infinity;
+  for (let s = 0; s < TRAIL.length - 1; s++) {
+    const [ax, az] = TRAIL[s];
+    const [bx, bz] = TRAIL[s + 1];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const u = Math.min(
+      1,
+      Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)),
+    );
+    best = Math.min(
+      best,
+      Math.hypot(ax + u * dx - x, az + u * dz - z),
+    );
+  }
+  return best;
+}
+
+/** §2.2 faceted face rule: the colour for one flat triangle, from its
+ *  centroid height `h`, its slope `normalY` (face normal.y; 1 = flat) and
+ *  its distance to the trail spline. Steep faces read stone (slate below
+ *  112 m, pale alpine above); flat faces read their elevation band; the
+ *  trail corridor overrides both on walkable faces. Returns linear-space
+ *  floats, ready for the color attribute. */
+export function faceColor(
+  h: number,
+  normalY: number,
+  trailDist: number,
+): [number, number, number] {
+  let band: THREE.Color;
+  if (normalY >= 0.62 && trailDist <= 3.2) {
+    band = FACE_COLORS.trail;
+  } else if (normalY < 0.66) {
+    band =
+      h < 4.5
+        ? FACE_COLORS.sand
+        : h >= 112
+          ? FACE_COLORS.cliffHigh
+          : FACE_COLORS.cliffSlate;
+  } else if (h < 4.5) {
+    band = FACE_COLORS.sand;
+  } else if (h < 42) {
+    band = FACE_COLORS.meadow;
+  } else if (h < 88) {
+    band = FACE_COLORS.terrace;
+  } else if (h < 134) {
+    band = FACE_COLORS.ochreShelf;
+  } else {
+    band = FACE_COLORS.snow;
+  }
   return [band.r, band.g, band.b];
 }

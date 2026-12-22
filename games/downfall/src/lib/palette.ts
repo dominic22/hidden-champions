@@ -15,12 +15,12 @@ export const PALETTE = {
     meadow: "#72b650",
     terrace: "#a4b856",
     ochreShelf: "#cab06a",
-    /** Rev-1 key, flipped to §2.2's snow with the terrain task. */
+    snow: "#f4f6fb",
+    /** Rev-1 keys — dead since the terrain task; pruned in the cleanup. */
     shore: "#e8d3a4",
     grass: "#a3b264",
     forest: "#4f7350",
     rock: "#8a7568",
-    snow: "#f5eee2",
   },
   /** Sky & water (§2.1). `haze` is the fog color — the HUD's backdrop. */
   skyZenith: "#1b5ca8",
