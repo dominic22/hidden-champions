@@ -715,7 +715,7 @@ export function Pilot({ mode }: { mode: GamePhase }) {
         if (armR.current)
           reachLimb(armR.current, 0.22 + bx * 0.04, 1.12 + bz * 0.03, k);
         if (legL.current) reachLimb(legL.current, 0.18, -0.32, k);
-        if (legR.current) reachLimb(legL.current, 0.18, 0.32, k);
+        if (legR.current) reachLimb(legR.current, 0.18, 0.32, k);
         if (rootBob.current) rootBob.current.position.y = bz * 0.004;
         if (torso.current) {
           const s = 1 + bz * 0.004;
