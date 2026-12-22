@@ -96,6 +96,25 @@ export interface WorldDef {
   palette: WorldPalette;
 }
 
+/** The Cloud-Ring portal (design `.opencode/design/downfall-worlds/`):
+ *  the colossal stone-and-gold ring standing in every world's low sea
+ *  basin, aperture facing the island — dive through it to fall into
+ *  the next world. Terrain keeps a disk of open sea around it in
+ *  every world (lib/terrain.ts's PORTAL_LANE); the visual
+ *  (components/game/portal.tsx) and the jump trigger
+ *  (airborne.tsx's plane-crossing check) both read this — one
+ *  constant, no drift. */
+export const RING = {
+  /** Ring centre, world space (z faces the island: the dive crosses
+   *  the z plane heading south). */
+  x: 46,
+  y: 34,
+  z: 306,
+  /** The flyable aperture radius in metres — crossing the z plane
+   *  within this disk of the ring centre begins the world jump. */
+  aperture: 24,
+} as const;
+
 export const WORLDS: readonly WorldDef[] = [
   {
     // World 0 — the authored island (lib/terrain.ts windcragHeight);

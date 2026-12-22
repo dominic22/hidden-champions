@@ -664,7 +664,10 @@ export function Pilot({ mode }: { mode: GamePhase }) {
   const scarf2 = useRef<THREE.Group>(null);
   const vane = useRef<THREE.Group>(null);
   const lantern = useRef<THREE.Group>(null);
-  const anim = useRef({ phase: 0, t: 0, air: 0, vane: 0 });
+  // air starts at 1: the grounded rig only ever mounts on a landing
+  // (the game opens mid-fall), so the fall/tuck pose blends out into
+  // the stride over a few frames instead of snapping on touchdown.
+  const anim = useRef({ phase: 0, t: 0, air: 1, vane: 0 });
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 20);

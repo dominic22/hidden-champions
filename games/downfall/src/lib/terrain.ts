@@ -35,6 +35,7 @@ import {
   getActiveIndex,
   resolveWorld,
   setActiveIndex,
+  RING,
   type WorldPalette,
   type WorldTerrainParams,
 } from "@/lib/worlds";
@@ -55,9 +56,10 @@ export const SEA_FLOOR = -2.5;
 /** Lattice cell pitch (m) — guarantees open sea between islands:
  *  min centre distance 562 m > origin 255 + island 270 + gap. */
 const ISLAND_CELL = 1220;
-/** The Cloud-Ring portal's sea lane (see components/game/portal.tsx
- *  RING) — lattice islands keep this disk open water in every world. */
-const PORTAL_LANE = { x: 46, z: 306, clearance: 26 } as const;
+/** The Cloud-Ring portal's sea lane (see lib/worlds.ts RING and
+ *  components/game/portal.tsx) — lattice islands keep this disk open
+ *  water in every world. */
+const PORTAL_LANE = { x: RING.x, z: RING.z, clearance: 26 } as const;
 
 /** Hermite smoothstep, clamped to [0, 1]. */
 function smoothstep(x: number, lo: number, hi: number): number {

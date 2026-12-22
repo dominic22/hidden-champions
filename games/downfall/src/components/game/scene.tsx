@@ -74,7 +74,7 @@ function SkyDome() {
 export default function Scene() {
   return (
     <Canvas
-      shadows
+      shadows="soft"
       dpr={[1, 2]}
       camera={{
         fov: 55,
@@ -85,7 +85,7 @@ export default function Scene() {
     >
       <fog attach="fog" args={[PALETTE.haze, 380, 2100]} />
       <SkyDome />
-      {/* §2.3 two-tone sunlight + crisp directional shadow map across Windcrag */}
+      {/* §2.3 two-tone sunlight + crisp PCF-soft shadow map across Windcrag */}
       <hemisphereLight
         args={[PALETTE.lights.hemiSky, PALETTE.lights.hemiGround, 0.98]}
       />
@@ -94,15 +94,16 @@ export default function Scene() {
         color={PALETTE.lights.sun}
         intensity={1.68}
         position={[-160, 145, 75]}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[4096, 4096]}
+        shadow-radius={3}
         shadow-camera-left={-265}
         shadow-camera-right={265}
         shadow-camera-top={265}
         shadow-camera-bottom={-265}
         shadow-camera-near={10}
         shadow-camera-far={720}
-        shadow-bias={-0.0005}
-        shadow-normalBias={0.06}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.05}
       />
       {/* Cove rim bounce (§2.3): turquoise water lift on undersides */}
       <directionalLight

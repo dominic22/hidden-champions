@@ -177,7 +177,10 @@ function scatterBoulders(): BoulderInstance[] {
     const z = (rand() * 2 - 1) * BOUND;
     if (inBridgeClearance(x, z) || inLandmarkClearance(x, z)) continue;
     const h = terrainHeight(x, z);
-    const steep = groundNormalY(x, z) < 0.7;
+    if (h < -0.5) continue;
+    const ny = groundNormalY(x, z);
+    if (ny < 0.44) continue;
+    const steep = ny < 0.72;
     const nearSteep =
       !steep &&
       (groundNormalY(x + 10, z) < 0.7 ||
@@ -185,10 +188,17 @@ function scatterBoulders(): BoulderInstance[] {
         groundNormalY(x, z + 10) < 0.7 ||
         groundNormalY(x, z - 10) < 0.7);
     if (!steep && !nearSteep && !(h > 0.5 && h < 6.2)) continue;
-    const sx = 0.65 + rand() * 1.25;
+    const sx = 0.75 + rand() * 1.35;
     const sy =
-      sx * (steep && rand() < 0.2 ? 1.45 + rand() * 0.95 : 0.52 + rand() * 0.38);
-    const sz = sx * (0.65 + rand() * 0.7);
+      sx * (steep && rand() < 0.2 ? 1.35 + rand() * 0.85 : 0.58 + rand() * 0.42);
+    const sz = sx * (0.7 + rand() * 0.65);
+    const lowH = Math.min(
+      h,
+      terrainHeight(x + sx * 0.65, z),
+      terrainHeight(x - sx * 0.65, z),
+      terrainHeight(x, z + sz * 0.65),
+      terrainHeight(x, z - sz * 0.65),
+    );
     const base = steep
       ? rand() < 0.78
         ? slate
@@ -198,7 +208,7 @@ function scatterBoulders(): BoulderInstance[] {
         : slate;
     out.push({
       x,
-      y: h + 0.36 * sy,
+      y: h * 0.45 + lowH * 0.55 - 0.14 * sy,
       z,
       rotY: rand() * Math.PI * 2,
       sx,
