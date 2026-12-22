@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Larkfell — Downfall world identity · design mockup</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  // The game's tokens (globals.css @theme) — the HUD cluster markup below
+  // uses the same utility classes as src/components/game/hud.tsx.
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          "night-sky": "#0b1524",
+          ink: "#0e1c30",
+          panel: "#13233b",
+          line: "#24405f",
+          cloud: "#eaf2fa",
+          muted: "#8fa5bd",
+          sky: "#6db3f2",
+          glow: "#ffd98a",
+        },
+      },
+    },
+  };
+</script>
+<style>
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .frame { aspect-ratio: 16 / 9; }
+  .swatch-chip { box-shadow: inset 0 0 0 1px rgba(234,242,250,0.12); }
+  svg text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .dim { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fill: #8fa5bd; font-size: 9px; }
+  .dim-strong { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fill: #eaf2fa; font-size: 9px; }
+</style>
+</head>
+<body class="bg-night-sky text-cloud antialiased">
+
+<!-- ============ header ============ -->
+<header class="mx-auto max-w-5xl px-6 pt-14 pb-4">
+  <p class="text-xs font-medium uppercase tracking-widest text-muted">Downfall · world identity · design mockup · rev 1</p>
+  <h1 class="mt-2 text-4xl font-semibold uppercase tracking-widest">Larkfell</h1>
+  <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
+    The world you fall into when the day is almost over: one island in a calm teal sea, a low
+    golden sun, amber haze at the horizon, a snow-capped massif at its heart. The skylark climbs
+    and sings; Downfall&rsquo;s pilot is its mirror — the one who descends into the song.
+    Companion spec: <span class="font-mono text-cloud">design.md</span> in this directory.
+  </p>
+</header>
+
+<!-- ============ 1 · palette ============ -->
+<section class="mx-auto max-w-5xl px-6 py-8">
+  <h2 class="text-sm font-semibold uppercase tracking-widest">1 · Palette — the diffable source of truth</h2>
+  <p class="mt-2 text-xs leading-relaxed text-muted">sRGB hex; vertex colors go through <span class="font-mono">new THREE.Color(hex)</span>. This table is <span class="font-mono">src/lib/palette.ts</span>.</p>
+
+  <h3 class="mt-6 text-xs font-semibold uppercase tracking-widest text-sky">Terrain bands · thresholds unchanged, colors rewritten</h3>
+  <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#e8d3a4"></div><p class="mt-1.5 font-mono text-[10px]">shore · h &lt; 2.5</p><p class="font-mono text-[10px] text-muted">#e8d3a4</p></div>
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#a3b264"></div><p class="mt-1.5 font-mono text-[10px]">grass · h &lt; 12</p><p class="font-mono text-[10px] text-muted">#a3b264</p></div>
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#4f7350"></div><p class="mt-1.5 font-mono text-[10px]">forest · h &lt; 22</p><p class="font-mono text-[10px] text-muted">#4f7350</p></div>
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#8a7568"></div><p class="mt-1.5 font-mono text-[10px]">rock · h &lt; 30</p><p class="font-mono text-[10px] text-muted">#8a7568</p></div>
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#f5eee2"></div><p class="mt-1.5 font-mono text-[10px]">snow · h ≥ 30</p><p class="font-mono text-[10px] text-muted">#f5eee2</p></div>
+  </div>
+  <div class="mt-3 overflow-hidden rounded-lg" title="Band ladder: value-separated at every step">
+    <div class="flex h-6">
+      <div class="flex-1" style="background:#f5eee2"></div>
+      <div class="flex-1" style="background:#e8d3a4"></div>
+      <div class="flex-1" style="background:#a3b264"></div>
+      <div class="flex-1" style="background:#418f92"></div>
+      <div class="flex-1" style="background:#8a7568"></div>
+      <div class="flex-1" style="background:#4f7350"></div>
+    </div>
+  </div>
+  <p class="mt-1.5 font-mono text-[10px] text-muted">value ladder 0.87 · 0.66 · 0.41 · 0.23 · 0.19 · 0.15 — every band separates in value as well as hue (altitude + colorblind safe)</p>
+
+  <h3 class="mt-8 text-xs font-semibold uppercase tracking-widest text-sky">Sea &amp; sky</h3>
+  <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#418f92"></div><p class="mt-1.5 font-mono text-[10px]">sea · y 1.2</p><p class="font-mono text-[10px] text-muted">#418f92</p></div>
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#d8a271"></div><p class="mt-1.5 font-mono text-[10px]">haze = fog + dome ≤ 0°</p><p class="font-mono text-[10px] text-muted">#d8a271</p></div>
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#e8ae76"></div><p class="mt-1.5 font-mono text-[10px]">dome +3°</p><p class="font-mono text-[10px] text-muted">#e8ae76</p></div>
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#f7bd88"></div><p class="mt-1.5 font-mono text-[10px]">dome +7° glow</p><p class="font-mono text-[10px] text-muted">#f7bd88</p></div>
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#b39ec8"></div><p class="mt-1.5 font-mono text-[10px]">dome +14°</p><p class="font-mono text-[10px] text-muted">#b39ec8</p></div>
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#6d7fb0"></div><p class="mt-1.5 font-mono text-[10px]">dome +30°</p><p class="font-mono text-[10px] text-muted">#6d7fb0</p></div>
+    <div><div class="swatch-chip h-14 rounded-lg" style="background:#45608e"></div><p class="mt-1.5 font-mono text-[10px]">dome zenith ≥ +50°</p><p class="font-mono text-[10px] text-muted">#45608e</p></div>
+  </div>
+
+  <h3 class="mt-8 text-xs font-semibold uppercase tracking-widest text-sky">Lights</h3>
+  <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div class="rounded-lg border border-line bg-panel p-3"><p class="font-mono text-[10px]">ambient <span class="text-muted">#dfe6f0 · 1.15</span></p><p class="mt-1 text-[10px] text-muted">cool fill — shadow sides read blue-lavender</p></div>
+    <div class="rounded-lg border border-line bg-panel p-3"><p class="font-mono text-[10px]">sun <span class="text-muted">#ffdcae · 1.55</span></p><p class="mt-1 text-[10px] text-muted">golden hour, elevation 14°, front-right of the spawn glide</p></div>
+    <div class="rounded-lg border border-line bg-panel p-3"><p class="font-mono text-[10px]">bounce <span class="text-muted">#9db8d8 · 0.40</span></p><p class="mt-1 text-[10px] text-muted">cool sky counter-light from [-160, 35, -70]</p></div>
+  </div>
+
+  <h3 class="mt-8 text-xs font-semibold uppercase tracking-widest text-sky">Pilot colorway · canopy · props · POIs</h3>
+  <div class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-12">
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#2e4a62"></div><p class="mt-1 font-mono text-[9px]">jacket</p><p class="font-mono text-[9px] text-muted">#2e4a62</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#7a5c40"></div><p class="mt-1 font-mono text-[9px]">pants</p><p class="font-mono text-[9px] text-muted">#7a5c40</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#3a2e26"></div><p class="mt-1 font-mono text-[9px]">boots/gloves</p><p class="font-mono text-[9px] text-muted">#3a2e26</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#b0562f"></div><p class="mt-1 font-mono text-[9px]">backpack</p><p class="font-mono text-[9px] text-muted">#b0562f</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#e89b4f"></div><p class="mt-1 font-mono text-[9px]">cap</p><p class="font-mono text-[9px] text-muted">#e89b4f</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#edb98a"></div><p class="mt-1 font-mono text-[9px]">skin</p><p class="font-mono text-[9px] text-muted">#edb98a</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#c9552e"></div><p class="mt-1 font-mono text-[9px]">sail</p><p class="font-mono text-[9px] text-muted">#c9552e</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#f2e2c4"></div><p class="mt-1 font-mono text-[9px]">cream band</p><p class="font-mono text-[9px] text-muted">#f2e2c4</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#1d5f5c"></div><p class="mt-1 font-mono text-[9px]">tip cells</p><p class="font-mono text-[9px] text-muted">#1d5f5c</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#cbbfa8"></div><p class="mt-1 font-mono text-[9px]">lines</p><p class="font-mono text-[9px] text-muted">#cbbfa8</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#3d6b4a"></div><p class="mt-1 font-mono text-[9px]">conifer</p><p class="font-mono text-[9px] text-muted">#3d6b4a</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#5a4634"></div><p class="mt-1 font-mono text-[9px]">trunks</p><p class="font-mono text-[9px] text-muted">#5a4634</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#9c8a76"></div><p class="mt-1 font-mono text-[9px]">boulder</p><p class="font-mono text-[9px] text-muted">#9c8a76</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#f6e7d2"></div><p class="mt-1 font-mono text-[9px]">cloud</p><p class="font-mono text-[9px] text-muted">#f6e7d2</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#d9c3a8"></div><p class="mt-1 font-mono text-[9px]">beacon stone</p><p class="font-mono text-[9px] text-muted">#d9c3a8</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#ffb545"></div><p class="mt-1 font-mono text-[9px]">lantern light</p><p class="font-mono text-[9px] text-muted">#ffb545</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#e6d5b8"></div><p class="mt-1 font-mono text-[9px]">cottage wall</p><p class="font-mono text-[9px] text-muted">#e6d5b8</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#8a6b4a"></div><p class="mt-1 font-mono text-[9px]">pier planks</p><p class="font-mono text-[9px] text-muted">#8a6b4a</p></div>
+    <div><div class="swatch-chip h-10 rounded-md" style="background:#3a6b45"></div><p class="mt-1 font-mono text-[9px]">great tree</p><p class="font-mono text-[9px] text-muted">#3a6b45</p></div>
+  </div>
+
+  <div class="mt-8 rounded-lg border border-line bg-panel p-4">
+    <p class="text-xs font-semibold uppercase tracking-widest text-glow">World amber register — none of these is #ffd98a</p>
+    <div class="mt-3 flex items-center gap-3">
+      <div class="text-center"><div class="h-10 w-16 rounded-md" style="background:#ffd98a"></div><p class="mt-1 font-mono text-[9px] text-glow">#ffd98a</p><p class="font-mono text-[9px] text-muted">HUD glow only</p></div>
+      <p class="text-muted">≠</p>
+      <div class="flex gap-2">
+        <div class="text-center"><div class="h-10 w-10 rounded-md" style="background:#d8a271"></div><p class="mt-1 font-mono text-[9px] text-muted">haze</p></div>
+        <div class="text-center"><div class="h-10 w-10 rounded-md" style="background:#e89b4f"></div><p class="mt-1 font-mono text-[9px] text-muted">cap</p></div>
+        <div class="text-center"><div class="h-10 w-10 rounded-md" style="background:#b0562f"></div><p class="mt-1 font-mono text-[9px] text-muted">terracotta</p></div>
+        <div class="text-center"><div class="h-10 w-10 rounded-md" style="background:#ffb545"></div><p class="mt-1 font-mono text-[9px] text-muted">lantern</p></div>
+      </div>
+      <p class="max-w-xs text-[10px] leading-relaxed text-muted">All world ambers are deeper or more orange than the pale butter-yellow HUD signal, and they live on lit 3D material — the altitude instrument stays the only flat amber on screen.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 · sky & atmosphere ============ -->
+<section class="mx-auto max-w-5xl px-6 py-8">
+  <h2 class="text-sm font-semibold uppercase tracking-widest">2 · Sky, fog &amp; the melt</h2>
+  <div class="mt-4 grid gap-4 lg:grid-cols-[220px_1fr]">
+    <div>
+      <div class="h-72 w-full rounded-xl border border-line" style="background:linear-gradient(180deg,#45608e 0%,#45608e 8%,#6d7fb0 22%,#b39ec8 40%,#f7bd88 62%,#e8ae76 72%,#d8a271 78%,#d8a271 100%)"></div>
+      <p class="mt-2 font-mono text-[10px] text-muted">dome elevation stops · 90°→0°</p>
+    </div>
+    <div class="rounded-xl border border-line bg-panel p-5 text-xs leading-relaxed text-muted">
+      <p><span class="text-cloud font-semibold">Gradient dome</span> replaces <span class="font-mono">drei &lt;Sky&gt;</span>: full-sphere <span class="font-mono">SphereGeometry(2800, 32, 24)</span>, BackSide, vertex colors by elevation, <span class="font-mono">fog:false</span>.</p>
+      <p class="mt-2"><span class="text-cloud font-semibold">The seam rule:</span> the below-horizon band is held at the fog hex <span class="font-mono text-cloud">#d8a271</span>, and the sea plane (4200 m) extends past the fog wall (<span class="font-mono">fog #d8a271 · near 300 · far 1800</span>) — fogged sea, fogged terrain and dome melt into each other with zero visible seam at any altitude.</p>
+      <p class="mt-2"><span class="text-cloud font-semibold">Camera fact that shapes everything:</span> the fixed offset <span class="font-mono">(0, 4, −7)</span> pitches the frame ~30° down — the top edge sits at −2.2° elevation, <span class="text-cloud">the horizon never enters the frame</span>. The visible sky <em>is</em> the amber melt band; it is also the HUD&rsquo;s backdrop. Stars and a sun disk would never be visible — both refused.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3 · pilot ============ -->
+<section class="mx-auto max-w-5xl px-6 py-8">
+  <h2 class="text-sm font-semibold uppercase tracking-widest">3 · Pilot — 1.2 m, faces +z, ecctrl origin</h2>
+  <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="rounded-xl border border-line bg-panel p-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Front · grounded idle</p>
+      <svg viewBox="0 0 140 210" class="mx-auto h-72">
+        <!-- dimension rail: 1.2 m -->
+        <line x1="16" y1="20" x2="16" y2="200" stroke="#24405f" stroke-width="1"/>
+        <line x1="11" y1="20" x2="21" y2="20" stroke="#24405f" stroke-width="1"/>
+        <line x1="11" y1="200" x2="21" y2="200" stroke="#24405f" stroke-width="1"/>
+        <text x="6" y="112" class="dim-strong" transform="rotate(-90 6 112)">1.20 m</text>
+        <!-- cap + head -->
+        <circle cx="70" cy="41" r="19.5" fill="#edb98a"/>
+        <path d="M 50 40.5 A 20 20 0 0 1 90 40.5 Z" fill="#e89b4f"/>
+        <!-- torso -->
+        <rect x="49" y="53" width="42" height="51" rx="3" fill="#2e4a62"/>
+        <!-- arms resting -->
+        <rect x="37" y="59" width="12" height="54" rx="4" fill="#2e4a62"/>
+        <rect x="91" y="59" width="12" height="54" rx="4" fill="#2e4a62"/>
+        <circle cx="43" cy="117" r="6.75" fill="#3a2e26"/>
+        <circle cx="97" cy="117" r="6.75" fill="#3a2e26"/>
+        <!-- legs -->
+        <rect x="49" y="117.5" width="15" height="75" rx="3" fill="#7a5c40"/>
+        <rect x="76" y="117.5" width="15" height="75" rx="3" fill="#7a5c40"/>
+        <!-- boots (toes +z, toward viewer) -->
+        <rect x="47.5" y="186" width="18" height="13.5" rx="2.5" fill="#3a2e26"/>
+        <rect x="74.5" y="186" width="18" height="13.5" rx="2.5" fill="#3a2e26"/>
+        <!-- dims -->
+        <text x="112" y="47" class="dim">head r 0.13</text>
+        <text x="112" y="80" class="dim">torso 0.28×0.34</text>
+        <text x="112" y="120" class="dim">arm 0.36</text>
+        <text x="112" y="156" class="dim">leg 0.50</text>
+        <text x="112" y="196" class="dim">feet y −0.60</text>
+      </svg>
+    </div>
+    <div class="rounded-xl border border-line bg-panel p-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Back · gliding hang pose (the camera&rsquo;s view)</p>
+      <svg viewBox="0 0 150 210" class="mx-auto h-72">
+        <!-- canopy ribbon (banded, arc) -->
+        <path d="M 15 26 Q 75 6 135 26 L 135 33 Q 75 14 15 33 Z" fill="#1d5f5c"/>
+        <path d="M 28.3 20 Q 45 13 61.7 15.6 L 61.7 22.6 Q 45 20 28.3 27 Z" fill="#f2e2c4"/>
+        <path d="M 61.7 15.6 Q 75 12 88.3 15.6 L 88.3 22.6 Q 75 19 61.7 22.6 Z" fill="#c9552e"/>
+        <path d="M 88.3 15.6 Q 105 13 121.7 20 L 121.7 27 Q 105 20 88.3 22.6 Z" fill="#1d5f5c"/>
+        <!-- riser lines to gloves -->
+        <line x1="47" y1="24" x2="44" y2="36" stroke="#cbbfa8" stroke-width="2"/>
+        <line x1="103" y1="24" x2="106" y2="36" stroke="#cbbfa8" stroke-width="2"/>
+        <!-- head + cap -->
+        <circle cx="75" cy="46" r="19.5" fill="#edb98a"/>
+        <path d="M 55 45.5 A 20 20 0 0 1 95 45.5 Z" fill="#e89b4f"/>
+        <!-- torso -->
+        <rect x="54" y="58" width="42" height="51" rx="3" fill="#2e4a62"/>
+        <!-- backpack + bedroll -->
+        <rect x="57" y="49" width="36" height="8" rx="4" fill="#7a5c40"/>
+        <rect x="57" y="59.5" width="36" height="45" rx="3" fill="#b0562f"/>
+        <!-- arms up to risers: rotation.x −2.35, z ∓0.12 -->
+        <line x1="48" y1="64" x2="44" y2="42" stroke="#2e4a62" stroke-width="12" stroke-linecap="round"/>
+        <line x1="102" y1="64" x2="106" y2="42" stroke="#2e4a62" stroke-width="12" stroke-linecap="round"/>
+        <!-- gloves grip the riser knots -->
+        <circle cx="44" cy="39.5" r="7" fill="#3a2e26"/>
+        <circle cx="106" cy="39.5" r="7" fill="#3a2e26"/>
+        <!-- legs tucked: x −0.30/−0.22, spread z ±0.05 -->
+        <line x1="61.5" y1="123" x2="56" y2="163" stroke="#7a5c40" stroke-width="15" stroke-linecap="round"/>
+        <line x1="88.5" y1="123" x2="94" y2="163" stroke="#7a5c40" stroke-width="15" stroke-linecap="round"/>
+        <rect x="46.5" y="158" width="17" height="13.5" rx="2.5" fill="#3a2e26"/>
+        <rect x="86.5" y="158" width="17" height="13.5" rx="2.5" fill="#3a2e26"/>
+        <!-- dims -->
+        <text x="8" y="180" class="dim">legs x −0.30 / −0.22</text>
+        <text x="8" y="192" class="dim">arms x −2.35, z ∓0.12</text>
+        <text x="8" y="204" class="dim">knots (±0.15, 0.48, 0.16)</text>
+      </svg>
+    </div>
+  </div>
+  <div class="mt-4 rounded-xl border border-line bg-panel p-5 font-mono text-[11px] leading-relaxed text-muted">
+    <p class="text-cloud">STRIDE — phase += moveSpeed · dt · 3.4 · moveBlend = clamp(speed/1.2, 0, 1) · runBlend = clamp((speed−4.5)/3.5, 0, 1)</p>
+    <p class="mt-1">legAmp = (0.55 + 0.35·runBlend) · moveBlend — legs sin/−sin in opposition · arms oppose same-side legs · rootBob = sin(2·phase)·0.02</p>
+    <p class="mt-1">IDLE — torso scale 1 + sin(t·1.8)·0.015, rootBob += sin(t·1.8)·0.006 (breathing runs while paused)</p>
+    <p class="mt-1">PAUSED — menuOpen read in pilot.tsx: phase + blends hold (no running-in-place); breath clock continues</p>
+    <p class="mt-1">SWAY — gliding pendulum in a child group: x = sin(t·0.9)·0.035, z = sin(t·0.62)·0.045 — never on the glider root (it is overwritten every frame)</p>
+  </div>
+</section>
+
+<!-- ============ 4 · canopy ============ -->
+<section class="mx-auto max-w-5xl px-6 py-8">
+  <h2 class="text-sm font-semibold uppercase tracking-widest">4 · Canopy — arc wing, 9 cells, 8 lines</h2>
+  <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="rounded-xl border border-line bg-panel p-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Plan · span 3.6 m · chord 0.9 → 0.45</p>
+      <svg viewBox="0 0 400 175" class="mx-auto w-full">
+        <!-- leading edge +z at top -->
+        <polygon points="20,40 60,40 60,95 20,85" fill="#1d5f5c"/>
+        <polygon points="60,40 100,40 100,105 60,95" fill="#f2e2c4"/>
+        <polygon points="100,40 140,40 140,115 100,105" fill="#c9552e"/>
+        <polygon points="140,40 180,40 180,125 140,115" fill="#c9552e"/>
+        <polygon points="180,40 220,40 220,125 180,125" fill="#c9552e"/>
+        <polygon points="220,40 260,40 260,115 220,125" fill="#c9552e"/>
+        <polygon points="260,40 300,40 300,105 260,115" fill="#c9552e"/>
+        <polygon points="300,40 340,40 340,95 300,105" fill="#f2e2c4"/>
+        <polygon points="340,40 380,40 380,85 340,95" fill="#1d5f5c"/>
+        <!-- rib strokes -->
+        <g stroke="#3a2e26" stroke-opacity="0.28" stroke-width="1.5">
+          <line x1="20" y1="40" x2="20" y2="85"/><line x1="60" y1="40" x2="60" y2="95"/><line x1="100" y1="40" x2="100" y2="105"/><line x1="140" y1="40" x2="140" y2="115"/><line x1="180" y1="40" x2="180" y2="125"/><line x1="220" y1="40" x2="220" y2="125"/><line x1="260" y1="40" x2="260" y2="115"/><line x1="300" y1="40" x2="300" y2="105"/><line x1="340" y1="40" x2="340" y2="95"/><line x1="380" y1="40" x2="380" y2="85"/>
+        </g>
+        <!-- line attachment points -->
+        <g fill="#3a2e26">
+          <circle cx="164" cy="52" r="2.6"/><circle cx="236" cy="52" r="2.6"/>
+          <circle cx="110" cy="52" r="2.6"/><circle cx="290" cy="52" r="2.6"/>
+          <circle cx="65" cy="75" r="2.6"/><circle cx="335" cy="75" r="2.6"/>
+          <circle cx="29" cy="75" r="2.6"/><circle cx="371" cy="75" r="2.6"/>
+        </g>
+        <!-- dims -->
+        <line x1="20" y1="24" x2="380" y2="24" stroke="#24405f" stroke-width="1"/>
+        <text x="188" y="18" class="dim-strong">span 3.6 m · 9 cells</text>
+        <text x="42" y="150" class="dim">chord 0.45</text>
+        <text x="176" y="150" class="dim">chord 0.90</text>
+        <text x="310" y="150" class="dim">chord 0.45</text>
+        <text x="140" y="168" class="dim">band pattern L→R: teal · cream · rust×5 · cream · teal — dots = 8 line attachments (u ±0.20/0.50/0.75/0.95)</text>
+      </svg>
+    </div>
+    <div class="rounded-xl border border-line bg-panel p-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Spanwise section · arc y = −0.55·u² · tips −0.55 m</p>
+      <svg viewBox="0 0 400 235" class="mx-auto w-full">
+        <!-- arc band, 9 cells -->
+        <polyline points="20,95 60,73.4" stroke="#1d5f5c" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <polyline points="60,73.4 100,57" stroke="#f2e2c4" stroke-width="10" fill="none"/>
+        <polyline points="100,57 140,46.1" stroke="#c9552e" stroke-width="10" fill="none"/>
+        <polyline points="140,46.1 180,40.7" stroke="#c9552e" stroke-width="10" fill="none"/>
+        <polyline points="180,40.7 220,40.7" stroke="#c9552e" stroke-width="10" fill="none"/>
+        <polyline points="220,40.7 260,46.1" stroke="#c9552e" stroke-width="10" fill="none"/>
+        <polyline points="260,46.1 300,57" stroke="#c9552e" stroke-width="10" fill="none"/>
+        <polyline points="300,57 340,73.4" stroke="#f2e2c4" stroke-width="10" fill="none"/>
+        <polyline points="340,73.4 380,95" stroke="#1d5f5c" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <!-- tip drop dims -->
+        <line x1="380" y1="95" x2="380" y2="40" stroke="#24405f" stroke-width="1" stroke-dasharray="3 3"/>
+        <line x1="20" y1="95" x2="20" y2="40" stroke="#24405f" stroke-width="1" stroke-dasharray="3 3"/>
+        <text x="384" y="70" class="dim">−0.55 m</text>
+        <text x="300" y="34" class="dim">tip tilt 31°</text>
+        <!-- suspension lines -->
+        <g stroke="#cbbfa8" stroke-width="1.6">
+          <line x1="164" y1="42" x2="185" y2="127"/><line x1="236" y1="42" x2="215" y2="127"/>
+          <line x1="110" y1="54" x2="185" y2="127"/><line x1="290" y1="54" x2="215" y2="127"/>
+          <line x1="65" y1="71" x2="185" y2="127"/><line x1="335" y1="71" x2="215" y2="127"/>
+          <line x1="29" y1="90" x2="185" y2="127"/><line x1="371" y1="90" x2="215" y2="127"/>
+        </g>
+        <!-- riser knots -->
+        <circle cx="185" cy="127" r="4" fill="#3a2e26"/>
+        <circle cx="215" cy="127" r="4" fill="#3a2e26"/>
+        <!-- pilot glyph (side), hands at knots -->
+        <circle cx="200" cy="138" r="11" fill="#edb98a"/>
+        <path d="M 189 137 A 11 11 0 0 1 211 137 Z" fill="#e89b4f"/>
+        <rect x="186" y="146" width="28" height="30" rx="4" fill="#2e4a62"/>
+        <line x1="188" y1="152" x2="185" y2="127" stroke="#2e4a62" stroke-width="9" stroke-linecap="round"/>
+        <line x1="212" y1="152" x2="215" y2="127" stroke="#2e4a62" stroke-width="9" stroke-linecap="round"/>
+        <line x1="193" y1="176" x2="189" y2="203" stroke="#7a5c40" stroke-width="11" stroke-linecap="round"/>
+        <line x1="207" y1="176" x2="205" y2="204" stroke="#7a5c40" stroke-width="11" stroke-linecap="round"/>
+        <text x="8" y="222" class="dim">mount (0, 1.35, 0.30) rel glider root · sway spring k 42 / d 8 (ζ≈0.62, ~10% overshoot) in a child group</text>
+        <text x="8" y="234" class="dim">target = root.rotation.z (the body bank, already computed) · idle: roll += sin(t·0.55)·0.02</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5 · props ============ -->
+<section class="mx-auto max-w-5xl px-6 py-8">
+  <h2 class="text-sm font-semibold uppercase tracking-widest">5 · Props — 590 instances, seeded, zero per-frame cost</h2>
+  <div class="mt-4 grid gap-4 sm:grid-cols-3">
+    <div class="rounded-xl border border-line bg-panel p-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Conifer · ×440</p>
+      <svg viewBox="0 0 120 160" class="mx-auto h-48">
+        <polygon points="26,118 94,118 60,58" fill="#3d6b4a"/>
+        <polygon points="38,74 82,74 60,30" fill="#3d6b4a"/>
+        <rect x="54" y="114" width="12" height="36" fill="#5a4634"/>
+        <line x1="100" y1="150" x2="100" y2="30" stroke="#24405f" stroke-width="1" stroke-dasharray="2 3"/>
+        <text x="102" y="92" class="dim-strong">3.0 m</text>
+        <text x="8" y="156" class="dim">trunk cyl(0.10,0.16,0.9,5)</text>
+        <text x="8" y="145" class="dim">cones (0.85,1.5,6)+(0.55,1.1,6)</text>
+      </svg>
+      <p class="mt-2 font-mono text-[10px] leading-relaxed text-muted">forest band 12–22 (30% spill into 8–12) · scale ×0.75–1.3 · jitter hue ±0.015, light ×0.92–1.08</p>
+    </div>
+    <div class="rounded-xl border border-line bg-panel p-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Boulder · ×140</p>
+      <svg viewBox="0 0 120 160" class="mx-auto h-48">
+        <polygon points="30,125 42,90 60,80 82,88 95,110 92,132 55,138" fill="#9c8a76"/>
+        <g stroke="#6e5c4d" stroke-opacity="0.5" stroke-width="1.2">
+          <line x1="42" y1="90" x2="60" y2="125"/><line x1="60" y1="80" x2="60" y2="125"/><line x1="82" y1="88" x2="66" y2="130"/><line x1="30" y1="125" x2="60" y2="125"/>
+        </g>
+        <line x1="14" y1="128" x2="108" y2="128" stroke="#8fa5bd" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/>
+        <text x="86" y="122" class="dim-strong">~1.2 m</text>
+        <text x="8" y="156" class="dim">Icosahedron(1, 0) · 20 faces</text>
+        <text x="8" y="145" class="dim">sunk ~60% (center = h + 0.4·sy)</text>
+      </svg>
+      <p class="mt-2 font-mono text-[10px] leading-relaxed text-muted">rock band 22–30 (50% in 15–22, 10% shore stones 4–8) · #9c8a76 lighter than the #8a7568 band so stones texture it from altitude</p>
+    </div>
+    <div class="rounded-xl border border-line bg-panel p-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Cloud blob · ×10</p>
+      <svg viewBox="0 0 120 160" class="mx-auto h-48">
+        <polygon points="14,96 34,72 62,64 92,70 108,88 104,104 70,110 28,106" fill="#f6e7d2"/>
+        <polygon points="30,106 58,98 88,102 96,110 60,116 32,113" fill="#e8d5b8"/>
+        <g stroke="#d8c3a4" stroke-opacity="0.6" stroke-width="1"><line x1="34" y1="72" x2="44" y2="100"/><line x1="62" y1="64" x2="66" y2="98"/><line x1="92" y1="70" x2="84" y2="102"/></g>
+        <text x="8" y="150" class="dim-strong">6–14 m · y 150–250</text>
+        <text x="8" y="160" class="dim">3× squashed Icosahedron(1,0) merged</text>
+      </svg>
+      <p class="mt-2 font-mono text-[10px] leading-relaxed text-muted">drift x −0.4 m/s, wrap −650 → +650 · runs while paused (sanctioned cosmetic motion) · the glide descends through the layer</p>
+    </div>
+  </div>
+  <div class="mt-4 rounded-xl border border-line bg-panel p-4 font-mono text-[11px] leading-relaxed text-muted">
+    EXCLUSION (justified vs the plan&rsquo;s rule of thumb) — props/POIs: reject |x| &lt; 40 ∧ 0 ≤ z ≤ 200 (200 m ≈ 8.3 s at 24 m/s = the full first attention beat) · clouds: reject |x| &lt; 70 ∧ −80 ≤ z ≤ 240 · nothing on terrain ≥ 30 (snowcap) · nothing below 2.5 m (waterline) · seed 1337, mulberry32, attempt cap 20000.
+  </div>
+</section>
+
+<!-- ============ 6 · POIs ============ -->
+<section class="mx-auto max-w-5xl px-6 py-8">
+  <h2 class="text-sm font-semibold uppercase tracking-widest">6 · Three POIs — no labels in-game; silhouettes are the names</h2>
+  <div class="mt-4 grid gap-4 sm:grid-cols-3">
+    <div class="rounded-xl border border-line bg-panel p-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Beacon · massif shoulder</p>
+      <svg viewBox="0 0 140 160" class="mx-auto h-44">
+        <polygon points="0,160 140,160 120,132 20,138" fill="#8a7568"/>
+        <rect x="62" y="120" width="16" height="8" fill="#d9c3a8"/>
+        <polygon points="55,120 85,120 80,112 60,112" fill="#d9c3a8"/>
+        <polygon points="60,112 80,112 77,48 63,48" fill="#d9c3a8"/>
+        <polygon points="61,48 79,48 78,30 62,30" fill="#ffb545"/>
+        <circle cx="70" cy="39" r="14" fill="#ffb545" opacity="0.35"/>
+        <polygon points="58,30 82,30 70,10" fill="#b0562f"/>
+        <rect x="112" y="140" width="7" height="20" fill="#2e4a62"/>
+        <circle cx="115.5" cy="137" r="3.4" fill="#edb98a"/>
+        <text x="6" y="152" class="dim">(−34, −40) · h ≈ 25.5 · rock shoulder</text>
+        <text x="6" y="12" class="dim-strong">8.8 m ≈ 7× pilot</text>
+      </svg>
+      <p class="mt-2 text-[10px] leading-relaxed text-muted">Behind the spawn view (z &lt; 0) — the reward for turning around; lantern glow reads against the dusk from anywhere on the island.</p>
+    </div>
+    <div class="rounded-xl border border-line bg-panel p-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Shore hamlet · destination cue</p>
+      <svg viewBox="0 0 140 160" class="mx-auto h-44">
+        <polygon points="0,128 140,128 140,160 0,160" fill="#a3b264"/>
+        <polygon points="0,132 140,132 140,138 0,136" fill="#e8d3a4"/>
+        <rect x="0" y="138" width="140" height="22" fill="#418f92"/>
+        <!-- cottages -->
+        <g>
+          <rect x="18" y="106" width="22" height="18" fill="#e6d5b8"/>
+          <polygon points="15,106 43,106 29,92" fill="#b0562f"/>
+          <rect x="27" y="112" width="4" height="6" fill="#ffb545"/><rect x="34" y="112" width="4" height="6" fill="#ffb545"/>
+          <rect x="62" y="110" width="24" height="20" fill="#e6d5b8"/>
+          <polygon points="59,110 89,110 74,95" fill="#b0562f"/>
+          <rect x="66" y="117" width="4" height="6" fill="#ffb545"/><rect x="78" y="117" width="4" height="6" fill="#ffb545"/>
+          <rect x="102" y="104" width="20" height="16" fill="#e6d5b8"/>
+          <polygon points="99,104 125,104 112,91" fill="#b0562f"/>
+          <rect x="107" y="109" width="4" height="5" fill="#ffb545"/><rect x="114" y="109" width="4" height="5" fill="#ffb545"/>
+        </g>
+        <!-- pier -->
+        <rect x="70" y="136" width="5" height="24" fill="#8a6b4a"/>
+        <rect x="52" y="134" width="42" height="4" fill="#8a6b4a"/>
+        <text x="6" y="152" class="dim">(55, 115) · h ≈ 3 · +z coast, bearing 26°</text>
+        <text x="6" y="86" class="dim-strong">3 cottages ≈ 2.9 m + pier</text>
+      </svg>
+      <p class="mt-2 text-[10px] leading-relaxed text-muted">The warm-lit settlement you fly toward: terracotta roofs + emissive #ffb545 windows read from 300 m; the pier signs the coastline.</p>
+    </div>
+    <div class="rounded-xl border border-line bg-panel p-5">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">Great tree · SE highland</p>
+      <svg viewBox="0 0 140 160" class="mx-auto h-44">
+        <polygon points="0,160 140,160 112,128 28,132" fill="#4f7350"/>
+        <polygon points="40,132 66,132 62,118 48,120" fill="#5a4634"/>
+        <circle cx="70" cy="72" r="30" fill="#3a6b45"/>
+        <circle cx="94" cy="84" r="22" fill="#3a6b45"/>
+        <circle cx="46" cy="86" r="24" fill="#3a6b45"/>
+        <circle cx="76" cy="56" r="19" fill="#446f4c"/>
+        <rect x="112" y="140" width="7" height="20" fill="#2e4a62"/>
+        <circle cx="115.5" cy="137" r="3.4" fill="#edb98a"/>
+        <text x="6" y="152" class="dim">(120, 160) · h ≈ 11.7 · bearing 37°</text>
+        <text x="6" y="12" class="dim-strong">≈ 15 m ≈ 5× the conifers</text>
+      </svg>
+      <p class="mt-2 text-[10px] leading-relaxed text-muted">The single-landmark silhouette, in-frame at spawn far-right; the loftiest thing on screen after the massif.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7 · camera frames ============ -->
+<section class="mx-auto max-w-5xl px-6 py-8">
+  <h2 class="text-sm font-semibold uppercase tracking-widest">7 · Camera frames — what the player sees</h2>
+  <p class="mt-2 text-xs leading-relaxed text-muted">CSS gradients + silhouette shapes; the real frame pitches ~30° down, so the amber melt band owns the top and the HUD sits on it.</p>
+
+  <!-- FRAME 1 · SPAWN -->
+  <div class="mt-6">
+    <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-sky">Spawn · 300 m · heading +z · first 8 s clean</p>
+    <div class="frame relative w-full overflow-hidden rounded-xl border border-line" style="background:linear-gradient(180deg,#cf9d6d 0%,#d8a271 9%,#d8a271 22%,#dfa77c 26%,#cfae8d 33%,#8fae9f 42%,#5c9c96 52%,#418f92 62%,#3c8789 100%)">
+      <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 h-full w-full">
+        <!-- great tree, far right headland -->
+        <ellipse cx="700" cy="252" rx="95" ry="22" fill="#4f7350"/>
+        <rect x="692" y="196" width="14" height="46" fill="#5a4634"/>
+        <circle cx="699" cy="180" r="26" fill="#3a6b45"/><circle cx="678" cy="192" r="20" fill="#3a6b45"/><circle cx="722" cy="190" r="21" fill="#3a6b45"/>
+        <!-- hamlet headland, right -->
+        <ellipse cx="565" cy="262" rx="120" ry="26" fill="#a3b264"/>
+        <ellipse cx="565" cy="268" rx="128" ry="18" fill="#e8d3a4"/>
+        <g>
+          <rect x="540" y="246" width="16" height="12" fill="#e6d5b8"/><polygon points="537,246 559,246 548,236" fill="#b0562f"/>
+          <rect x="566" y="250" width="18" height="13" fill="#e6d5b8"/><polygon points="562,250 588,250 575,239" fill="#b0562f"/>
+          <rect x="594" y="244" width="15" height="11" fill="#e6d5b8"/><polygon points="591,244 612,244 601,235" fill="#b0562f"/>
+          <circle cx="546" cy="252" r="2.6" fill="#ffb545"/><circle cx="573" cy="256" r="2.6" fill="#ffb545"/><circle cx="599" cy="250" r="2.6" fill="#ffb545"/>
+          <circle cx="546" cy="252" r="6" fill="#ffb545" opacity="0.25"/><circle cx="573" cy="256" r="6" fill="#ffb545" opacity="0.25"/><circle cx="599" cy="250" r="6" fill="#ffb545" opacity="0.25"/>
+        </g>
+        <!-- the island: massif with banded rings -->
+        <path d="M 120 300 Q 200 210 268 232 Q 300 242 330 262 Q 420 246 500 300 Q 560 330 540 450 L 80 450 Q 60 330 120 300 Z" fill="#a3b264"/>
+        <path d="M 170 286 Q 240 226 300 250 Q 380 244 460 302 Q 490 330 480 450 L 140 450 Q 120 320 170 286 Z" fill="#4f7350"/>
+        <!-- conifer texture dots on the forest ring -->
+        <g fill="#3d6b4a">
+          <polygon points="196,286 202,286 199,272"/><polygon points="228,272 235,272 231,256"/><polygon points="258,268 264,268 261,254"/>
+          <polygon points="288,272 294,272 291,258"/><polygon points="322,280 329,280 325,264"/><polygon points="356,292 362,292 359,278"/>
+          <polygon points="180,304 187,304 183,290"/><polygon points="412,306 419,306 415,292"/><polygon points="382,298 388,298 385,284"/>
+        </g>
+        <path d="M 236 258 Q 288 214 344 246 Q 380 268 396 300 Q 350 320 300 318 Q 258 300 236 258 Z" fill="#8a7568"/>
+        <path d="M 272 244 Q 300 220 330 240 Q 344 254 346 272 Q 308 282 284 272 Q 272 258 272 244 Z" fill="#f5eee2"/>
+        <!-- sand rim at the waterline -->
+        <path d="M 120 300 Q 200 210 268 232 Q 300 242 330 262 Q 420 246 500 300 Q 520 314 516 330 Q 400 300 300 312 Q 180 322 92 330 Q 90 312 120 300 Z" fill="#e8d3a4"/>
+        <!-- clouds below the player, drifting -->
+        <g fill="#f6e7d2">
+          <polygon points="150,352 196,338 246,346 268,364 232,374 172,370"/>
+          <polygon points="582,392 630,382 668,394 648,408 596,404"/>
+          <polygon points="404,404 444,396 478,406 456,418 414,414"/>
+        </g>
+        <!-- pilot + canopy, center-frame (back view, small) -->
+        <g transform="translate(400,248) scale(0.9)">
+          <path d="M -78 -60 Q 0 -92 78 -60 L 78 -46 Q 0 -80 -78 -46 Z" fill="#c9552e"/>
+          <path d="M -78 -60 Q -46 -78 -30 -72 L -30 -58 Q -46 -64 -78 -46 Z" fill="#1d5f5c"/>
+          <path d="M 78 -60 Q 46 -78 30 -72 L 30 -58 Q 46 -64 78 -46 Z" fill="#1d5f5c"/>
+          <path d="M -78 -60 Q -60 -72 -46 -76 L -46 -62 Q -60 -58 -78 -46 Z" fill="#f2e2c4"/>
+          <path d="M 78 -60 Q 60 -72 46 -76 L 46 -62 Q 60 -58 78 -46 Z" fill="#f2e2c4"/>
+          <g stroke="#cbbfa8" stroke-width="1.6">
+            <line x1="-52" y1="-52" x2="-14" y2="-8"/><line x1="52" y1="-52" x2="14" y2="-8"/>
+            <line x1="-28" y1="-60" x2="-12" y2="-10"/><line x1="28" y1="-60" x2="12" y2="-10"/>
+          </g>
+          <rect x="-13" y="-10" width="26" height="32" rx="5" fill="#2e4a62"/>
+          <rect x="-11" y="-4" width="22" height="26" rx="3" fill="#b0562f"/>
+          <circle cx="0" cy="-20" r="12" fill="#edb98a"/>
+          <path d="M -12 -21 A 12 12 0 0 1 12 -21 Z" fill="#e89b4f"/>
+          <line x1="-12" y1="-6" x2="-14" y2="-9" stroke="#2e4a62" stroke-width="7" stroke-linecap="round"/>
+          <line x1="12" y1="-6" x2="14" y2="-9" stroke="#2e4a62" stroke-width="7" stroke-linecap="round"/>
+          <line x1="-6" y1="22" x2="-9" y2="44" stroke="#7a5c40" stroke-width="9" stroke-linecap="round"/>
+          <line x1="6" y1="22" x2="9" y2="44" stroke="#7a5c40" stroke-width="9" stroke-linecap="round"/>
+        </g>
+      </svg>
+              <!-- the real HUD cluster (same classes as hud.tsx; worldName reads the store — "Larkfell" after Task 1) -->
+      <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+        <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Larkfell</p>
+        <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Glider open</p>
+        <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud"><span>247 m</span><span class="text-cloud/60"> · </span><span>24 m/s</span></p>
+      </div>
+    </div>
+    <p class="mt-2 text-[10px] leading-relaxed text-muted">Top: amber haze band (#d8a271) behind the HUD. Massif dropping away below; snow ring at its crown. Right shoulder: hamlet windows at 26°; far right: the great tree at 37°. Clouds drift below. Left half stays quiet on purpose — the beacon is behind you, the HUD is here.</p>
+  </div>
+
+  <!-- FRAME 2 · MID-GLIDE -->
+  <div class="mt-8">
+    <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-sky">Mid-glide · ~150 m · through the cloud layer</p>
+    <div class="frame relative w-full overflow-hidden rounded-xl border border-line" style="background:linear-gradient(180deg,#d3a06e 0%,#d8a271 12%,#d8a271 20%,#cfae8d 26%,#8fae9f 32%,#5c9c96 40%,#418f92 52%,#3c8789 100%)">
+      <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 h-full w-full">
+        <!-- big cloud at eye level -->
+        <g fill="#f6e7d2">
+          <polygon points="150,148 220,120 300,132 352,164 300,192 196,184"/>
+          <polygon points="240,192 320,184 372,196 320,212 252,206" fill="#e8d5b8"/>
+        </g>
+        <g stroke="#d8c3a4" stroke-opacity="0.5" stroke-width="1.5"><line x1="220" y1="120" x2="238" y2="176"/><line x1="300" y1="132" x2="288" y2="182"/></g>
+        <!-- massif behind-left, snow ring + beacon shoulder just visible -->
+        <path d="M -40 320 Q 60 190 160 216 Q 240 240 300 300 Q 340 350 330 450 L -60 450 Z" fill="#4f7350"/>
+        <path d="M 20 300 Q 90 216 170 246 Q 240 276 268 330 Q 200 352 120 344 Q 50 330 20 300 Z" fill="#8a7568"/>
+        <path d="M 70 280 Q 110 240 160 262 Q 196 284 190 306 Q 140 318 96 306 Q 68 294 70 280 Z" fill="#f5eee2"/>
+        <!-- forest floor foreground, conifers bigger -->
+        <path d="M 300 360 Q 460 320 620 352 Q 740 376 760 450 L 260 450 Q 264 392 300 360 Z" fill="#4f7350"/>
+        <g fill="#3d6b4a">
+          <polygon points="340,392 372,392 356,344"/><rect x="352" y="388" width="8" height="26" fill="#5a4634"/>
+          <polygon points="412,388 440,388 426,348"/><rect x="421" y="384" width="7" height="24" fill="#5a4634"/>
+          <polygon points="486,392 516,392 501,350"/><rect x="497" y="388" width="8" height="26" fill="#5a4634"/>
+          <polygon points="566,398 594,398 580,360"/><rect x="576" y="394" width="7" height="22" fill="#5a4634"/>
+          <polygon points="636,404 662,404 649,370"/><rect x="645" y="400" width="7" height="20" fill="#5a4634"/>
+        </g>
+        <!-- hamlet nearer, warmer -->
+        <ellipse cx="596" cy="330" rx="150" ry="26" fill="#a3b264"/>
+        <ellipse cx="600" cy="338" rx="158" ry="16" fill="#e8d3a4"/>
+        <g>
+          <rect x="560" y="306" width="24" height="20" fill="#e6d5b8"/><polygon points="555,306 589,306 572,290" fill="#b0562f"/>
+          <rect x="598" y="312" width="27" height="22" fill="#e6d5b8"/><polygon points="593,312 630,312 611,295" fill="#b0562f"/>
+          <rect x="640" y="304" width="22" height="18" fill="#e6d5b8"/><polygon points="636,304 666,304 651,290" fill="#b0562f"/>
+          <rect x="566" y="312" width="5" height="8" fill="#ffb545"/><rect x="578" y="312" width="5" height="8" fill="#ffb545"/>
+          <rect x="606" y="319" width="6" height="9" fill="#ffb545"/><rect x="618" y="319" width="6" height="9" fill="#ffb545"/>
+          <rect x="646" y="310" width="5" height="7" fill="#ffb545"/>
+          <circle cx="568" cy="316" r="8" fill="#ffb545" opacity="0.22"/><circle cx="609" cy="323" r="9" fill="#ffb545" opacity="0.22"/><circle cx="648" cy="313" r="8" fill="#ffb545" opacity="0.22"/>
+          <rect x="614" y="336" width="6" height="26" fill="#8a6b4a"/><rect x="590" y="334" width="48" height="5" fill="#8a6b4a"/>
+        </g>
+        <!-- pilot + canopy, banked into a right turn -->
+        <g transform="translate(400,225) rotate(-9)">
+          <path d="M -78 -60 Q 0 -92 78 -60 L 78 -46 Q 0 -80 -78 -46 Z" fill="#c9552e"/>
+          <path d="M -78 -60 Q -46 -78 -30 -72 L -30 -58 Q -46 -64 -78 -46 Z" fill="#1d5f5c"/>
+          <path d="M 78 -60 Q 46 -78 30 -72 L 30 -58 Q 46 -64 78 -46 Z" fill="#1d5f5c"/>
+          <path d="M -78 -60 Q -60 -72 -46 -76 L -46 -62 Q -60 -58 -78 -46 Z" fill="#f2e2c4"/>
+          <path d="M 78 -60 Q 60 -72 46 -76 L 46 -62 Q 60 -58 78 -46 Z" fill="#f2e2c4"/>
+          <g stroke="#cbbfa8" stroke-width="1.6">
+            <line x1="-52" y1="-52" x2="-14" y2="-8"/><line x1="52" y1="-52" x2="14" y2="-8"/>
+            <line x1="-28" y1="-60" x2="-12" y2="-10"/><line x1="28" y1="-60" x2="12" y2="-10"/>
+          </g>
+          <rect x="-13" y="-10" width="26" height="32" rx="5" fill="#2e4a62"/>
+          <rect x="-11" y="-4" width="22" height="26" rx="3" fill="#b0562f"/>
+          <circle cx="0" cy="-20" r="12" fill="#edb98a"/>
+          <path d="M -12 -21 A 12 12 0 0 1 12 -21 Z" fill="#e89b4f"/>
+          <line x1="-12" y1="-6" x2="-14" y2="-9" stroke="#2e4a62" stroke-width="7" stroke-linecap="round"/>
+          <line x1="12" y1="-6" x2="14" y2="-9" stroke="#2e4a62" stroke-width="7" stroke-linecap="round"/>
+          <line x1="-6" y1="22" x2="-9" y2="44" stroke="#7a5c40" stroke-width="9" stroke-linecap="round"/>
+          <line x1="6" y1="22" x2="9" y2="44" stroke="#7a5c40" stroke-width="9" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+        <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Larkfell</p>
+        <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Glider open</p>
+        <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud"><span>152 m</span><span class="text-cloud/60"> · </span><span>24 m/s</span></p>
+      </div>
+    </div>
+    <p class="mt-2 text-[10px] leading-relaxed text-muted">Cloud level passes at eye height; conifers resolve into the forest band; the hamlet&rsquo;s windows grow as you bank toward them. The canopy banks with the body — the spring lags ~0.3 s and overshoots ~10%.</p>
+  </div>
+
+  <!-- FRAME 3 · GROUND -->
+  <div class="mt-8">
+    <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-sky">Ground · eye level · landed on the shore meadow</p>
+    <div class="frame relative w-full overflow-hidden rounded-xl border border-line" style="background:linear-gradient(180deg,#d8a271 0%,#d8a271 14%,#e0a97b 18%,#cfae8d 22%,#8fae9f 27%,#5c9c96 33%,#418f92 40%,#5c9c96 46%,#a3b264 52%,#a3b264 100%)">
+      <svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 h-full w-full">
+        <!-- sea sliver behind -->
+        <rect x="0" y="180" width="800" height="60" fill="#418f92"/>
+        <rect x="0" y="176" width="800" height="10" fill="#e8d3a4"/>
+        <!-- grass ground -->
+        <path d="M 0 240 Q 400 214 800 240 L 800 450 L 0 450 Z" fill="#a3b264"/>
+        <path d="M 0 236 Q 400 212 800 236 L 800 246 Q 400 222 0 246 Z" fill="#e8d3a4"/>
+        <!-- big conifers flanking -->
+        <g>
+          <rect x="96" y="196" width="22" height="52" fill="#5a4634"/>
+          <polygon points="52,204 162,204 107,96" fill="#3d6b4a"/>
+          <polygon points="72,150 142,150 107,72" fill="#3d6b4a"/>
+          <rect x="668" y="206" width="20" height="48" fill="#5a4634"/>
+          <polygon points="630,214 726,214 678,116" fill="#3d6b4a"/>
+          <polygon points="648,158 708,158 678,92" fill="#3d6b4a"/>
+          <polygon points="748,258 792,258 770,190" fill="#3d6b4a"/><rect x="766" y="252" width="9" height="26" fill="#5a4634"/>
+        </g>
+        <!-- boulder -->
+        <polygon points="596,306 618,270 654,266 682,286 686,310 650,318 606,316" fill="#9c8a76"/>
+        <g stroke="#6e5c4d" stroke-opacity="0.5" stroke-width="2"><line x1="618" y1="270" x2="642" y2="306"/><line x1="654" y1="266" x2="648" y2="308"/></g>
+        <!-- hamlet close: cottage + pier -->
+        <g>
+          <rect x="380" y="252" width="88" height="66" fill="#e6d5b8"/>
+          <polygon points="368,252 480,252 424,206" fill="#b0562f"/>
+          <rect x="452" y="284" width="14" height="34" fill="#3a2e26"/>
+          <rect x="396" y="272" width="13" height="17" fill="#ffb545"/><rect x="424" y="272" width="13" height="17" fill="#ffb545"/>
+          <circle cx="402" cy="280" r="12" fill="#ffb545" opacity="0.22"/><circle cx="430" cy="280" r="12" fill="#ffb545" opacity="0.22"/>
+          <rect x="510" y="176" width="52" height="7" fill="#8a6b4a"/>
+          <rect x="516" y="182" width="8" height="42" fill="#8a6b4a"/><rect x="548" y="182" width="8" height="42" fill="#8a6b4a"/>
+        </g>
+        <!-- pilot, back view, grounded -->
+        <g transform="translate(242,268)">
+          <circle cx="0" cy="-64" r="16" fill="#edb98a"/>
+          <path d="M -16 -65 A 16 16 0 0 1 16 -65 Z" fill="#e89b4f"/>
+          <rect x="-17" y="-48" width="34" height="42" rx="5" fill="#2e4a62"/>
+          <rect x="-14" y="-42" width="28" height="34" rx="4" fill="#b0562f"/>
+          <line x1="-17" y1="-44" x2="-19" y2="2" stroke="#2e4a62" stroke-width="10" stroke-linecap="round"/>
+          <line x1="17" y1="-44" x2="19" y2="2" stroke="#2e4a62" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="-19" cy="6" r="5.5" fill="#3a2e26"/><circle cx="19" cy="6" r="5.5" fill="#3a2e26"/>
+          <line x1="-7" y1="-6" x2="-8" y2="34" stroke="#7a5c40" stroke-width="12" stroke-linecap="round"/>
+          <line x1="7" y1="-6" x2="8" y2="34" stroke="#7a5c40" stroke-width="12" stroke-linecap="round"/>
+          <rect x="-17" y="32" width="15" height="11" rx="3" fill="#3a2e26"/><rect x="3" y="32" width="15" height="11" rx="3" fill="#3a2e26"/>
+        </g>
+        <!-- canopy overhead, cropped at the frame top -->
+        <g transform="translate(400,-26)">
+          <path d="M -130 60 Q 0 -10 130 60 L 130 78 Q 0 8 -130 78 Z" fill="#c9552e"/>
+          <path d="M -130 60 Q -76 24 -50 32 L -50 50 Q -76 42 -130 78 Z" fill="#1d5f5c"/>
+          <path d="M 130 60 Q 76 24 50 32 L 50 50 Q 76 42 130 78 Z" fill="#1d5f5c"/>
+          <path d="M -130 60 Q -100 36 -78 42 L -78 58 Q -100 52 -130 78 Z" fill="#f2e2c4"/>
+          <path d="M 130 60 Q 100 36 78 42 L 78 58 Q 100 52 130 78 Z" fill="#f2e2c4"/>
+          <g stroke="#cbbfa8" stroke-width="2.4">
+            <line x1="-88" y1="48" x2="-24" y2="130"/><line x1="88" y1="48" x2="24" y2="130"/>
+            <line x1="-48" y1="36" x2="-20" y2="128"/><line x1="48" y1="36" x2="20" y2="128"/>
+          </g>
+        </g>
+      </svg>
+      <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+        <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Larkfell</p>
+        <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Glider closed</p>
+        <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud"><span>12 m</span><span class="text-cloud/60"> · </span><span>4 m/s</span></p>
+      </div>
+    </div>
+    <p class="mt-2 text-[10px] leading-relaxed text-muted">Conifers at true scale around a 1.2 m pilot; the amber band persists at the top even grounded (the camera still pitches down 30°). Below 50 m the altitude number turns the HUD&rsquo;s own #ffd98a — the one amber this world never uses.</p>
+  </div>
+</section>
+
+<!-- ============ 8 · HUD contrast spot-check ============ -->
+<section class="mx-auto max-w-5xl px-6 py-8">
+  <h2 class="text-sm font-semibold uppercase tracking-widest">8 · HUD contrast spot-check — proof</h2>
+  <p class="mt-2 text-xs leading-relaxed text-muted">The real cluster markup (hud.tsx classes, <span class="font-mono">text-cloud #eaf2fa</span>, inherited night-sky text-shadow) over the upper-left of the Larkfell spawn sky.</p>
+  <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="overflow-hidden rounded-xl border border-line">
+      <div class="frame relative w-full" style="background:linear-gradient(180deg,#cf9d6d 0%,#d8a271 10%,#d8a271 26%,#dfa77c 34%,#a8b39a 48%,#6f9e94 66%,#418f92 100%)">
+        <!-- with the shipped shadow (as in-game) -->
+        <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+          <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Test World</p>
+          <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Glider open</p>
+          <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud"><span>247 m</span><span class="text-cloud/60"> · </span><span>24 m/s</span></p>
+        </div>
+        <span class="absolute bottom-2 right-3 rounded bg-ink/70 px-1.5 py-0.5 font-mono text-[10px] text-muted">as shipped — with text-shadow</span>
+      </div>
+    </div>
+    <div class="overflow-hidden rounded-xl border border-line">
+      <div class="frame relative w-full" style="background:linear-gradient(180deg,#cf9d6d 0%,#d8a271 10%,#d8a271 26%,#dfa77c 34%,#a8b39a 48%,#6f9e94 66%,#418f92 100%)">
+        <!-- raw, no shadow: the stress test -->
+        <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6">
+          <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Test World</p>
+          <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Glider open</p>
+          <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud"><span>247 m</span><span class="text-cloud/60"> · </span><span>24 m/s</span></p>
+        </div>
+        <span class="absolute bottom-2 right-3 rounded bg-ink/70 px-1.5 py-0.5 font-mono text-[10px] text-muted">raw, no shadow — 2.0:1</span>
+      </div>
+    </div>
+  </div>
+  <div class="mt-4 rounded-xl border border-line bg-panel p-5 font-mono text-[11px] leading-relaxed text-muted">
+    <p><span class="text-cloud">#eaf2fa</span> on Larkfell haze <span class="text-cloud">#d8a271</span>: raw 2.0:1 — <span class="text-glow">+51%</span> over the shipped worst case (#bfd6ec fog, 1.32:1, which rev 2 of the HUD accepted shadow-only).</p>
+    <p class="mt-1">With the night-sky contact shadow: ≈ 4:1 effective. On the dome zenith #45608e (if a future camera ever lifts the frame): 5.6:1 — AA on its own.</p>
+    <p class="mt-1">Guarantees: no sun disk, no stars, no clouds above 250 m, fog uniform by azimuth — nothing world-side can brighten the upper-left quadrant. World ambers ≠ #ffd98a, so the low-altitude signal stays unique.</p>
+  </div>
+</section>
+
+<!-- ============ footer ============ -->
+<footer class="mx-auto max-w-5xl px-6 pb-14 pt-6">
+  <p class="border-t border-line pt-5 text-[10px] leading-relaxed text-muted">
+    Downfall · world identity · slug <span class="font-mono text-cloud">downfall-world</span> · spec in
+    <span class="font-mono text-cloud">design.md</span> (implementation contract for Tasks 1–4 of
+    <span class="font-mono">.opencode/plans/downfall-world-identity/plan.md</span>). All geometry procedural; no textures, no
+    models, no shadows, no postprocessing, no audio, no new dependencies. Interpreted from
+    <span class="font-mono">games/downfall/visuals/</span> — nothing copied. Captions and labels are design-artifact chrome
+    only — the world itself ships zero HUD, zero text.
+  </p>
+</footer>
+
+</body>
+</html>
