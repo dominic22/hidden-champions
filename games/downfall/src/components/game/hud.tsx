@@ -4,6 +4,7 @@ import { useEffect, useRef, type RefObject } from "react";
 
 import { keymap } from "./keymap";
 import { useGameStore, type GamePhase } from "@/lib/store";
+import { resolveWorld } from "@/lib/worlds";
 
 // Readability over any world light: a night-sky contact shadow plus a soft
 // halo. Declared once on the cluster root; all children inherit it.
@@ -63,10 +64,66 @@ export function Hud() {
   return (
     // Gameplay: zero interactive descendants, every pixel reaches the
     // canvas. Menu open: the PauseMenu subtree is the ONLY pointer-events-
-    // auto surface in the game.
+    // auto surface in the game. The CloudVeil curtain mounts first so the
+    // HUD cluster (and the pause menu's z-20) stack above it.
     <div className="pointer-events-none absolute inset-0 z-10 select-none">
+      <CloudVeil />
       {!menuOpen && <Cluster />}
       {menuOpen && <PauseMenu resumeRef={resumeRef} />}
+    </div>
+  );
+}
+
+// The Cloud-Abyss world-jump curtain (plan Task 6, mockup
+// #cloud-veil 1:1): the TARGET world's radial gradient + the
+// rushing faceted cloud shards and golden slipstream needles, faded
+// in and out by the jump beat's veil flag (420 ms — the world swap
+// at t 0.55 s lands fully behind the curtain; the t 1.35 s reveal
+// dissolves it). The gradient div stays mounted so the CSS
+// transition animates from the very first jump; the animated SVG
+// exists only mid-jump, like the portal's swirls.
+function CloudVeil() {
+  const veil = useGameStore((s) => s.jump.veil);
+  const active = useGameStore((s) => s.jump.active);
+  const toWorld = useGameStore((s) => s.jump.toWorld);
+  const [inner, mid, outer] = resolveWorld(toWorld).palette.veil;
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`df-cloud-veil pointer-events-none absolute inset-0 overflow-hidden${
+        veil ? " df-cloud-veil-active" : ""
+      }`}
+      style={{
+        background: `radial-gradient(circle at 50% 55%, ${inner} 0%, ${mid} 48%, ${outer} 100%)`,
+      }}
+    >
+      {active && (
+        <svg
+          viewBox="0 0 1280 720"
+          preserveAspectRatio="xMidYMid slice"
+          className="df-cloud-rush h-full w-full"
+        >
+          {/* Faceted low-poly cloud shards & golden slipstream
+              needles (mockup, verbatim). */}
+          <polygon points="0,120 290,40 520,170 210,260" fill="#ffffff" opacity="0.82" />
+          <polygon points="820,60 1280,20 1280,250 940,210" fill="#f7fbff" opacity="0.85" />
+          <polygon points="140,460 510,360 690,540 260,660" fill="#ffffff" opacity="0.88" />
+          <polygon points="720,420 1140,350 1280,590 840,670" fill="#eef7fe" opacity="0.86" />
+          <polygon points="430,190 790,140 880,340 490,390" fill="#fff4d6" opacity="0.78" />
+          <g stroke="#ffd98a" strokeWidth="3" strokeLinecap="round" opacity="0.85">
+            <line x1="640" y1="80" x2="640" y2="260" />
+            <line x1="510" y1="180" x2="470" y2="390" />
+            <line x1="770" y1="160" x2="810" y2="380" />
+          </g>
+          <g stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" opacity="0.9">
+            <line x1="220" y1="90" x2="180" y2="330" />
+            <line x1="1060" y1="110" x2="1100" y2="350" />
+            <line x1="360" y1="420" x2="330" y2="670" />
+            <line x1="940" y1="410" x2="970" y2="660" />
+          </g>
+        </svg>
+      )}
     </div>
   );
 }
@@ -74,7 +131,6 @@ export function Hud() {
 function Cluster() {
   // Individual selectors: the controllers already integer-throttle the
   // writes, so each of these re-renders only when its own value changes.
-  const worldName = useGameStore((s) => s.worldName);
   const phase = useGameStore((s) => s.phase);
   const altitude = useGameStore((s) => s.altitude);
   const speed = useGameStore((s) => s.speed);
@@ -84,9 +140,7 @@ function Cluster() {
     <div
       className={`absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 ${HUD_SHADOW}`}
     >
-      <p className="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">
-        {worldName}
-      </p>
+      <WorldNameLine />
       <p
         aria-live="polite"
         className="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud"
@@ -101,6 +155,27 @@ function Cluster() {
         <span>{speed} m/s</span>
       </p>
     </div>
+  );
+}
+
+// Line 1: the world name, cross-fading across the world jump
+// (mockup #stage-hud-world). The rising veil dips the old name out;
+// the new world's name — swapped behind the opaque curtain — fades
+// back in as the reveal dissolves it. Both flags come from the
+// store, so the name line and the curtain stay in lockstep with no
+// timers of their own.
+function WorldNameLine() {
+  const worldName = useGameStore((s) => s.worldName);
+  const veil = useGameStore((s) => s.jump.veil);
+
+  return (
+    <p
+      className={`df-world-name whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85${
+        veil ? " df-world-name-hidden" : ""
+      }`}
+    >
+      {worldName}
+    </p>
   );
 }
 

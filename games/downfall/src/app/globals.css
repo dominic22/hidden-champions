@@ -37,3 +37,50 @@ button:not(:disabled),
 [role="button"]:not(:disabled) {
   cursor: pointer;
 }
+
+/* The world-jump cloud veil (design mockup `.opencode/design/
+   downfall-worlds/mockup.html` #cloud-veil, 1:1): hud.tsx mounts the
+   gradient div permanently and toggles the -active class from
+   store.jump.veil. The 420 ms fade brackets the beat timeline in
+   world-jump.tsx — ~93% opaque by 210 ms (the world swap at t 0.55 s
+   lands fully behind the curtain), dissolving through the t 1.35 s
+   reveal. */
+.df-cloud-veil {
+  opacity: 0;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.df-cloud-veil.df-cloud-veil-active {
+  opacity: 1;
+}
+
+/* The rushing faceted cloud shards / wind needles inside the veil
+   (mockup .cloud-rush-anim): an endless upward sweep — the player
+   falls, so the clouds stream past. */
+@keyframes df-rush-up {
+  0% {
+    transform: translateY(28%) scale(1.04);
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(-28%) scale(1.12);
+    opacity: 0.35;
+  }
+}
+.df-cloud-rush {
+  animation: df-rush-up 900ms linear infinite;
+}
+
+/* Line 1 of the HUD cluster cross-fades across the jump (mockup
+   #stage-hud-world's 220 ms ease transition): the rising veil dips
+   the old world's name out; the new one — swapped behind the
+   curtain — settles back in as the reveal dissolves it. */
+.df-world-name {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+.df-world-name-hidden {
+  opacity: 0;
+  transform: translateY(-4px);
+}
