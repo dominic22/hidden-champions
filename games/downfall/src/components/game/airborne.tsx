@@ -173,7 +173,8 @@ export function Airborne() {
     lastHud: { alt: -1, spd: -1 },
   });
   // Canopy sway spring (design §5.6): the wing lags and slightly
-  // overshoots the body bank, plus a slow idle pendulum.
+  // overshoots the steering tilt (WING_BANK), plus a slow idle
+  // pendulum.
   const canopySway = useRef<THREE.Group>(null);
   const canopyDeploy = useRef<THREE.Group>(null);
   const sway = useRef({ roll: 0, vel: 0, t: 0, wing: 0 });
@@ -218,7 +219,18 @@ export function Airborne() {
     // A fresh mount always opens from folded — sky spawn and F-redeploy
     // both play the unfurl.
     deploy.current = { s: 0, open: phase === "gliding" };
-    if (group.current) group.current.position.copy(s.pos);
+    if (group.current) {
+      // Heading-frame attitude, set once per mount — the group only
+      // remounts on this grounded→air transition, and Euler.set below
+      // never touches the order: yaw about world-up first (YXZ), pitch
+      // inside the heading frame. The default XYZ pitches about the
+      // WORLD x-axis, so the prone belly-down read held only near
+      // heading 0 — at ±90° the pilot lay belly-sideways, past that
+      // face-up. YXZ points the chest down at every heading; at
+      // heading 0 it is byte-identical to the shipped XYZ.
+      group.current.rotation.order = "YXZ";
+      group.current.position.copy(s.pos);
+    }
   }, [phase, getKeys]);
 
   useFrame((_, delta) => {
@@ -380,8 +392,8 @@ export function Airborne() {
   });
 
   // Cosmetic canopy spring + deploy scalar — deliberately NOT gated on
-  // menuOpen: while the pause menu is open the body bank is frozen and
-  // the wing settles against it, then idles (design §5.6), and a
+  // menuOpen: while the pause menu is open the steering tilt is frozen
+  // and the wing settles against it, then idles (design §5.6), and a
   // mid-fold or mid-open Esc completes the settle against its static
   // target (the wingsuit §4.5 pause rule), so resume never flashes.
   useFrame((_, delta) => {
