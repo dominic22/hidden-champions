@@ -138,7 +138,7 @@ Unlike rev 1's height-only bands, Windcrag colors each **flat triangle** by **bo
 ```
 
 - **Store phase union (`store.ts`):** `export type GamePhase = "falling" | "gliding" | "jumpsuit" | "grounded";` (initial: `"falling"` at `[0, 342, -10]`, `heading: 0`).
-- **Momentum blending:** Switching between `falling`, `gliding`, and `jumpsuit` preserves live world position `pos`, `heading`, and smoothly eases `forwardSpeed` and `velY` (`1 - exp(-5 * dt)`) — opening the Glider from a Jumpsuit dive gives a satisfying upward/forward flare before settling into the `-6.5 m/s` sink!
+- **Momentum blending:** Switching between `falling`, `gliding`, and `jumpsuit` preserves live world position `pos`, `heading`, and smoothly eases `forwardSpeed` and `velY` (`1 - exp(-5 * dt)`) — opening the Glider from a Jumpsuit dive gives a satisfying upward/forward flare before settling into the `-3.5 m/s` sink!
 - **Grounded → Air:** Jumping + pressing `F` opens `gliding`; jumping + holding `Shift` (when `heightAboveGround > 3.5 m`) engages `jumpsuit`; walking/jumping off a cliff or sky-island where `currPos.y - ground > 6 m && verticalSpeed < -6` automatically enters `falling`!
 
 ### 3.2 Flight & Camera Envelope per State
@@ -146,9 +146,9 @@ Unlike rev 1's height-only bands, Windcrag colors each **flat triangle** by **bo
 | Parameter | 1 · Regular Falling (`falling`) | 2 · Gliding (`gliding`) | 3 · Falling with Jumpsuit (`jumpsuit`) | Grounded (`grounded`) |
 |---|---|---|---|---|
 | **HUD State Chip** | `FREEFALL` | `GLIDING` | `JUMPSUIT` | `GROUNDED` |
-| **Forward Speed** | `10 m/s` (light drift) | `22 m/s` (calm cruise) | `36 m/s` (fast canyon dive) | `0–4.5 m/s` walk · `8 m/s` run |
-| **Terminal Sink (`velY`)** | `-22 m/s` | `-6.5 m/s` | `-13 m/s` | Rapier gravity |
-| **Turn Rate** | `1.30 rad/s` | `1.10 rad/s` | `1.45 rad/s` | `ecctrl` camera-relative |
+| **Forward Speed** | `10 m/s` (light drift) | `8 m/s` (floaty cruise) | `36 m/s` (fast canyon dive) | `0–4.5 m/s` walk · `8 m/s` run |
+| **Terminal Sink (`velY`)** | `-22 m/s` | `-3.5 m/s` | `-13 m/s` | Rapier gravity |
+| **Turn Rate** | `1.30 rad/s` | `0.90 rad/s` | `1.45 rad/s` | `ecctrl` camera-relative |
 | **Max Bank Roll** | `±0.18 rad` (`±10°`) | `±0.32 rad` (`±18°`) | `±0.72 rad` (`±41°` aggressive carve) | upright |
 | **Body Root Pitch** | `+0.28 rad` (`+16°` chest-forward) | `+0.10 rad` (`+6°` slight forward lean) | `+1.34 rad` (`+77°` prone belly-down) | `0 rad` |
 | **Camera Offset** | `(0, 5.2, -6.0)` (high steep look-down) | `(0, 2.7, -7.2)` (shallow horizon + world) | `(0, 2.1, -6.4)` (tight low chase) | `(0, 3.0, -7.0)` |

@@ -91,8 +91,8 @@ procedural art (no model or texture assets) · no glide resource model
   in a warm late-afternoon palette, ringed by a calm sea under a
   golden-haze sky.
 - **Sky spawn & glide** — you start at 300 m, canopy open. Camera-relative
-  steering with banking turns, 24 m/s forward momentum, damped descent
-  toward an 8 m/s sink.
+  steering with banking turns, 8 m/s floaty cruise, damped descent
+  toward a −3.5 m/s sink.
 - **Mouse-orbit camera** — click the world to capture the mouse and the
   view swings freely: yaw orbits the player, pitch tilts from a
   near-level horizon read to near top-down (reading the terrain is the

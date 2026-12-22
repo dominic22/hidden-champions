@@ -13,8 +13,9 @@ import { Pilot } from "./pilot";
 import { Canopy } from "./canopy";
 import { Wingsuit } from "./wingsuit";
 
-// Flight tuning per aerial state (metres, seconds). Gliding keeps the
-// shipped cruise; freefall and jumpsuit are the new authored states.
+// Flight tuning per aerial state (metres, seconds). Gliding is the
+// BotW cruise — slow and floaty; freefall and jumpsuit are the
+// committed ways down.
 //   forward / sink: the horizontal and vertical speed targets the live
 //   values ease toward;
 //   forwardEase / sinkEase: per-entry transition rates — k only
@@ -29,14 +30,15 @@ import { Wingsuit } from "./wingsuit";
 //   instead (WING_BANK).
 // BotW-paraglider feel: the canopy-open catch and the close tip-over
 // are sub-second beats, not 1.4 s settles —
-//   gliding sinkEase 4.5: the catch decelerates at ≈70 m/s² from the
+//   gliding sinkEase 4.5: the catch decelerates at ≈83 m/s² from the
 //     freefall gap (≈92 at the flare peak target −1.5; real
 //     paraglider openings run 3–7 g) and 90%-settles in 0.51 s;
-//   falling sinkEase 3.0: closing the canopy tips over at ≈47 m/s²,
+//   falling sinkEase 3.0: closing the canopy tips over at ≈56 m/s²,
 //     gravity-like, 90% in 0.77 s;
-//   falling forwardEase 0.8: horizontal momentum decays as drag —
-//     22 → 10 covers 90% in 2.9 s, so the fall bleeds its glide
-//     speed over seconds into the rev-2 freefall cruise;
+//   falling forwardEase 0.8: horizontal momentum eases as drag —
+//     8 → 10 covers 90% in 2.9 s, so the close picks the drift-dive's
+//     cruise up over seconds (the glide is now the slower state —
+//     a nose-down pick-up, not a bleed);
 //   jumpsuit sinkEase 2.5: the dive builds over ~1 s — a carve, not
 //     a snap.
 const FLIGHT: Record<
@@ -61,11 +63,11 @@ const FLIGHT: Record<
     pitch: 1.2,
   },
   gliding: {
-    forward: 22,
-    sink: -6.5,
+    forward: 8,
+    sink: -3.5,
     forwardEase: 3.0,
     sinkEase: 4.5,
-    turnRate: 1.1,
+    turnRate: 0.9,
     bank: 0.1,
     pitch: 0.12,
   },
@@ -82,18 +84,21 @@ const FLIGHT: Record<
 
 // The canopy-open catch flare (BotW's opening beat): for FLARE.time
 // after the canopy opens, the sink target rides a half-sine lift bump
-// — the craft decelerates hard and visits ≈ −3.7 m/s (from a −22
-// freefall entry; ≈ −3.1 from a dive) before relaxing to the −6.5
-// cruise. Sized against the rev-2 sink and the sinkEase: lift 5 peaks
-// the composed target at −1.5 (≥ 1.5 m/s below zero — lift 6 peaked
-// at −0.5, too thin a margin against any future tuning drift), the
-// ease chases the moving target from below so the live velY stays
-// under it, and velY stays below 0 from every aerial entry — altitude
-// never ticks up (worst case, a rapid F double-tap re-entering
-// mid-flare at ≈ −5, dips only to ≈ −2.5). A half-sine on the target
-// keeps the authored-math style: exact control, no oscillation-prone
-// spring state.
-const FLARE = { lift: 5, time: 0.7 };
+// — the craft decelerates hard and visits ≈ −3.1 m/s (from a −22
+// freefall entry; ≈ −2.6 from a dive) before relaxing to the −3.5
+// cruise. Sized against the rev-2 sink and the sinkEase: lift 2 peaks
+// the composed target at −1.5 (≥ 1.5 m/s below zero — the identical
+// peak the shipped lift-5 flare held, now over the shallower cruise;
+// the sizing rule is lift = |sink| − 1.5, so any future sink retune resizes the
+// flare with it), the ease chases the moving target from below so the
+// live velY stays under it, and velY stays below 0 from every aerial
+// entry — altitude never ticks up (worst case, a rapid F double-tap
+// re-entering mid-flare at ≈ −4, dips only to ≈ −2.1, and even a
+// pathological F-hammer chain converges ≈ −1.9 — the margin never
+// thins past 1.9 m/s). A half-sine on the target keeps the
+// authored-math style: exact control, no oscillation-prone spring
+// state.
+const FLARE = { lift: 2, time: 0.7 };
 
 // The wing's steering tilt: the visible carve amplitude, driven by
 // turn input and chased by the canopy sway spring (k 42 / d 8 — the
@@ -126,14 +131,15 @@ const DEPLOY_GRACE = 0.3;
 
 // The landing float (glide-only, metres/seconds): in the last stretch
 // of a glide the speed targets ease shallower — a ground-effect skim
-// that halves the touchdown jolt on both axes (the analytic hand-off
-// arrives at ≈ −4.7 m/s sink and ≈ 15 m/s forward instead of −6.5 / 22;
-// the composed targets at the 2 m clearance are −4.2 / 16.5, and the
-// live values lag them). `u` is continuous in altitude (0 at
-// FLOAT.altitude → 1 at touchdown), so there is no step at the
-// boundary. Freefall and the dive keep their committed lines — no
-// float outside gliding.
-const FLOAT = { altitude: 9, sink: -3.5, forward: 15 };
+// that softens the touchdown jolt ≈40% on both axes (the analytic
+// hand-off arrives at ≈ −2.6 m/s sink and ≈ 6 m/s forward instead of
+// −3.5 / 8; the composed targets at the 2 m clearance are −2.5 / 5.7,
+// and the live values lag them — the sink from above, the forward
+// from below). `u` is continuous in altitude (0 at FLOAT.altitude →
+// 1 at touchdown), so there is no step at the boundary; the band
+// crossing takes ≈ 2.3 s at the BotW cruise. Freefall and the dive
+// keep their committed lines — no float outside gliding.
+const FLOAT = { altitude: 9, sink: -2.2, forward: 5 };
 
 // Touch down when this close to the ground (all three states land the
 // same way — falling is travel, never punishment).
@@ -204,9 +210,10 @@ export function Airborne() {
     // One continuous velocity vector across the grounded→air hand-off:
     // the jump's live vertical momentum feeds the catch (the sink ease
     // decelerates it — no reset to 0), and the live run speed carries
-    // as the starting forward speed (no 22 snap; the camera reads both
+    // as the starting forward speed (the run 8 IS the cruise — a
+    // seamless hand-off by construction; the camera reads both
     // through playerTracking). The sky spawn starts from 0/0 and
-    // builds to cruise over ~1 s — the opening beat.
+    // builds to cruise over ~0.8 s — the opening beat.
     s.velY = glideVelY;
     s.forward = playerTracking.moveSpeed;
     s.graceT = DEPLOY_GRACE;
@@ -318,9 +325,10 @@ export function Airborne() {
         forwardTarget = THREE.MathUtils.lerp(tune.forward, FLOAT.forward, u);
         sinkTarget = THREE.MathUtils.lerp(tune.sink, FLOAT.sink, u);
         // Inside the float the flare fades out — the float owns the
-        // shallow approach (an unscaled bump would push the composed
-        // target to +1.0 m/s near touchdown; scaled, the target peaks
-        // at −3.5 and velY stays negative, monotonic with margin).
+        // shallow approach (unscaled, the composed target could touch
+        // −0.2 m/s at touchdown — a 0.2 m/s margin, too thin; scaled,
+        // the target peaks at −1.5 at the band entry and eases to
+        // −2.2 at touchdown, monotonic with ≥ 1.5 m/s of margin).
         flareScale = 1 - u;
       }
     }
