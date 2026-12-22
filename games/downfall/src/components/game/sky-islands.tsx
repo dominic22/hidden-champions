@@ -130,7 +130,6 @@ function buildIslands(): {
   const sheer: THREE.BufferGeometry[] = [];
 
   for (const { center: [cx, top, cz], size, depth } of SKY_ISLANDS) {
-    const half = size / 2;
     // Turf deck: walkable top face exactly at `top`.
     part(toon, new THREE.BoxGeometry(size, 1, size), C.turf, [
       cx,
