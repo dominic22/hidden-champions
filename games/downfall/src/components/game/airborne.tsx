@@ -267,8 +267,17 @@ export function Airborne() {
     deploy.current.open = active === "gliding";
     const tune = FLIGHT[active];
 
-    // Steering is camera-relative: the camera trails the pilot, so
-    // turning left/right rotates the heading within the view.
+    // Steering banks the wing's own left/right — the craft-relative
+    // frame, at every camera yaw. A screen-relative mapping would have
+    // to flip its sign exactly where the orbit view crosses the
+    // craft's beam, and mid-hold that flip reads as the controls
+    // reversing; the craft-relative turn is the one frame that can
+    // never invert on the player. The trade is the standard
+    // third-person free-look one: from a front-on view the veer
+    // reads mirrored on screen. In the default chase view the camera
+    // sits behind the craft, where the two frames coincide — the
+    // shipped "camera-relative" feel. `turn` feeds the bank and wing
+    // carve below, so the cosmetics lean into the actual veer.
     const turn = (input.leftward ? 1 : 0) - (input.rightward ? 1 : 0);
     s.heading += turn * tune.turnRate * dt;
 

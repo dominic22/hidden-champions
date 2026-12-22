@@ -93,6 +93,19 @@ procedural art (no model or texture assets) · no glide resource model
 - **Sky spawn & glide** — you start at 300 m, canopy open. Camera-relative
   steering with banking turns, 24 m/s forward momentum, damped descent
   toward an 8 m/s sink.
+- **Mouse-orbit camera** — click the world to capture the mouse and the
+  view swings freely: yaw orbits the player, pitch tilts from a
+  near-level horizon read to near top-down (reading the terrain is the
+  glide's verb). An untouched mouse keeps the shipped chase view exactly
+  — the orbit's zero is the old `(0, 4, -7)` offset. Grounded WASD
+  re-frames automatically (ecctrl reads the camera); airborne A/D
+  always bank the craft's own left/right, so no orbit angle can invert
+  a held turn — looking around mid-glide never changes your line (a
+  front-on view mirrors the veer on screen, the standard free-look
+  trade-off). `Esc` releases the mouse together with
+  the pause menu; Resume re-captures. Where pointer lock is unavailable
+  (sandboxed iframes), holding the left button and dragging orbits
+  instead.
 - **Three aerial modes** — switch mid-air with no seam: hold `Shift` to
   dive in the jumpsuit (36 m/s, a taut delta with membrane wings),
   release to float in freefall (−22 m/s sink, steering still works),
@@ -129,15 +142,16 @@ procedural art (no model or texture assets) · no glide resource model
 
 ## Controls
 
-| Input                  | Action                                                     |
-| ---------------------- | ---------------------------------------------------------- |
-| `W A S D` / arrow keys | Move · steer in the air (camera-relative)                  |
-| `Shift` (hold)         | Run · hold in air for jumpsuit                             |
-| `Space`                | Jump · press again mid-air (double jump)                   |
-| `F` (while airborne)   | Open & close glider (mid-air)                              |
-| `Esc`                  | Open/close pause menu (game pauses; controls listed there) |
+| Input                    | Action                                                     |
+| ------------------------ | ---------------------------------------------------------- |
+| `W A S D` / arrow keys   | Move · steer in the air                                     |
+| `Shift` (hold)           | Run · hold in air for jumpsuit                             |
+| `Space`                  | Jump · press again mid-air (double jump)                   |
+| `F` (while airborne)     | Open & close glider (mid-air)                              |
+| Mouse (click to capture) | Orbit the camera · `Esc` releases                          |
+| `Esc`                    | Open/close pause menu (game pauses; controls listed there) |
 
-Keyboard only for now — touch and gamepad come later.
+Keyboard and mouse for now — touch and gamepad come later.
 
 ## Run
 
@@ -211,7 +225,7 @@ games/downfall/
       wingsuit.tsx       membrane wings + leg web (jumpsuit only)
       props.tsx          instanced conifers, boulders, drifting clouds
       pois.tsx           beacon, shore hamlet, great tree
-      camera-rig.tsx     smoothed follow camera, speed-scaled
+      camera-rig.tsx     mouse-orbit follow camera: pointer capture, speed-scaled
       keymap.ts          KeyboardControls map
     lib/
       terrain.ts         WORLD constants, deterministic terrainHeight/terrainColor
@@ -219,6 +233,7 @@ games/downfall/
       props.ts           seeded deterministic prop placement
       store.ts           zustand phase state + HUD values
       player.ts          per-frame player tracking (outside React state)
+      camera.ts          mouse-look orbit state + offset math (outside React state)
   visuals/               concept-art references (local, untracked)
 ```
 

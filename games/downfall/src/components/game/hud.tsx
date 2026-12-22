@@ -33,6 +33,7 @@ const CONTROLS: Array<[label: string, action: string]> = [
   ["Shift", "Run · hold in air for jumpsuit"],
   ["Space", "Jump · press again mid-air"],
   ["F", "Open & close glider (mid-air)"],
+  ["Mouse", "Look around · click to capture"],
   ["Esc", "Open & close this menu"],
 ];
 

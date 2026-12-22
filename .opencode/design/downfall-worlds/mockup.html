@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Downfall — 5 Worlds Visual &amp; HUD Mockup (Concept + Fly Perspective)</title>
+
+  <!-- Tailwind play CDN — 1:1 @theme tokens from games/downfall/src/app/globals.css -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "night-sky": "#0b1524",
+            ink: "#0e1c30",
+            panel: "#13233b",
+            line: "#24405f",
+            cloud: "#eaf2fa",
+            muted: "#8fa5bd",
+            sky: "#6db3f2",
+            glow: "#ffd98a",
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .frame-16-9 {
+      aspect-ratio: 16 / 9;
+    }
+    .swatch-chip {
+      box-shadow: inset 0 0 0 1px rgba(234, 242, 250, 0.16);
+    }
+    .hud-overlay-cluster {
+      transition: opacity 160ms ease;
+    }
+    .hud-hidden .hud-overlay-cluster {
+      opacity: 0;
+    }
+  </style>
+</head>
+
+<body class="bg-night-sky text-cloud antialiased">
+
+  <!-- ================= HEADER ================= -->
+  <header class="mx-auto max-w-6xl px-6 pt-12 pb-6">
+    <p class="text-xs font-medium uppercase tracking-widest text-muted">
+      Downfall · 5 Initial Worlds · Concept &amp; Fly-In UI Mockup · .opencode/design/downfall-worlds
+    </p>
+    <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-4xl font-semibold uppercase tracking-widest text-cloud">Five Worlds to Jump Into</h1>
+        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
+          Ten paired <code class="text-cloud">1280×720</code> flat-faceted low-poly concept renders — two per world
+          (<span class="text-cloud">1 · World Concept</span> &amp; <span class="text-cloud">2 · Fly Perspective</span>) —
+          keeping <span class="text-cloud">The Skyfarer</span>, flight kit, and the zero-clutter top-left
+          <code class="text-cloud">hud.tsx</code> instrument cluster consistent across every sky-drop.
+        </p>
+      </div>
+      <button
+        id="toggle-hud-btn"
+        type="button"
+        class="cursor-pointer rounded-lg border border-line bg-panel px-3.5 py-2 text-xs font-semibold uppercase tracking-widest text-cloud transition-colors hover:border-sky/70 hover:text-sky"
+      >
+        Toggle HUD Overlays
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= INTERACTIVE WORLD-JUMP STAGE ================= -->
+  <section class="mx-auto max-w-6xl px-6 py-4">
+    <div class="rounded-2xl border border-line bg-panel/70 p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- World selector pills -->
+        <div id="world-tabs" class="flex flex-wrap gap-1.5" role="tablist" aria-label="Select world">
+          <button type="button" data-idx="0" class="world-tab cursor-pointer rounded-lg border border-sky bg-ink px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-cloud">
+            01 · Highkeep
+          </button>
+          <button type="button" data-idx="1" class="world-tab cursor-pointer rounded-lg border border-line bg-night-sky/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted hover:text-cloud">
+            02 · Canopyreach
+          </button>
+          <button type="button" data-idx="2" class="world-tab cursor-pointer rounded-lg border border-line bg-night-sky/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted hover:text-cloud">
+            03 · Sunspire
+          </button>
+          <button type="button" data-idx="3" class="world-tab cursor-pointer rounded-lg border border-line bg-night-sky/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted hover:text-cloud">
+            04 · Frostfjord
+          </button>
+          <button type="button" data-idx="4" class="world-tab cursor-pointer rounded-lg border border-line bg-night-sky/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted hover:text-cloud">
+            05 · Starfall
+          </button>
+        </div>
+
+        <!-- View mode switcher -->
+        <div class="inline-flex rounded-lg border border-line bg-night-sky p-0.5">
+          <button type="button" id="view-fly-btn" class="cursor-pointer rounded-md bg-panel px-3 py-1 text-xs font-semibold uppercase tracking-wider text-sky">
+            2 · Fly Perspective
+          </button>
+          <button type="button" id="view-concept-btn" class="cursor-pointer rounded-md px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted hover:text-cloud">
+            1 · World Concept
+          </button>
+        </div>
+      </div>
+
+      <!-- Stage 16:9 viewport -->
+      <div class="frame-16-9 relative mt-4 w-full overflow-hidden rounded-xl border border-line bg-ink">
+        <img
+          id="stage-img"
+          src="./01-castles-fly.png"
+          alt="Interactive Downfall world preview"
+          class="h-full w-full object-cover"
+        />
+
+        <!-- 1:1 Downfall HUD cluster (src/components/game/hud.tsx) -->
+        <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+          <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+            <p id="stage-hud-world" class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Highkeep</p>
+            <p id="stage-hud-state" class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Gliding</p>
+            <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud">
+              <span id="stage-hud-alt">214 m</span><span class="text-cloud/60"> · </span><span id="stage-hud-spd">22 m/s</span>
+            </p>
+          </div>
+        </div>
+
+        <span id="stage-file-badge" class="absolute bottom-3 right-3 rounded-md bg-night-sky/85 px-2.5 py-1 font-mono text-[10px] text-cloud ring-1 ring-line">
+          01-castles-fly.png
+        </span>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-baseline justify-between gap-2">
+        <p id="stage-caption" class="text-xs leading-relaxed text-muted">
+          <span class="font-semibold text-cloud">01 · Highkeep (Castles &amp; Mountains):</span>
+          Snow-capped alpine granite peaks, floating stone-arch launch islands, multi-turreted cliffside castle with terracotta roofs &amp; cargo crane, pennant rope bridge, and waterfall harbor valley.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ALL 5 WORLDS · PAIRED CONCEPT + FLY PERSPECTIVE ================= -->
+  <main id="worlds-gallery" class="mx-auto max-w-6xl space-y-12 px-6 py-8">
+
+    <!-- WORLD 1 · CASTLES & MOUNTAINS -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-widest text-sky">World 01 · Castles &amp; Mountains</p>
+          <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">Highkeep</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#2d78c8" title="Alpine Sky #2d78c8"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#8e8ca6" title="Castle & Cliff Slate #8e8ca6"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#df7953" title="Terracotta Turrets #df7953"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#6cb34f" title="Highland Meadow #6cb34f"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#199ab0" title="Canyon River #199ab0"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#f4f6fb" title="Summit Snow #f4f6fb"></span>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <!-- 1. Concept -->
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+            <img src="./01-castles-concept.png" alt="World 1 Highkeep concept — alpine mountains, floating sky ruins, cliffside stone castle, suspension bridge, and river harbor" class="h-full w-full object-cover" />
+            <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+              <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Highkeep</p>
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Freefall</p>
+                <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud"><span>320 m</span><span class="text-cloud/60"> · </span><span>18 m/s</span></p>
+              </div>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">1 · 01-castles-concept.png</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">1 · Concept:</span> Three-tier alpine kingdom — floating ruin sky-islands (<code class="text-cloud">y = 240–340 m</code>), cliffside fortress with terracotta turrets &amp; chasm pennant bridge, and roaring waterfalls feeding a striped-sail harbor cove.
+          </figcaption>
+        </figure>
+
+        <!-- 2. Fly Perspective -->
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+            <img src="./01-castles-fly.png" alt="World 1 Highkeep fly perspective — gliding on wooden-spar hang glider toward cliffside castle and canyon waterfalls" class="h-full w-full object-cover" />
+            <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+              <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Highkeep</p>
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Gliding</p>
+                <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud"><span>214 m</span><span class="text-cloud/60"> · </span><span>22 m/s</span></p>
+              </div>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">2 · 01-castles-fly.png</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">2 · Fly Perspective:</span> Over-the-shoulder glide banking past snow-crowned peaks and floating archways toward the castle ramparts, rope bridge, and turquoise valley river.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- WORLD 2 · JUNGLE WORLD -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-widest text-sky">World 02 · Jungle World</p>
+          <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">Canopyreach</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#53a8df" title="Tropical Sky #53a8df"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#2f8c3c" title="Banyan Canopy #2f8c3c"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#7bc447" title="Sunlit Moss #7bc447"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#8d8374" title="Temple Stone #8d8374"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#f5b449" title="Golden Mist & Torch #f5b449"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#1fb5a8" title="Jade Cenote #1fb5a8"></span>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <!-- 1. Concept -->
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+            <img src="./02-jungle-concept.png" alt="World 2 Canopyreach concept — colossal World Tree intertwined with stepped stone temple, vine-draped floating islands, treehouses, and jade river" class="h-full w-full object-cover" />
+            <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+              <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Canopyreach</p>
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Freefall</p>
+                <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud"><span>308 m</span><span class="text-cloud/60"> · </span><span>19 m/s</span></p>
+              </div>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">1 · 02-jungle-concept.png</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">1 · Concept:</span> Colossal central World Tree fused with a torchlit stepped stone temple, flanked by vine-draped sky-islands, multi-story banyan treehouses, prayer-flag bridges, and jade cenote waterfalls.
+          </figcaption>
+        </figure>
+
+        <!-- 2. Fly Perspective -->
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+            <img src="./02-jungle-fly.png" alt="World 2 Canopyreach fly perspective — gliding through sunlit jungle mist toward the carved World Tree temple and cascading waterfalls" class="h-full w-full object-cover" />
+            <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+              <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Canopyreach</p>
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Gliding</p>
+                <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud"><span>172 m</span><span class="text-cloud/60"> · </span><span>22 m/s</span></p>
+              </div>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">2 · 02-jungle-fly.png</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">2 · Fly Perspective:</span> Threading golden-hour sunbeams between hanging vines, floating stone portals, and giant emerald canopy crowns toward the carved Great Tree sanctum and river docks below.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- WORLD 3 · DESERT WORLD -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-widest text-sky">World 03 · Desert World</p>
+          <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">Sunspire</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#3e7ec4" title="Desert Zenith #3e7ec4"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#f2a65a" title="Apricot Horizon #f2a65a"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#c4553a" title="Red Sandstone #c4553a"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#e6be7a" title="Golden Dunes #e6be7a"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#26b5b0" title="Turquoise Domes & Oasis #26b5b0"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#f5ead4" title="Wind Sails #f5ead4"></span>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <!-- 1. Concept -->
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+            <img src="./03-desert-concept.png" alt="World 3 Sunspire concept — red-rock spires, triple sandstone arch, cliff-carved turquoise-domed desert city, sail platforms, and palm oasis" class="h-full w-full object-cover" />
+            <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+              <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Sunspire</p>
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Freefall</p>
+                <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud"><span>295 m</span><span class="text-cloud/60"> · </span><span>21 m/s</span></p>
+              </div>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">1 · 03-desert-concept.png</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">1 · Concept:</span> Jagged red-sandstone spires with white-sailed sky-docks, a triple-arch canyon bridge, a cliff-carved bazaar topped with turquoise domes, and a central palm-and-obelisk oasis lagoon.
+          </figcaption>
+        </figure>
+
+        <!-- 2. Fly Perspective -->
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+            <img src="./03-desert-fly.png" alt="World 3 Sunspire fly perspective — diving in feathered wingsuit through red sandstone canyon toward turquoise-domed cliff city and oasis" class="h-full w-full object-cover" />
+            <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+              <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Sunspire</p>
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Jumpsuit</p>
+                <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud"><span class="text-glow">44 m</span><span class="text-cloud/60"> · </span><span>36 m/s</span></p>
+              </div>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">2 · 03-desert-fly.png</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">2 · Fly Perspective:</span> High-speed feathered wingsuit carve (<code class="text-glow">&lt; 50 m</code> amber altitude) diving past wind-sail spires and tiered turquoise domes straight toward the sandstone arches and oasis sailboats.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- WORLD 4 · SNOW WORLD ABOVE -> WATER WORLD NEAR GROUND -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-widest text-sky">World 04 · Snow World → Near-Ground Water World</p>
+          <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">Frostfjord</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#f3f8fd" title="Alpine Snow #f3f8fd"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#7ec8e8" title="Glacier Ice #7ec8e8"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#56657a" title="Fjord Basalt #56657a"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#17b5c4" title="Crystal Lagoon #17b5c4"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#8c5a38" title="Stilt-Village Timber #8c5a38"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#ff9442" title="Hearth & Beacon Glow #ff9442"></span>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <!-- 1. Concept -->
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+            <img src="./04-snow-water-concept.png" alt="World 4 Frostfjord concept — snow peaks and blue glaciers above melting via waterfalls into a turquoise stilt-village archipelago water world below" class="h-full w-full object-cover" />
+            <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+              <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Frostfjord</p>
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Freefall</p>
+                <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud"><span>332 m</span><span class="text-cloud/60"> · </span><span>20 m/s</span></p>
+              </div>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">1 · 04-snow-water-concept.png</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">1 · Concept:</span> Dual-biome vertical drop — frozen alpine peaks, blue glacier shelves, and torchlit snow watchtowers at altitude thaw via five waterfalls into a crystal-clear turquoise lagoon archipelago of circular stilt huts, boardwalk piers, submerged arches, and sailboats at ground level.
+          </figcaption>
+        </figure>
+
+        <!-- 2. Fly Perspective -->
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+            <img src="./04-snow-water-fly.png" alt="World 4 Frostfjord fly perspective — gliding out of snowy glacier canyon cliffs down toward the crystal-clear water village below" class="h-full w-full object-cover" />
+            <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+              <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Frostfjord</p>
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Gliding</p>
+                <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud"><span>146 m</span><span class="text-cloud/60"> · </span><span>22 m/s</span></p>
+              </div>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">2 · 04-snow-water-fly.png</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">2 · Fly Perspective:</span> Crossing the thaw boundary mid-glide — leaving snow-blanketed pine ledges and cliff watchtowers behind while banking toward the over-water stilt village, reef shallows, and white-sailed skiffs below.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- WORLD 5 · SURPRISE ME: STARFALL CALDERA -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-widest text-glow">World 05 · Surprise World — Twilight Sky-Shrine &amp; Bioluminescent Crystal Canyon</p>
+          <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">Starfall</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#261c4a" title="Starry Dusk Zenith #261c4a"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#f08c65" title="Sunset Horizon #f08c65"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#d94136" title="Autumn Maple #d94136"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#f2b63d" title="Ginkgo & Lanterns #f2b63d"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#33e0e6" title="Bioluminescent Cyan Crystal #33e0e6"></span>
+          <span class="swatch-chip h-5 w-5 rounded" style="background:#d44be0" title="Magenta Crystal #d44be0"></span>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <!-- 1. Concept -->
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+            <img src="./05-starfall-concept.png" alt="World 5 Starfall concept — twilight starry sky, floating autumn-tree basalt islands, cliffside pagodas, lantern rope bridges, and glowing cyan/magenta crystals" class="h-full w-full object-cover" />
+            <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+              <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Starfall</p>
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Freefall</p>
+                <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud"><span>336 m</span><span class="text-cloud/60"> · </span><span>19 m/s</span></p>
+              </div>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">1 · 05-starfall-concept.png</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">1 · Concept:</span> Lofi-twilight caldera under a starry indigo-to-peach dusk sky — floating basalt islands with crimson maple &amp; golden ginkgo foliage, multi-tiered cliff pagodas, paper-lantern suspension bridges, and giant bioluminescent cyan/magenta crystal clusters lining a glowing river.
+          </figcaption>
+        </figure>
+
+        <!-- 2. Fly Perspective -->
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
+            <img src="./05-starfall-fly.png" alt="World 5 Starfall fly perspective — gliding at dusk past glowing lantern rope bridges, autumn sky-islands, pagodas, and neon cyan/magenta crystals" class="h-full w-full object-cover" />
+            <div class="hud-overlay-cluster pointer-events-none absolute inset-0 select-none">
+              <div class="absolute left-3.5 top-3.5 flex flex-col gap-0.5 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud/85">Starfall</p>
+                <p class="whitespace-nowrap text-[11px] font-medium uppercase tracking-widest text-cloud">Gliding</p>
+                <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud"><span>168 m</span><span class="text-cloud/60"> · </span><span>22 m/s</span></p>
+              </div>
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">2 · 05-starfall-fly.png</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">2 · Fly Perspective:</span> Night-glide guided naturally by glowing world landmarks instead of UI markers — lantern-strung bridges, lit pagoda roofs, and luminous cyan/magenta crystal outcrops leading down to the T-pier lagoon.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="mx-auto max-w-6xl px-6 pb-14 pt-6">
+    <p class="border-t border-line pt-5 text-[11px] leading-relaxed text-muted">
+      Downfall · 5-world visual pack · <span class="font-mono text-cloud">.opencode/design/downfall-worlds/</span> ·
+      10 paired 16:9 PNG renders (<code class="text-cloud">01..05-*-concept.png</code> &amp; <code class="text-cloud">01..05-*-fly.png</code>) +
+      live <code class="text-cloud">hud.tsx</code> top-left instrument cluster preview.
+    </p>
+  </footer>
+
+  <script>
+    (() => {
+      const worlds = [
+        {
+          name: "Highkeep",
+          conceptImg: "./01-castles-concept.png",
+          flyImg: "./01-castles-fly.png",
+          flyState: "Gliding",
+          flyAlt: "214 m",
+          flySpd: "22 m/s",
+          flyGlow: false,
+          caption:
+            "<span class='font-semibold text-cloud'>01 · Highkeep (Castles &amp; Mountains):</span> Snow-capped alpine granite peaks, floating stone-arch launch islands, multi-turreted cliffside castle with terracotta roofs &amp; cargo crane, pennant rope bridge, and waterfall harbor valley.",
+        },
+        {
+          name: "Canopyreach",
+          conceptImg: "./02-jungle-concept.png",
+          flyImg: "./02-jungle-fly.png",
+          flyState: "Gliding",
+          flyAlt: "172 m",
+          flySpd: "22 m/s",
+          flyGlow: false,
+          caption:
+            "<span class='font-semibold text-cloud'>02 · Canopyreach (Jungle World):</span> Colossal World Tree intertwined with a torchlit stepped stone temple, vine-draped floating sky-islands, multi-level banyan treehouses, prayer-flag bridges, and jade cenote waterfalls.",
+        },
+        {
+          name: "Sunspire",
+          conceptImg: "./03-desert-concept.png",
+          flyImg: "./03-desert-fly.png",
+          flyState: "Jumpsuit",
+          flyAlt: "44 m",
+          flySpd: "36 m/s",
+          flyGlow: true,
+          caption:
+            "<span class='font-semibold text-cloud'>03 · Sunspire (Desert World):</span> Stratified red-sandstone spires with wind-sail sky docks, a giant triple stone arch, a cliff-carved desert bazaar with turquoise domes, and a palm-ringed oasis lagoon.",
+        },
+        {
+          name: "Frostfjord",
+          conceptImg: "./04-snow-water-concept.png",
+          flyImg: "./04-snow-water-fly.png",
+          flyState: "Gliding",
+          flyAlt: "146 m",
+          flySpd: "22 m/s",
+          flyGlow: false,
+          caption:
+            "<span class='font-semibold text-cloud'>04 · Frostfjord (Snow World → Water World):</span> Frozen alpine peaks, glaciers, and snow watchtowers at altitude melt via five waterfalls directly into a turquoise lagoon archipelago of stilt huts, boardwalks, and sailboats near the ground.",
+        },
+        {
+          name: "Starfall",
+          conceptImg: "./05-starfall-concept.png",
+          flyImg: "./05-starfall-fly.png",
+          flyState: "Gliding",
+          flyAlt: "168 m",
+          flySpd: "22 m/s",
+          flyGlow: false,
+          caption:
+            "<span class='font-semibold text-cloud'>05 · Starfall (Surprise — Twilight Sky-Shrine &amp; Crystal Caldera):</span> Starry indigo-to-peach dusk sky over floating autumn-maple basalt islands, cliffside pagodas, lantern rope bridges, and glowing cyan/magenta crystal formations.",
+        },
+      ];
+
+      let currentIdx = 0;
+      let mode = "fly"; // "fly" | "concept"
+
+      const stageImg = document.getElementById("stage-img");
+      const hudWorld = document.getElementById("stage-hud-world");
+      const hudState = document.getElementById("stage-hud-state");
+      const hudAlt = document.getElementById("stage-hud-alt");
+      const hudSpd = document.getElementById("stage-hud-spd");
+      const badge = document.getElementById("stage-file-badge");
+      const caption = document.getElementById("stage-caption");
+      const tabs = Array.from(document.querySelectorAll(".world-tab"));
+      const btnFly = document.getElementById("view-fly-btn");
+      const btnConcept = document.getElementById("view-concept-btn");
+
+      function render() {
+        const w = worlds[currentIdx];
+        const src = mode === "fly" ? w.flyImg : w.conceptImg;
+        stageImg.src = src;
+        badge.textContent = src.replace("./", "");
+        hudWorld.textContent = w.name;
+        if (mode === "fly") {
+          hudState.textContent = w.flyState;
+          hudAlt.textContent = w.flyAlt;
+          hudSpd.textContent = w.flySpd;
+          hudAlt.className = w.flyGlow ? "text-glow" : "";
+        } else {
+          hudState.textContent = "Freefall";
+          hudAlt.textContent = "320 m";
+          hudSpd.textContent = "19 m/s";
+          hudAlt.className = "";
+        }
+        caption.innerHTML = w.caption;
+
+        tabs.forEach((tab, idx) => {
+          if (idx === currentIdx) {
+            tab.className =
+              "world-tab cursor-pointer rounded-lg border border-sky bg-ink px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-cloud";
+          } else {
+            tab.className =
+              "world-tab cursor-pointer rounded-lg border border-line bg-night-sky/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted hover:text-cloud";
+          }
+        });
+
+        if (mode === "fly") {
+          btnFly.className = "cursor-pointer rounded-md bg-panel px-3 py-1 text-xs font-semibold uppercase tracking-wider text-sky";
+          btnConcept.className = "cursor-pointer rounded-md px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted hover:text-cloud";
+        } else {
+          btnConcept.className = "cursor-pointer rounded-md bg-panel px-3 py-1 text-xs font-semibold uppercase tracking-wider text-sky";
+          btnFly.className = "cursor-pointer rounded-md px-3 py-1 text-xs font-semibold uppercase tracking-wider text-muted hover:text-cloud";
+        }
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          currentIdx = Number(tab.dataset.idx);
+          render();
+        });
+      });
+
+      btnFly.addEventListener("click", () => {
+        mode = "fly";
+        render();
+      });
+
+      btnConcept.addEventListener("click", () => {
+        mode = "concept";
+        render();
+      });
+
+      document.getElementById("toggle-hud-btn").addEventListener("click", () => {
+        document.body.classList.toggle("hud-hidden");
+      });
+    })();
+  </script>
+</body>
+</html>
