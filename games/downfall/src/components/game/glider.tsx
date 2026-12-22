@@ -50,8 +50,7 @@ export function Glider() {
   }, [phase]);
 
   useFrame((_, delta) => {
-    if (menuOpen || phase !== "gliding" || !group.current || !state.current)
-      return;
+    if (menuOpen || phase !== "gliding" || !group.current) return;
     const s = state.current;
     const dt = Math.min(delta, 1 / 20);
     const input = getKeys();
@@ -88,7 +87,6 @@ export function Glider() {
 
     // Mirror for the camera rig; HUD values integer-throttled.
     playerTracking.pos.copy(s.pos);
-    playerTracking.speed = GLIDE.forwardSpeed;
     const alt = Math.round(s.pos.y);
     const spd = Math.round(GLIDE.forwardSpeed);
     if (alt !== s.lastHud.alt || spd !== s.lastHud.spd) {

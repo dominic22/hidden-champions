@@ -31,17 +31,26 @@ export function Terrain() {
   }, []);
 
   const heights = useMemo(() => {
-    // Rapier heightfield convention (probed against the installed
-    // @dimforge/rapier3d-compat 0.19.2):
-    //   heightfield(nzSubdivs, nxSubdivs, heights[(nz+1)·(nx+1)], scale)
-    //   with scale = the full x/z extent and heights stored column-major:
+    // Rapier heightfield convention — verified three ways: against the
+    // installed @dimforge/rapier3d-compat 0.19.2 wasm, against the
+    // rapier.js rust source (src/geometry/shape.rs), and against the
+    // official testbed demo:
+    //   heightfield(nzSubdivs, nxSubdivs, heights, scale)
+    // builds DMatrix::from_vec(nrows + 1, ncols + 1, heights) — the
+    // first two args are SUBDIVISION counts, and heights must hold
+    // exactly (nrows + 1)·(ncols + 1) entries (the demo passes
+    // nsubdivs = 20 with 21² heights). A "matrix rows" reading of the
+    // args is the trap: mismatched sizes abort the wasm
+    // (RuntimeError: unreachable), and passing (segments + 1) here
+    // would kill collider creation (probed both ways). scale is the
+    // full x/z extent; heights are stored column-major with index 0
+    // at the negative edge:
     //   heights[j · (nz+1) + i] = height at x = -size/2 + j·cell,
-    //   z = -size/2 + i·cell — index 0 at the negative edge.
-    // The first two args are subdivision counts, not matrix rows: a
-    // matrix-rows reading would make DMatrix::from_vec panic on this
-    // (n+1)² array at collider creation — the game running is the
-    // probe. terrainHeight is flip/swap invariant, so collider and
-    // mesh agree even if this ordering were ever rebuilt differently.
+    //   z = -size/2 + i·cell.
+    // End-to-end probe with the real terrainHeight: dropped balls
+    // rest within ~0.4 m of terrainHeight(x, z) + radius. And
+    // terrainHeight is flip/swap invariant, so collider and mesh
+    // agree regardless of the row/column axis assignment.
     const n = WORLD.segments + 1;
     const cell = WORLD.size / WORLD.segments;
     const half = WORLD.size / 2;

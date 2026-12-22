@@ -25,7 +25,6 @@ export function Character() {
     // Mirror the live position into the shared tracking object for the
     // camera rig — reading the handle avoids re-rendering per frame.
     playerTracking.pos.copy(handle.currPos);
-    playerTracking.speed = handle.moveSpeed;
 
     // HUD values, integer-throttled (no per-frame renders).
     const alt = Math.round(handle.currPos.y);

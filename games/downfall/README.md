@@ -74,7 +74,7 @@ Controls live in exactly one place — the `Esc` pause menu.
 
 **Locked decisions for the slice:** English-first UI · toon-shaded
 placeholder art · no glide resource model (stamina/thermals later) ·
-minimal dark "open sky" HUD language (design drafted in
+minimal dark "open sky" HUD language (shipped; design in
 `.opencode/design/downfall-hud/`).
 
 ## What's playable today
@@ -92,6 +92,9 @@ minimal dark "open sky" HUD language (design drafted in
   on Rapier physics (heightfield collider for the terrain).
 - **Redeploy** — press `F` while airborne (e.g. after a jump) and the
   canopy opens again. Glide → land → explore → jump → glide, repeatable.
+- **HUD & pause menu** — during play the screen shows only a small
+  floating-text cluster (world name, glider state, altitude · speed).
+  `Esc` opens a pause menu that lists the controls and pauses the game.
 - **State** — the game is a two-phase loop (`gliding` ↔ `grounded`) in a
   zustand store; HUD values (altitude, speed) already flow, integer-
   throttled against per-frame re-renders.
