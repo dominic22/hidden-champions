@@ -1,4 +1,4 @@
-// Single source of truth for Larkfell's colors + height-band thresholds.
+// Single source of truth for Windcrag's colors + height-band thresholds.
 // terrainColor (terrain.ts) and the prop placement rules (props.ts) share
 // BANDS; every world hex lives here so the design's palette table diffs
 // against this module (design: .opencode/design/downfall-world/design.md §2).

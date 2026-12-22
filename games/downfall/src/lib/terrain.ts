@@ -1,4 +1,4 @@
-// Terrain of Larkfell.
+// Terrain of Windcrag.
 //
 // The height function is deliberately invariant under x/z axis flips and the
 // (x, z) -> (z, x) swap: every term is a cos(f·x)·cos(f·z) product with one

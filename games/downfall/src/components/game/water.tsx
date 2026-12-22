@@ -5,7 +5,7 @@ import * as THREE from "three";
 
 import { gradientMap, PALETTE } from "@/lib/palette";
 
-// The calm sea of Larkfell (design §3.4): a single oversized toon plane at
+// The calm sea of Windcrag (design §3.4): a single oversized toon plane at
 // y = 1.2 — below the 2 m landing clearance, so the glide's analytic landing
 // and the heightfield collider are untouched; the character wades at most.
 // Static deterministic wave jitter (no PRNG, zero per-frame cost); the low

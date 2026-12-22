@@ -1,4 +1,4 @@
-// Seeded, deterministic prop placement for Larkfell (design §6,
+// Seeded, deterministic prop placement for Windcrag (design §6,
 // .opencode/design/downfall-world/design.md): fixed counts, a spawn/glide
 // corridor exclusion so the first attention beat reads clean, band-aware
 // accept rules that share BANDS with terrainColor, and a mulberry32 stream

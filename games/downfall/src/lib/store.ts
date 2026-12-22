@@ -34,7 +34,7 @@ interface GameState {
 export const useGameStore = create<GameState>()((set) => ({
   // The entry experience: you start high in the sky, canopy open.
   phase: "gliding",
-  worldName: "Larkfell",
+  worldName: "Windcrag",
   altitude: WORLD.spawnAltitude,
   speed: 0,
   landingPoint: new THREE.Vector3(0, 0, 0),
