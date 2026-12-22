@@ -111,7 +111,8 @@ export function Glider() {
         <capsuleGeometry args={[0.3, 0.6, 8, 16]} />
         <meshToonMaterial color="#e05656" />
       </mesh>
-      {/* Canopy above and slightly behind the pilot. */}
+      {/* Canopy above and slightly ahead of the pilot — the trailing
+          camera keeps the body clear of it that way. */}
       <mesh position={[0, 1.1, 0.3]} rotation={[0.18, 0, 0]}>
         <boxGeometry args={[3.4, 0.1, 1.6]} />
         <meshToonMaterial color="#ffb84d" />

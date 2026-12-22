@@ -37,8 +37,11 @@ export function Terrain() {
     //   with scale = the full x/z extent and heights stored column-major:
     //   heights[j · (nz+1) + i] = height at x = -size/2 + j·cell,
     //   z = -size/2 + i·cell — index 0 at the negative edge.
-    // terrainHeight is flip/swap invariant, so collider and mesh agree
-    // even if this ordering were ever rebuilt differently.
+    // The first two args are subdivision counts, not matrix rows: a
+    // matrix-rows reading would make DMatrix::from_vec panic on this
+    // (n+1)² array at collider creation — the game running is the
+    // probe. terrainHeight is flip/swap invariant, so collider and
+    // mesh agree even if this ordering were ever rebuilt differently.
     const n = WORLD.segments + 1;
     const cell = WORLD.size / WORLD.segments;
     const half = WORLD.size / 2;
