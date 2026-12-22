@@ -1,18 +1,25 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { gradientMap, PALETTE } from "@/lib/palette";
-import { BOULDERS, CLOUDS, CONIFERS } from "@/lib/props";
+import {
+  BOULDERS,
+  CLOUDS,
+  CLUMP_TREES,
+  UMBRELLA_TREES,
+  type TreeInstance,
+} from "@/lib/props";
 
-// Instanced static scatter (design §6): one hand-rolled THREE.InstancedMesh
-// per type, matrices and tints set once in a layout effect — zero per-frame
-// cost. (drei's <Instances> re-uploads matrices every frame by default;
-// statics must not pay that.) The clouds' slow drift is the one sanctioned
-// animated prop — it keeps running while the pause menu is open.
+// Instanced scatter (design §4.4): one hand-rolled THREE.InstancedMesh
+// per type — four meshes, four draw calls against the §7 budget — with
+// matrices and tints set once in a layout effect, zero per-frame cost
+// (drei's <Instances> re-uploads matrices every frame; statics must
+// not pay that). The clouds' slow drift is the one sanctioned animated
+// prop — it keeps running while the pause menu is open.
 
 const UP = new THREE.Vector3(0, 1, 0);
 // Module-scope scratch (no per-frame allocation).
@@ -23,8 +30,17 @@ const scratch = {
   s: new THREE.Vector3(),
 };
 
-// Paint a geometry a single hex (sRGB → linear via THREE.Color) for merged
-// vertex-colored prop geometry.
+// Shared toon material: every scatter geometry is vertex-colored, so
+// one material serves all four meshes. Module scope like the
+// geometries — an inline `new` would change identity per render and
+// make R3F reconstruct the InstancedMeshes.
+const scatterMaterial = new THREE.MeshToonMaterial({
+  vertexColors: true,
+  gradientMap,
+});
+
+// Paint a geometry a single hex (sRGB → linear via THREE.Color) for
+// merged vertex-colored prop geometry.
 function paint(geo: THREE.BufferGeometry, hex: string) {
   const color = new THREE.Color(hex);
   const count = geo.attributes.position.count;
@@ -38,29 +54,70 @@ function paint(geo: THREE.BufferGeometry, hex: string) {
   return geo;
 }
 
+// Non-indexed + recomputed normals → one normal per face: crisp flat
+// facets (three r186's MeshToonMaterial has no flatShading switch —
+// the same trick the terrain uses).
+function flatFacet(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const flat = geo.toNonIndexed();
+  geo.dispose();
+  flat.computeVertexNormals();
+  return flat;
+}
+
 function mergedOrThrow(parts: THREE.BufferGeometry[]) {
   const merged = mergeGeometries(parts);
   if (!merged) throw new Error("prop geometry failed to merge");
   return merged;
 }
 
-// Conifer (§6.2): trunk + two foliage cones, ~3 m tall, origin at the base.
-const coniferGeometry = mergedOrThrow([
+// Clump canopy tree (§4.4): angled 5-sided trunk + three asymmetric
+// icosahedron clumps, origin at the base. The clumps are painted WHITE
+// (#ffffff is a neutral multiplier, not a world color): the per-
+// instance emerald/ochre tint rides instanceColor (lib/props.ts), and
+// the brown trunk under that tint reads as shadowed bark — the
+// accepted cost of one draw call for all 240 trees.
+const clumpGeometry = mergedOrThrow([
   paint(
-    new THREE.CylinderGeometry(0.1, 0.16, 0.9, 5),
-    PALETTE.props.trunk,
-  ).translate(0, 0.45, 0),
-  paint(
-    new THREE.ConeGeometry(0.85, 1.5, 6),
-    PALETTE.props.coniferFoliage,
-  ).translate(0, 1.55, 0),
-  paint(
-    new THREE.ConeGeometry(0.55, 1.1, 6),
-    PALETTE.props.coniferFoliage,
-  ).translate(0, 2.45, 0),
+    flatFacet(new THREE.CylinderGeometry(0.13, 0.21, 1.7, 5)),
+    PALETTE.landmarks.trunk,
+  )
+    .translate(0, 0.85, 0)
+    .rotateZ(0.1),
+  paint(flatFacet(new THREE.IcosahedronGeometry(1, 0)), "#ffffff")
+    .scale(1.15, 0.85, 1.0)
+    .translate(0, 2.05, 0),
+  paint(flatFacet(new THREE.IcosahedronGeometry(1, 0)), "#ffffff")
+    .scale(0.9, 0.7, 1.05)
+    .translate(0.38, 2.7, 0.12),
+  paint(flatFacet(new THREE.IcosahedronGeometry(1, 0)), "#ffffff")
+    .scale(0.75, 0.6, 0.8)
+    .translate(-0.3, 3.15, -0.1),
 ]);
 
-// Cloud blob (§6.4): three squashed icosahedra, one lobe shape.
+// Umbrella / mushroom valley tree (§4.4): thick tapered trunk + wide
+// flat-faceted 8-sided disc canopy — ~4.8 m canonical; the instance
+// scale in lib/props.ts spans the design's 4.5–8.5 m. The paint lives
+// in the geometry; the instance tint is a near-white gain.
+const umbrellaGeometry = mergedOrThrow([
+  paint(
+    flatFacet(new THREE.CylinderGeometry(0.2, 0.32, 4.2, 5)),
+    PALETTE.landmarks.trunk,
+  ).translate(0, 2.1, 0),
+  paint(
+    flatFacet(new THREE.CylinderGeometry(2.5, 1.7, 0.55, 8)),
+    PALETTE.landmarks.umbrellaGreen,
+  ).translate(0, 4.5, 0),
+]);
+
+// Boulder / crag spire (§4.4): the one shared flat-faceted
+// icosahedron, painted WHITE — the per-instance slate/sandstone color
+// rides instanceColor. Non-uniform stretch happens in the matrix.
+const boulderGeometry = paint(
+  flatFacet(new THREE.IcosahedronGeometry(1, 0)),
+  "#ffffff",
+);
+
+// Cloud blob (§4.4): three squashed flat-faceted icosahedra, one lobe.
 const CLOUD_BLOBS: ReadonlyArray<readonly [number, number, number]> = [
   [-0.9, 0, 0],
   [0.3, 0.25, 0.1],
@@ -68,28 +125,28 @@ const CLOUD_BLOBS: ReadonlyArray<readonly [number, number, number]> = [
 ];
 const cloudGeometry = mergedOrThrow(
   CLOUD_BLOBS.map(([x, y, z]) =>
-    paint(new THREE.IcosahedronGeometry(1, 0), PALETTE.props.cloud)
+    paint(
+      flatFacet(new THREE.IcosahedronGeometry(1, 0)),
+      PALETTE.landmarks.cloudWhite,
+    )
       .scale(1, 0.62, 0.8)
       .translate(x, y, z),
   ),
 );
 
-// Boulder (§6.3): the one shared icosahedron, at module scope like the
-// other prop geometries — an inline `new` in args would change the
-// geometry's identity on re-render, making R3F reconstruct the
-// InstancedMesh without re-running the set-once matrix pass.
-const boulderGeometry = new THREE.IcosahedronGeometry(1, 0);
-
-function Conifers() {
+// Trees (clump + umbrella) share the uniform-scale set-once pass.
+function TreeField({
+  geometry,
+  instances,
+}: {
+  geometry: THREE.BufferGeometry;
+  instances: TreeInstance[];
+}) {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const material = useMemo(
-    () => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap }),
-    [],
-  );
   useLayoutEffect(() => {
     const im = mesh.current;
     if (!im) return;
-    CONIFERS.forEach((t, i) => {
+    instances.forEach((t, i) => {
       scratch.p.set(t.x, t.y, t.z);
       scratch.q.setFromAxisAngle(UP, t.rotY);
       scratch.s.setScalar(t.scale);
@@ -99,25 +156,17 @@ function Conifers() {
     });
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
-  }, []);
+  }, [instances]);
   return (
     <instancedMesh
       ref={mesh}
-      args={[coniferGeometry, material, CONIFERS.length]}
+      args={[geometry, scatterMaterial, instances.length]}
     />
   );
 }
 
 function Boulders() {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const material = useMemo(
-    () =>
-      new THREE.MeshToonMaterial({
-        color: PALETTE.props.boulder,
-        gradientMap,
-      }),
-    [],
-  );
   useLayoutEffect(() => {
     const im = mesh.current;
     if (!im) return;
@@ -135,22 +184,20 @@ function Boulders() {
   return (
     <instancedMesh
       ref={mesh}
-      args={[boulderGeometry, material, BOULDERS.length]}
+      args={[boulderGeometry, scatterMaterial, BOULDERS.length]}
     />
   );
 }
 
 // The clouds drift slowly west and wrap — cosmetic motion, deliberately
-// not gated on the pause menu (the HUD design sanctions it).
-const CLOUD_DRIFT = 0.4;
-const CLOUD_WRAP = -650;
+// not gated on the pause menu (the HUD design sanctions it). The wrap
+// point (±780, beyond the ±580 scatter field) never re-enters the
+// 75 m spawn column around (0, −10).
+const CLOUD_DRIFT = 0.45;
+const CLOUD_WRAP = -780;
 
 function Clouds() {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const material = useMemo(
-    () => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap }),
-    [],
-  );
   const positions = useRef(CLOUDS.map((c) => ({ x: c.x, y: c.y, z: c.z })));
   useLayoutEffect(() => {
     const im = mesh.current;
@@ -185,7 +232,7 @@ function Clouds() {
   return (
     <instancedMesh
       ref={mesh}
-      args={[cloudGeometry, material, CLOUDS.length]}
+      args={[cloudGeometry, scatterMaterial, CLOUDS.length]}
     />
   );
 }
@@ -193,7 +240,8 @@ function Clouds() {
 export function Props() {
   return (
     <group>
-      <Conifers />
+      <TreeField geometry={clumpGeometry} instances={CLUMP_TREES} />
+      <TreeField geometry={umbrellaGeometry} instances={UMBRELLA_TREES} />
       <Boulders />
       <Clouds />
     </group>

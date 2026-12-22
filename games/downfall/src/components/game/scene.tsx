@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { PALETTE } from "@/lib/palette";
 import { keymap } from "./keymap";
 import { Terrain } from "./terrain";
+import { SkyIslands } from "./sky-islands";
 import { Character } from "./character";
 import { Airborne } from "./airborne";
 import { CameraRig } from "./camera-rig";
@@ -114,6 +115,11 @@ export default function Scene() {
       <Physics>
         <KeyboardControls map={keymap}>
           <Terrain />
+          {/* Sky islands mount inside <Physics>: their deck cuboids are
+              the only island colliders — the grounded character walks
+              the decks, and airborne landings on them are analytic via
+              lib surfaceHeight. */}
+          <SkyIslands />
           {/* Both self-gate on the game phase from the store. */}
           <Character />
           <Airborne />

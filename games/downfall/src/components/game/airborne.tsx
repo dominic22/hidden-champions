@@ -7,7 +7,8 @@ import * as THREE from "three";
 
 import { useGameStore, type AerialPhase } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
-import { WORLD, terrainHeight } from "@/lib/terrain";
+import { WORLD } from "@/lib/terrain";
+import { surfaceHeight } from "@/lib/sky-islands";
 import { Pilot } from "./pilot";
 import { Canopy } from "./canopy";
 import { Wingsuit } from "./wingsuit";
@@ -282,7 +283,8 @@ export function Airborne() {
     s.heading += turn * tune.turnRate * dt;
 
     // The landing float samples the ground BEFORE the move (a second
-    // terrainHeight call — pure math, free). The landing check below
+    // surfaceHeight call — pure math, free; the surface is terrain or a
+    // sky-island deck). The landing check below
     // keeps its own post-integration sample: never reuse this one
     // there (at −22 m/s a stale sample lands up to 1.1 m late).
     let forwardTarget = tune.forward;
@@ -295,7 +297,7 @@ export function Airborne() {
     let flareScale = 0;
     if (active === "gliding") {
       flareScale = 1;
-      const above = s.pos.y - terrainHeight(s.pos.x, s.pos.z);
+      const above = s.pos.y - surfaceHeight(s.pos.x, s.pos.z, s.pos.y);
       if (above < FLOAT.altitude) {
         const u = 1 - above / FLOAT.altitude;
         forwardTarget = THREE.MathUtils.lerp(tune.forward, FLOAT.forward, u);
@@ -339,11 +341,12 @@ export function Airborne() {
     // Deploy grace countdown (see DEPLOY_GRACE).
     if (s.graceT > 0) s.graceT -= dt;
 
-    // Analytic landing: exact terrain query, no tunneling through
+    // Analytic landing: exact surface query (terrain or sky-island
+    // deck), no tunneling through
     // slopes — at the dt clamp even a −22 m/s freefall steps ≤ 1.1 m,
     // inside the 2 m clearance. Skipped while the grace is live and
     // the craft is still rising (a jump's ascent is not a landing).
-    const ground = terrainHeight(s.pos.x, s.pos.z);
+    const ground = surfaceHeight(s.pos.x, s.pos.z, s.pos.y);
     if (s.pos.y - ground < LANDING_CLEARANCE && !(s.graceT > 0 && s.velY > 0)) {
       store.land(new THREE.Vector3(s.pos.x, ground + 1, s.pos.z));
       return;
