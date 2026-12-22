@@ -185,7 +185,7 @@ function applyEffects(
           );
           for (const e of affected) {
             if (!suspect.acquitted) {
-              suspect.revertedEliminations.push({ ...e, revertedBy });
+              suspect.revertedEliminations.push({ ...e, revertedBy, revertedByClueId: clueId });
               changes.restored.push({ suspectId: id, reason: effect.text });
             }
           }
@@ -194,8 +194,11 @@ function applyEffects(
       }
       case "suspicion": {
         const suspect = state.board[effect.suspectId];
-        if (suspect && !suspect.suspicions.includes(effect.reason)) {
-          suspect.suspicions.push(effect.reason);
+        if (
+          suspect &&
+          !suspect.suspicions.some((s) => s.clueId === clueId && s.reason === effect.reason)
+        ) {
+          suspect.suspicions.push({ clueId, reason: effect.reason });
           changes.suspicions.push({ suspectId: effect.suspectId, reason: effect.reason });
         }
         break;

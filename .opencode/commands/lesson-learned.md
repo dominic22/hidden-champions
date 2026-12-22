@@ -1,0 +1,1 @@
+../../.cursor/commands/lesson-learned.md

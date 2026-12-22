@@ -30,6 +30,13 @@ for (const [night, plan] of Object.entries(caseData.positions)) {
 
 // 2. Clue references
 for (const clue of caseData.clues) {
+  if (!clue.fact?.trim()) problems.push(`${clue.id}: missing one-line fact`);
+  else if (clue.fact.length > 160)
+    problems.push(`${clue.id}: fact too long (${clue.fact.length} chars, max 160)`);
+  if (!clue.icon?.trim())
+    problems.push(`${clue.id}: missing crime-board icon (single emoji/symbol)`);
+  else if (clue.icon.length > 8)
+    problems.push(`${clue.id}: icon should be a single emoji/symbol (got ${clue.icon.length} chars)`);
   const source = clue.source;
   if (source.type === "interrogation" && !people.has(source.personId))
     problems.push(`${clue.id}: unknown person`);
@@ -129,6 +136,7 @@ console.log(`Culprit: ${culprit?.name} (${culprit?.role})`);
 console.log(`Chain of evidence: ${chainCount} pieces`);
 console.log(`Missed chances after night 1: ${missedNight1}`);
 console.log(`Clues total: ${caseData.clues.length}`);
+console.log(`Icons on the crime board: ${caseData.clues.filter((c) => c.icon).length}`);
 
 if (problems.length > 0) {
   console.error(`\n✗ ${problems.length} problems:`);

@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Downfall — HUD mockup (dev slice · rev 2 final)</title>
+
+  <!-- Tailwind play CDN — needs internet. The config re-declares the exact
+       color tokens from games/downfall/src/app/globals.css (@theme), so every
+       class inside the frames below is valid Tailwind 4 in the real app.
+       (The CDN engine is v3; every utility used here — including the
+       [text-shadow:…] arbitrary property — exists in both v3 and v4.)
+       The game ships the system sans (font-sans, no webfont) — the mockup
+       matches; no font CDN. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "night-sky": "#0b1524",
+            "ink": "#0e1c30",
+            "panel": "#13233b",
+            "line": "#24405f",
+            "cloud": "#eaf2fa",
+            "muted": "#8fa5bd",
+            "sky": "#6db3f2",
+            "glow": "#ffd98a",
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ------------------------------------------------------------------
+       Scene stand-ins ONLY — the real background is the R3F canvas
+       (drei <Sky />, fog #bfd6ec, toon-shaded terrain). These gradients
+       are mockup props, NOT part of the HUD spec.
+    ------------------------------------------------------------------ */
+    .scene-sky {
+      background:
+        radial-gradient(85% 50% at 70% 86%, rgba(255, 217, 138, 0.5), rgba(255, 217, 138, 0) 55%),
+        linear-gradient(to bottom, #24406b 0%, #3f6fa8 30%, #7fa8d4 55%, #bfd6ec 76%, #c4d8c0 88%, #96b183 100%);
+    }
+    /* Low altitude: horizon rides high, pale fog band sits behind the
+       top-left cluster — the realistic worst case for the amber tint. */
+    .scene-low {
+      background:
+        radial-gradient(60% 30% at 78% 88%, rgba(255, 217, 138, 0.35), rgba(255, 217, 138, 0) 60%),
+        linear-gradient(to bottom, #bfd6ec 0%, #a9c8e4 18%, #8fa8d4 30%, #6d94b4 44%, #8aa06c 62%, #5c7a4e 82%, #41563c 100%);
+    }
+    /* Grounded: third-person view over terrain, fog band mid-frame. */
+    .scene-ground {
+      background:
+        radial-gradient(80% 40% at 50% 100%, rgba(234, 242, 250, 0.1), rgba(234, 242, 250, 0) 60%),
+        linear-gradient(to bottom, #3f6fa8 0%, #7fa8d4 22%, #bfd6ec 34%, #8aa06c 48%, #5c7a4e 72%, #41563c 100%);
+    }
+    /* Flat fog color (scene.tsx) — the proof frame's brutal backdrop. */
+    .scene-fog {
+      background: #bfd6ec;
+    }
+  </style>
+</head>
+
+<body class="bg-night-sky font-sans text-cloud antialiased">
+  <main class="mx-auto max-w-5xl px-6 py-10 sm:py-14">
+
+    <!-- ================= Page chrome (spec-sheet header) ================= -->
+    <header class="space-y-2">
+      <p class="text-xs font-medium uppercase tracking-widest text-muted">Downfall · dev-slice HUD · rev 2 — final · .opencode/design/downfall-hud</p>
+      <h1 class="text-xl font-semibold text-cloud">Instruments in-game · controls only in the Esc menu</h1>
+      <p class="max-w-2xl text-sm leading-relaxed text-muted">
+        Rev 2 is user-directed and final: <span class="text-cloud">zero commands visible during gameplay</span>, gliding or
+        grounded — the rev-1 hint subsystem is deleted. The floating-text cluster stays (world · glider state ·
+        altitude · speed, amber below 50&nbsp;m). Controls live in exactly one new surface: the Esc pause menu
+        (design.md §6) — the game's first interactive DOM. The markup inside the frames is the spec.
+      </p>
+    </header>
+
+    <!-- ================= 01 · GLIDING (no hint) ================= -->
+    <section class="mt-10">
+      <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-xs font-medium uppercase tracking-widest text-muted">01 · Gliding — instruments only, zero commands</h2>
+        <p class="text-xs text-muted">cluster top-left · root pointer-events-none · every pixel reaches the canvas</p>
+      </div>
+
+      <!-- Frame = stand-in for the fullscreen game (h-dvh in-game) -->
+      <div class="scene-sky relative h-[520px] overflow-hidden rounded-2xl ring-1 ring-line/60">
+
+        <!-- Overlay root — always mounted, never interactive during gameplay. -->
+        <div class="pointer-events-none absolute inset-0 z-10 select-none">
+          <!-- Cluster: shadow declared once here, inherited by all children. -->
+          <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+            <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Test World</p>
+            <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud" aria-live="polite">Glider open</p>
+            <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud"><span>247 m</span><span class="text-cloud/60"> · </span><span>24 m/s</span></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <p class="max-w-3xl text-xs leading-relaxed text-muted">
+          What is <span class="text-cloud">not</span> here, per the user's binding feedback: no bottom hint, no
+          "press F", no amber key glyph, nothing to arm, fade or dismiss. Values arrive integer-throttled from the
+          controllers via individual zustand selectors; the phase chip is <code class="text-cloud">aria-live</code>.
+          While the scene loads, this renders beside the existing
+          <code class="text-cloud">Loading world…</code> placeholder with true spawn values.
+        </p>
+      </div>
+    </section>
+
+    <!-- ================= 02 + 03 · LOW ALTITUDE / GROUNDED ================= -->
+    <section class="mt-12">
+      <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-xs font-medium uppercase tracking-widest text-muted">02 · 03 · The other two gameplay frames — still no hint</h2>
+        <p class="text-xs text-muted">amber is an instrument state, kept per user decision</p>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <figure class="space-y-2">
+          <!-- Low altitude: fog band directly behind the cluster. -->
+          <div class="scene-low relative h-72 overflow-hidden rounded-2xl ring-1 ring-line/60">
+            <div class="pointer-events-none absolute inset-0 z-10 select-none">
+              <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Test World</p>
+                <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Glider open</p>
+                <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud"><span class="text-glow">42 m</span><span class="text-cloud/60"> · </span><span>24 m/s</span></p>
+              </div>
+            </div>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="text-cloud">Gliding below 50 m.</span> Only the altitude span flips to
+            <code class="text-cloud">text-glow</code> — "brace for landing." An instrument state, not a command,
+            so it survived the purge. This is the realistic worst-case backdrop for it (proof frame below).
+          </figcaption>
+        </figure>
+
+        <figure class="space-y-2">
+          <!-- Grounded: character phase. -->
+          <div class="scene-ground relative h-72 overflow-hidden rounded-2xl ring-1 ring-line/60">
+            <div class="pointer-events-none absolute inset-0 z-10 select-none">
+              <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Test World</p>
+                <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Glider closed</p>
+                <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud"><span>12 m</span><span class="text-cloud/60"> · </span><span>4 m/s</span></p>
+              </div>
+            </div>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="text-cloud">Grounded.</span> The chip announces the landing; altitude becomes terrain
+            height, speed the walk/run value (0–8 m/s, same integer throttle from the character controller). The
+            amber tint never applies grounded — it is gliding-only. Redeploy via <code class="text-cloud">F</code>
+            is taught in the menu + README, nowhere on this screen.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ================= 04 · ESC MENU (over gliding, interactive) ================= -->
+    <section class="mt-12">
+      <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-xs font-medium uppercase tracking-widest text-muted">04 · Esc menu — the only place controls exist</h2>
+        <p class="text-xs text-muted">world frozen · cluster hidden · pointer-events-auto lives only here</p>
+      </div>
+
+      <div id="frame-04" class="scene-sky relative h-[520px] overflow-hidden rounded-2xl ring-1 ring-line/60">
+        <div class="pointer-events-none absolute inset-0 z-10 select-none">
+
+          <!-- While the menu is open the cluster is UNMOUNTED (design.md §6):
+               the menu is the only text on screen. The demo swaps these two. -->
+          <div id="cluster-04" class="hidden absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+            <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Test World</p>
+            <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Glider open</p>
+            <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud"><span>247 m</span><span class="text-cloud/60"> · </span><span>24 m/s</span></p>
+          </div>
+
+          <!-- Menu overlay: scrim + centered panel. -->
+          <div id="menu-04" class="pointer-events-auto absolute inset-0 z-20 flex items-center justify-center px-4">
+            <!-- Scrim: a click resumes. -->
+            <div id="scrim-04" aria-hidden="true" class="absolute inset-0 bg-night-sky/60"></div>
+
+            <div role="dialog" aria-modal="true" aria-labelledby="df-pause-title" class="relative w-full max-w-sm rounded-2xl border border-line bg-panel px-6 py-6 shadow-2xl">
+              <h2 id="df-pause-title" class="text-base font-semibold uppercase tracking-widest text-cloud">Paused</h2>
+
+              <ul role="list" class="mt-5 flex flex-col gap-2.5">
+                <li class="flex items-center gap-3 text-sm">
+                  <kbd class="inline-flex w-32 items-center justify-center rounded-md border border-line bg-ink px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cloud">WASD / arrows</kbd>
+                  <span class="text-muted">Move · steer the glider</span>
+                </li>
+                <li class="flex items-center gap-3 text-sm">
+                  <kbd class="inline-flex w-32 items-center justify-center rounded-md border border-line bg-ink px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cloud">Shift</kbd>
+                  <span class="text-muted">Run</span>
+                </li>
+                <li class="flex items-center gap-3 text-sm">
+                  <kbd class="inline-flex w-32 items-center justify-center rounded-md border border-line bg-ink px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cloud">Space</kbd>
+                  <span class="text-muted">Jump</span>
+                </li>
+                <!-- F renders exactly like every other key — "no controls!" -->
+                <li class="flex items-center gap-3 text-sm">
+                  <kbd class="inline-flex w-32 items-center justify-center rounded-md border border-line bg-ink px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cloud">F</kbd>
+                  <span class="text-muted">Deploy glider (mid-air)</span>
+                </li>
+                <li class="flex items-center gap-3 text-sm">
+                  <kbd class="inline-flex w-32 items-center justify-center rounded-md border border-line bg-ink px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cloud">Esc</kbd>
+                  <span class="text-muted">Open &amp; close this menu</span>
+                </li>
+              </ul>
+
+              <!-- The game's first interactive element. Focus lands here on open. -->
+              <button id="resume-04" type="button" class="mt-6 w-full rounded-lg border border-line bg-ink px-4 py-2.5 text-sm font-semibold uppercase tracking-widest text-cloud transition-colors hover:border-sky/70 hover:text-sky focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky/80">Resume</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p class="max-w-3xl text-xs leading-relaxed text-muted">
+          <span class="text-cloud">Demo:</span> click the scrim or <span class="text-cloud">Resume</span> to close
+          (the cluster reappears, exactly as spec'd — it unmounts while the menu is open). Three close paths in the
+          real game: Escape, Resume, scrim click. While open, the glider holds position mid-air and the character's
+          input is disabled; sky and camera keep rendering (design.md §6).
+        </p>
+        <button id="reopen-04" type="button" class="cursor-pointer inline-flex items-center gap-2 text-xs text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky/80">
+          <kbd class="inline-flex w-32 items-center justify-center rounded-md border border-line bg-ink px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cloud">Esc</kbd>
+          <span>reopen the menu (demo)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= 05 · MENU OVER GROUNDED (static) ================= -->
+    <section class="mt-12">
+      <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-xs font-medium uppercase tracking-widest text-muted">05 · Same menu over grounded — identical markup</h2>
+        <p class="text-xs text-muted">the menu needs no phase awareness; the pause makes phases irrelevant</p>
+      </div>
+
+      <div class="scene-ground relative h-80 overflow-hidden rounded-2xl ring-1 ring-line/60">
+        <div class="pointer-events-none absolute inset-0 z-10 select-none">
+          <div class="pointer-events-auto absolute inset-0 z-20 flex items-center justify-center px-4">
+            <div aria-hidden="true" class="absolute inset-0 bg-night-sky/60"></div>
+            <div role="dialog" aria-modal="true" aria-labelledby="df-pause-title-2" class="relative w-full max-w-sm rounded-2xl border border-line bg-panel px-6 py-6 shadow-2xl">
+              <h2 id="df-pause-title-2" class="text-base font-semibold uppercase tracking-widest text-cloud">Paused</h2>
+              <ul role="list" class="mt-5 flex flex-col gap-2.5">
+                <li class="flex items-center gap-3 text-sm">
+                  <kbd class="inline-flex w-32 items-center justify-center rounded-md border border-line bg-ink px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cloud">WASD / arrows</kbd>
+                  <span class="text-muted">Move · steer the glider</span>
+                </li>
+                <li class="flex items-center gap-3 text-sm">
+                  <kbd class="inline-flex w-32 items-center justify-center rounded-md border border-line bg-ink px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cloud">Shift</kbd>
+                  <span class="text-muted">Run</span>
+                </li>
+                <li class="flex items-center gap-3 text-sm">
+                  <kbd class="inline-flex w-32 items-center justify-center rounded-md border border-line bg-ink px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cloud">Space</kbd>
+                  <span class="text-muted">Jump</span>
+                </li>
+                <li class="flex items-center gap-3 text-sm">
+                  <kbd class="inline-flex w-32 items-center justify-center rounded-md border border-line bg-ink px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cloud">F</kbd>
+                  <span class="text-muted">Deploy glider (mid-air)</span>
+                </li>
+                <li class="flex items-center gap-3 text-sm">
+                  <kbd class="inline-flex w-32 items-center justify-center rounded-md border border-line bg-ink px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-cloud">Esc</kbd>
+                  <span class="text-muted">Open &amp; close this menu</span>
+                </li>
+              </ul>
+              <button type="button" class="mt-6 w-full rounded-lg border border-line bg-ink px-4 py-2.5 text-sm font-semibold uppercase tracking-widest text-cloud transition-colors hover:border-sky/70 hover:text-sky focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky/80">Resume</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="mt-3 max-w-3xl text-xs leading-relaxed text-muted">
+        The scrim normalizes any backdrop — bright sky or dark terrain — so the panel needs exactly one treatment.
+        Note what the panel does <span class="text-cloud">not</span> contain: no settings, no map, no world switch.
+        Dev-slice scope is controls + Resume, nothing else.
+      </p>
+    </section>
+
+    <!-- ================= 06 · WORST-CASE READABILITY PROOF ================= -->
+    <section class="mt-12">
+      <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-xs font-medium uppercase tracking-widest text-muted">06 · Readability proof — the shadow is load-bearing</h2>
+        <p class="text-xs text-muted">backdrop = flat fog #bfd6ec from scene.tsx, the brightest thing in the world</p>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <figure class="space-y-2">
+          <!-- Spec: WITH the inherited text-shadow. -->
+          <div class="scene-fog relative h-64 overflow-hidden rounded-2xl ring-1 ring-line/60">
+            <div class="pointer-events-none absolute inset-0 z-10 select-none">
+              <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6 [text-shadow:0_1px_3px_rgba(11,21,36,0.65),0_0_12px_rgba(11,21,36,0.4)]">
+                <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Test World</p>
+                <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Glider open</p>
+                <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud"><span class="text-glow">42 m</span><span class="text-cloud/60"> · </span><span>24 m/s</span></p>
+              </div>
+            </div>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="text-cloud">With the spec'd shadow.</span> The night-sky contact edge carries the glyphs —
+            this is the rev-1 technique, unchanged, and the reason no box or scrim is allowed in-game.
+          </figcaption>
+        </figure>
+
+        <figure class="space-y-2">
+          <!-- Counter-example: identical markup, shadow removed. -->
+          <div class="scene-fog relative h-64 overflow-hidden rounded-2xl ring-1 ring-line/60">
+            <div class="pointer-events-none absolute inset-0 z-10 select-none">
+              <div class="absolute left-4 top-4 flex flex-col gap-0.5 sm:left-6 sm:top-6">
+                <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud/85">Test World</p>
+                <p class="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud">Glider open</p>
+                <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud"><span class="text-glow">42 m</span><span class="text-cloud/60"> · </span><span>24 m/s</span></p>
+              </div>
+            </div>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="text-cloud">Shadow removed (not the spec).</span> Honest numbers: on this flat fog color
+            the raw composites are ≈ 1.3:1 for <code class="text-cloud">cloud</code> and ≈ 1.1:1 for
+            <code class="text-cloud">glow</code> — WCAG fails on math alone. The shadow is the mechanism; the
+            trade-off is recorded in design.md §13. (In practice the top-left corner usually sits on the darker
+            upper sky — this frame is the extreme, not the typical frame.)
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ================= Palette legend ================= -->
+    <section class="mt-12">
+      <h2 class="text-xs font-medium uppercase tracking-widest text-muted">Tokens — from games/downfall/src/app/globals.css (@theme)</h2>
+      <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div class="flex items-center gap-2 rounded-lg border border-line/40 bg-ink/40 px-3 py-2"><span class="h-3.5 w-3.5 rounded-sm bg-night-sky ring-1 ring-line"></span><span class="text-xs text-muted">night-sky <span class="text-cloud">#0b1524</span></span></div>
+        <div class="flex items-center gap-2 rounded-lg border border-line/40 bg-ink/40 px-3 py-2"><span class="h-3.5 w-3.5 rounded-sm bg-ink ring-1 ring-line"></span><span class="text-xs text-muted">ink <span class="text-cloud">#0e1c30</span></span></div>
+        <div class="flex items-center gap-2 rounded-lg border border-line/40 bg-ink/40 px-3 py-2"><span class="h-3.5 w-3.5 rounded-sm bg-panel ring-1 ring-line"></span><span class="text-xs text-muted">panel <span class="text-cloud">#13233b</span></span></div>
+        <div class="flex items-center gap-2 rounded-lg border border-line/40 bg-ink/40 px-3 py-2"><span class="h-3.5 w-3.5 rounded-sm bg-line"></span><span class="text-xs text-muted">line <span class="text-cloud">#24405f</span></span></div>
+        <div class="flex items-center gap-2 rounded-lg border border-line/40 bg-ink/40 px-3 py-2"><span class="h-3.5 w-3.5 rounded-sm bg-cloud"></span><span class="text-xs text-muted">cloud <span class="text-cloud">#eaf2fa</span></span></div>
+        <div class="flex items-center gap-2 rounded-lg border border-line/40 bg-ink/40 px-3 py-2"><span class="h-3.5 w-3.5 rounded-sm bg-muted"></span><span class="text-xs text-muted">muted <span class="text-cloud">#8fa5bd</span></span></div>
+        <div class="flex items-center gap-2 rounded-lg border border-line/40 bg-ink/40 px-3 py-2"><span class="h-3.5 w-3.5 rounded-sm bg-sky"></span><span class="text-xs text-muted">sky <span class="text-cloud">#6db3f2</span></span></div>
+        <div class="flex items-center gap-2 rounded-lg border border-line/40 bg-ink/40 px-3 py-2"><span class="h-3.5 w-3.5 rounded-sm bg-glow"></span><span class="text-xs text-muted">glow <span class="text-cloud">#ffd98a</span></span></div>
+      </div>
+      <p class="mt-3 text-xs leading-relaxed text-muted">
+        Rev-2 usage: cloud = primary text &amp; keycaps · cloud/85 = world name · cloud/60 = separator ·
+        <span class="text-cloud">glow = the altitude instrument below 50 m only — never controls copy</span> ·
+        sky = focus/hover affordance · muted = menu action text · panel/ink/line = menu chrome (reserved for
+        exactly this since round 1) · night-sky = scrim + text-shadow color. (Legend cards are spec-sheet chrome,
+        not HUD elements.)
+      </p>
+    </section>
+
+  </main>
+
+  <!-- =================================================================
+       Demo script — a stand-in for design.md §6 (menu open/close):
+       scrim click / Resume click close the menu and un-hide the cluster
+       (the real HUD unmounts it); the "Esc" button reopens. The real
+       game has no JS beyond the window keydown listener and two store
+       calls; Escape is not bound globally here so the reviewer's
+       keyboard stays free.
+  ================================================================= -->
+  <script>
+    (() => {
+      const menu = document.getElementById("menu-04");
+      const cluster = document.getElementById("cluster-04");
+      const close = () => {
+        menu.classList.add("hidden");          // menu unmounts in the real code
+        cluster.classList.remove("hidden");    // cluster remounts with live values
+      };
+      const open = () => {
+        menu.classList.remove("hidden");
+        cluster.classList.add("hidden");
+      };
+      document.getElementById("scrim-04").addEventListener("click", close);
+      document.getElementById("resume-04").addEventListener("click", close);
+      document.getElementById("reopen-04").addEventListener("click", open);
+    })();
+  </script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { HouseMap } from "@/components/house-map";
+import { Expandable } from "@/components/expandable";
 import { avatarDataUri } from "@/lib/avatars";
 import { isStanding, peopleAtLocation } from "@/lib/engine";
 import type { LastAction } from "@/lib/store";
@@ -116,7 +117,21 @@ function ActionResult({ caseData, slotLabel, action, onProceed }: ActionResultPr
               </span>
             )}
           </div>
-          <p className="mt-1.5 text-sm leading-relaxed text-cream/90">{clue.text}</p>
+          <p className="mt-1.5 text-sm font-medium leading-relaxed text-cream">
+            {clue.fact}
+          </p>
+          <Expandable
+            className="mt-1"
+            label={
+              clue.source.type === "interrogation"
+                ? "Aussage im Wortlaut"
+                : "Fund im Detail"
+            }
+          >
+            <p className="border-l-2 border-line/60 pl-2.5 text-sm italic leading-relaxed text-cream/70">
+              {clue.text}
+            </p>
+          </Expandable>
         </div>
       ))}
 
@@ -125,26 +140,26 @@ function ActionResult({ caseData, slotLabel, action, onProceed }: ActionResultPr
           <p className="font-display text-xs uppercase tracking-widest text-gold">
             Das Netz zieht sich enger
           </p>
-          <ul className="mt-1.5 flex flex-col gap-1.5 text-sm">
+          <ul className="mt-1.5 flex flex-col gap-1 text-sm leading-snug">
             {action.changes.eliminated.map((c, i) => (
               <li key={`e-${i}`}>
-                <span className="text-blood">✕ kippt</span>{" "}
-                <span className="font-display">{suspectName(c.suspectId)}</span>
-                <span className="block text-xs leading-snug text-muted">{c.reason}</span>
+                <span className="text-blood">✕</span>{" "}
+                <span className="font-display">{suspectName(c.suspectId)}</span>{" "}
+                <span className="text-xs text-muted">— {c.reason}</span>
               </li>
             ))}
             {action.changes.restored.map((c, i) => (
               <li key={`r-${i}`}>
-                <span className="text-gold">↺ steht wieder auf</span>{" "}
-                <span className="font-display">{suspectName(c.suspectId)}</span>
-                <span className="block text-xs leading-snug text-muted">{c.reason}</span>
+                <span className="text-gold">↺</span>{" "}
+                <span className="font-display">{suspectName(c.suspectId)}</span>{" "}
+                <span className="text-xs text-muted">— {c.reason}</span>
               </li>
             ))}
             {action.changes.suspicions.map((c, i) => (
               <li key={`s-${i}`}>
-                <span className="text-blood">⚠ Verdachtsmoment</span>{" "}
-                <span className="font-display">{suspectName(c.suspectId)}</span>
-                <span className="block text-xs leading-snug text-muted">{c.reason}</span>
+                <span className="text-blood">⚠</span>{" "}
+                <span className="font-display">{suspectName(c.suspectId)}</span>{" "}
+                <span className="text-xs text-muted">— {c.reason}</span>
               </li>
             ))}
           </ul>
@@ -409,12 +424,14 @@ export function Planning({
                 </div>
               </div>
 
-              <p className="mt-3 text-sm leading-relaxed text-muted">
-                {selectedSuspect.profile}
-              </p>
-              <p className="mt-2 rounded-sm border border-line/60 bg-ink/40 p-2 text-sm italic leading-relaxed text-cream/80">
+              <p className="mt-3 rounded-sm border border-line/60 bg-ink/40 p-2 text-sm italic leading-relaxed text-cream/80">
                 {selectedSuspect.claim}
               </p>
+              <Expandable className="mt-2" label="Mehr zur Person">
+                <p className="text-sm leading-relaxed text-muted">
+                  {selectedSuspect.profile}
+                </p>
+              </Expandable>
 
               <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] uppercase tracking-widest">
                 {isInterrogated(selectedSuspect.id) && (
@@ -449,8 +466,8 @@ export function Planning({
 
               {suspectState?.suspicions.length ? (
                 <ul className="mt-2 list-disc pl-4 text-xs leading-snug text-muted">
-                  {suspectState.suspicions.map((reason) => (
-                    <li key={reason}>{reason}</li>
+                  {suspectState.suspicions.map((suspicion) => (
+                    <li key={`${suspicion.clueId}-${suspicion.reason}`}>{suspicion.reason}</li>
                   ))}
                 </ul>
               ) : null}

@@ -41,11 +41,9 @@ export function Identification({ caseData, state, onIdentify, onClose }: Identif
         </div>
 
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Sie sind der Detektiv — kein Staatsanwalt. Aber der Name, den Sie am Ende nennen, muss
-          vor jedem Gericht der Welt bestehen. Ihr Raster ist ein Werkzeug, kein Urteil: Auch
-          ausgeschlossene Gesichter dürfen benannt werden — mancher Ausschluss war auf einer Lüge
-          gebaut. Wer falsch liegt, verbrennt einen Fehlgriff und entlastet den Unschuldigen
-          endgültig. Nach drei Fehlgriffen nimmt man Ihnen den Fall ab. Beweisstand:{" "}
+          Falsch benennen kostet einen Fehlgriff — nach drei ist der Fall weg. Auch
+          ausgeschlossene Gesichter dürfen benannt werden: Mancher Ausschluss war auf
+          einer Lüge gebaut. Beweisstand:{" "}
           <span className="text-gold">
             {chainCollected} von {chain.length}
           </span>{" "}
@@ -146,8 +144,8 @@ export function Identification({ caseData, state, onIdentify, onClose }: Identif
 
             {selectedState?.suspicions.length ? (
               <ul className="mt-2 list-disc pl-4 text-xs text-muted">
-                {selectedState.suspicions.map((reason) => (
-                  <li key={reason}>{reason}</li>
+                {selectedState.suspicions.map((suspicion) => (
+                  <li key={`${suspicion.clueId}-${suspicion.reason}`}>{suspicion.reason}</li>
                 ))}
               </ul>
             ) : null}

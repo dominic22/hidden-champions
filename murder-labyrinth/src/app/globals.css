@@ -59,6 +59,31 @@ label:has(input:not(:disabled)) {
   opacity: 0.45;
 }
 
+/* Crime board: evidence pins pop in, slightly tilted like pushed into cork. */
+@keyframes ml-pin-in {
+  from {
+    transform: scale(0.5) rotate(-10deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.ml-pin {
+  animation: ml-pin-in 0.4s ease-out;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+}
+
+.ml-pin:nth-child(3n + 1) {
+  rotate: -2.5deg;
+}
+
+.ml-pin:nth-child(3n + 2) {
+  rotate: 2deg;
+}
+
 /* Rubber-stamp effect for the accusation stamp. */
 .ml-stempel {
   border: 2px solid var(--ml-blood);
