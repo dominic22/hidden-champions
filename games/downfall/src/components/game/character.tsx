@@ -8,6 +8,7 @@ import { Ecctrl, type EcctrlHandle } from "ecctrl";
 
 import { useGameStore } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
+import { Pilot } from "./pilot";
 
 export function Character() {
   const ecctrl = useRef<EcctrlHandle>(null);
@@ -25,6 +26,7 @@ export function Character() {
     // Mirror the live position into the shared tracking object for the
     // camera rig — reading the handle avoids re-rendering per frame.
     playerTracking.pos.copy(handle.currPos);
+    playerTracking.moveSpeed = handle.moveSpeed;
 
     // HUD values, integer-throttled (no per-frame renders).
     const alt = Math.round(handle.currPos.y);
@@ -61,15 +63,9 @@ export function Character() {
       enableToggleRun={false}
       enable={!menuOpen}
     >
-      {/* Placeholder body — replaced by a real model later. */}
-      <mesh position={[0, 0.15, 0]} castShadow>
-        <capsuleGeometry args={[0.3, 0.6, 8, 16]} />
-        <meshToonMaterial color="#e05656" />
-      </mesh>
-      <mesh position={[0, 0.75, 0]}>
-        <sphereGeometry args={[0.22, 16, 16]} />
-        <meshToonMaterial color="#f2d6b8" />
-      </mesh>
+      {/* The authored pilot: faces +z — ecctrl's autoBalance yaws the
+          body's +z along movement and children inherit it. */}
+      <Pilot mode="grounded" />
     </Ecctrl>
   );
 }

@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { useGameStore } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
 import { WORLD, terrainHeight } from "@/lib/terrain";
+import { Pilot } from "./pilot";
 
 // Glide tuning (metres, seconds).
 const GLIDE = {
@@ -104,11 +105,10 @@ export function Glider() {
 
   return (
     <group ref={group}>
-      {/* Placeholder body — replaced by a real model later. */}
-      <mesh position={[0, -0.2, 0]}>
-        <capsuleGeometry args={[0.3, 0.6, 8, 16]} />
-        <meshToonMaterial color="#e05656" />
-      </mesh>
+      {/* The authored pilot hangs here in its gliding pose; its pendulum
+          sway lives inside the Pilot component, in a child group of this
+          root (the root's rotation is overwritten every frame above). */}
+      <Pilot mode="gliding" />
       {/* Canopy above and slightly ahead of the pilot — the trailing
           camera keeps the body clear of it that way. */}
       <mesh position={[0, 1.1, 0.3]} rotation={[0.18, 0, 0]}>
