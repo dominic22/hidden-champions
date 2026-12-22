@@ -124,8 +124,9 @@ const CANOPY_CLOSE_K = 14;
 // ascent cannot be a landing. Without it, F pressed on the way up
 // inside the 2 m clearance snaps the mount to the ground mid-rise
 // (the pop this slice exists to kill). Descending or level deploys
-// land immediately (the "land, not hover" rule); after the grace the
-// check is unconditional again, so the hop crests, descends into the
+// land immediately (the "land, don't linger" rule — "hover" now names
+// the real S-brake mechanic); after the grace the check is
+// unconditional again, so the hop crests, descends into the
 // clearance, and lands normally.
 const DEPLOY_GRACE = 0.3;
 
@@ -331,6 +332,23 @@ export function Airborne() {
         // −2.2 at touchdown, monotonic with ≥ 1.5 m/s of margin).
         flareScale = 1 - u;
       }
+      // Hold S to hover — the stay-still beat (BotW's "pick your
+      // spot"): the backward key brakes the cruise to a standstill.
+      // Horizontal only — the canopy keeps sinking at the live
+      // (float-composed) target, so a hover can ride all the way to
+      // a soft touchdown. The gate composes AFTER the float so hover
+      // wins on forward while the float's sink still applies; FLARE
+      // is sink-only and rides along untouched. A held key read per
+      // frame — no edge-detect, no lock: a mid-hover F or Shift state
+      // switch just leaves this branch and the ease re-targets, and a
+      // redeploy under a still-held S re-brakes from the live run
+      // speed (no snap). The same forwardEase governs both ways —
+      // 8 ↔ 0 in ~0.77 s (90%), a ~2.7 m stop distance — and the
+      // heading steering above keeps working at zero speed: turn in
+      // place to aim, release to depart on the new heading. The HUD
+      // readout is s.forward (it shows the 0), and the camera's
+      // speed-scaled smoothing clamps at its k-5 floor.
+      if (input.backward) forwardTarget = 0;
     }
 
     // Authored flight: forward speed and vertical speed both ease

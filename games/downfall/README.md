@@ -38,8 +38,9 @@ What follows from that:
    steering with banking turns and a damped sink — it reads as a light
    aircraft, not a falling rock. And it is deliberately _authored, not
    simulated_: the glider is not a physics body, it's tuned transform math
-   (constant forward momentum, vertical speed eased toward terminal
-   velocity, analytic terrain landing). If it feels right, it is right.
+   (a cruise you can brake to a standstill, vertical speed eased toward
+   terminal velocity, analytic terrain landing). If it feels right, it
+   is right.
 3. **Many worlds, one verb.** Landing is not the end of the glide, it's a
    pause in it: jump, press F, and you're flying again. The loop — glide,
    land, explore, jump, glide — is one continuous verb, and it carries
@@ -148,6 +149,7 @@ procedural art (no model or texture assets) · no glide resource model
 | `Shift` (hold)           | Run · hold in air for jumpsuit                             |
 | `Space`                  | Jump · press again mid-air (double jump)                   |
 | `F` (while airborne)     | Open & close glider (mid-air)                              |
+| `S` / `↓` (while gliding) | Brake to a hover — hold to stay still, release to cruise    |
 | Mouse (click to capture) | Orbit the camera · `Esc` releases                          |
 | `Esc`                    | Open/close pause menu (game pauses; controls listed there) |
 
