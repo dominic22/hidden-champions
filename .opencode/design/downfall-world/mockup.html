@@ -117,11 +117,12 @@
         </span>
       </div>
       <figcaption class="text-xs leading-relaxed text-muted">
-        <span class="font-semibold text-cloud">01 · World Design (Windcrag):</span> Inverted-crag floating sky-islands
-        (<code class="text-cloud">y = 166–344 m</code>) over twin faceted grey-lavender canyon walls and sunlit emerald/olive
-        terraces, split by a winding <code class="text-cloud">#199ab0</code> turquoise river, spanned by the Chasm Rope
-        Bridge (<code class="text-cloud">y = 94 m</code>), flanked by the terracotta-roofed Cliffside Bastion and Sailor&rsquo;s
-        Tinker Cove (striped-sail tavern + lattice watchtower + piers).
+        <span class="font-semibold text-cloud">01 · World Design (Windcrag — rev 2.1 enriched):</span> Floating sky-islands
+        (<code class="text-cloud">y = 166–344 m</code>, stone arches, rope sky-bridges &amp; skyfall mist) over sheer faceted
+        grey-lavender canyon cliffs with cascading waterfalls and rope-fenced switchback trails; the flag-hung Chasm Rope
+        Bridge (<code class="text-cloud">y = 94 m</code>); the 3-tower Cliffside Bastion with stone viaduct &amp; wooden cargo
+        crane; the East Cliff striped-awning Trader Outpost; and Sailor&rsquo;s Tinker Cove (striped-sail tavern, blazing
+        beacon lighthouse, piers &amp; moored skiff).
       </figcaption>
     </figure>
 
@@ -130,21 +131,21 @@
       <div class="frame-16-9 relative w-full overflow-hidden rounded-2xl border border-line bg-ink">
         <img
           src="../downfall-visuals/02-character.png"
-          alt="The Skyfarer character turnaround sheet — front, three-quarter, side, and back views in flat-shaded low-poly style"
+          alt="The Skyfarer character turnaround sheet — front, three-quarter, side, and back views with rigger backpack, lantern, coiled rope, wind vane, brass gauntlets, and shin wraps"
           class="h-full w-full object-cover"
         />
         <span class="absolute bottom-3 right-3 rounded-md bg-night-sky/80 px-2.5 py-1 font-mono text-[10px] text-cloud ring-1 ring-line">
-          02-character.png · The Skyfarer (1.25 m, faces +z)
+          02-character.png · The Skyfarer (1.25 m, enriched rigger kit)
         </span>
       </div>
       <figcaption class="text-xs leading-relaxed text-muted">
-        <span class="font-semibold text-cloud">02 · Character Design (The Skyfarer):</span> Four-angle low-poly turnaround.
-        Peaked rust-crimson hood &amp; trailing wind-scarf (<code class="text-cloud">#c84b39</code>), brass flight goggles
-        (<code class="text-cloud">#d19b3e</code>) with cyan lenses (<code class="text-cloud">#6ce5ee</code>), flared
-        cerulean-teal tunic (<code class="text-cloud">#267388</code>) trimmed in cream sailcloth
-        (<code class="text-cloud">#f2e5cb</code>), earth-leather trousers (<code class="text-cloud">#5d412f</code>),
-        cuffed espresso gloves/boots (<code class="text-cloud">#39251b</code>), and carved tinker pack
-        (<code class="text-cloud">#7d4e2d</code>) with stowed wooden glider spars.
+        <span class="font-semibold text-cloud">02 · Character Design (The Skyfarer — enriched kit):</span> Peaked rust hood
+        &amp; striped wind-scarf (<code class="text-cloud">#c84b39</code>), brass/cyan aviator goggles
+        (<code class="text-cloud">#d19b3e</code> / <code class="text-cloud">#6ce5ee</code>), gold-embroidered cerulean tunic
+        (<code class="text-cloud">#267388</code>) with cross-chest leather harness, glowing cyan-centered altimeter belt buckle +
+        coin pouches, leather gauntlets with brass wing-clasps, padded trousers, cream cloth shin wraps, buckled flight boots, and
+        a handcrafted rigger&rsquo;s pack (rolled sailcloth, coiled rope, stowed spars, spinning brass wind-vane &amp; warm
+        dangling <code class="text-cloud">#ff8e3c</code> lantern).
       </figcaption>
     </figure>
 
@@ -364,32 +365,53 @@
     <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <!-- Blueprint A: Skyfarer Grounded -->
       <div class="rounded-xl border border-line bg-panel p-4">
-        <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-sky">Grounded · 1.25 m rig</p>
+        <p class="mb-2 text-xs font-semibold uppercase tracking-widest text-sky">Grounded · 1.25 m Enriched Rig</p>
         <svg viewBox="0 0 180 220" class="mx-auto h-56">
           <line x1="20" y1="22" x2="20" y2="202" stroke="#24405f" stroke-width="1"/>
           <text x="11" y="118" class="dim-strong" transform="rotate(-90 11 118)">1.25 m</text>
+          <!-- diagonal wind-vane peeking behind shoulder -->
+          <line x1="108" y1="62" x2="126" y2="24" stroke="#7d4e2d" stroke-width="3"/>
+          <line x1="120" y1="22" x2="132" y2="26" stroke="#d19b3e" stroke-width="2"/>
+          <line x1="124" y1="18" x2="128" y2="30" stroke="#d19b3e" stroke-width="2"/>
           <!-- pointed hood + head + goggles -->
           <polygon points="90,16 66,52 114,52" fill="#c84b39"/>
           <circle cx="90" cy="54" r="17" fill="#efb98c"/>
           <rect x="70" y="38" width="40" height="7" rx="3" fill="#d19b3e"/>
           <circle cx="81" cy="41.5" r="4.2" fill="#6ce5ee"/>
           <circle cx="99" cy="41.5" r="4.2" fill="#6ce5ee"/>
-          <!-- scarf tail -->
-          <polygon points="96,68 134,76 130,86 94,76" fill="#c84b39"/>
-          <!-- flared tunic + cream hem -->
+          <!-- scarf tail with cream stripe -->
+          <polygon points="96,68 136,76 132,86 94,76" fill="#c84b39"/>
+          <polygon points="126,74 136,76 132,86 123,83" fill="#f2e5cb"/>
+          <!-- flared tunic + gold-embroidered cream hem + cross harness -->
           <polygon points="73,70 107,70 115,126 65,126" fill="#267388"/>
-          <polygon points="65,121 115,121 116,127 64,127" fill="#f2e5cb"/>
-          <!-- sleeves + cuffed gloves -->
-          <rect x="57" y="73" width="12" height="48" rx="3" fill="#267388"/>
-          <rect x="111" y="73" width="12" height="48" rx="3" fill="#267388"/>
-          <circle cx="63" cy="125" r="6.5" fill="#39251b"/>
-          <circle cx="117" cy="125" r="6.5" fill="#39251b"/>
-          <!-- trousers + boots -->
-          <rect x="72" y="127" width="14" height="60" fill="#5d412f"/>
-          <rect x="94" y="127" width="14" height="60" fill="#5d412f"/>
+          <line x1="76" y1="71" x2="105" y2="104" stroke="#5d412f" stroke-width="3.5"/>
+          <line x1="104" y1="71" x2="75" y2="104" stroke="#5d412f" stroke-width="3.5"/>
+          <polygon points="65,120 115,120 116,127 64,127" fill="#f2e5cb"/>
+          <line x1="66" y1="122" x2="114" y2="122" stroke="#d19b3e" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <!-- utility belt + cyan altimeter buckle + coin pouch -->
+          <rect x="69" y="102" width="42" height="7" fill="#39251b"/>
+          <circle cx="90" cy="105.5" r="5" fill="#d19b3e"/>
+          <circle cx="90" cy="105.5" r="2.6" fill="#6ce5ee"/>
+          <rect x="103" y="106" width="8" height="9" rx="2" fill="#5d412f"/>
+          <!-- sleeves + wing-clasp gauntlets -->
+          <rect x="57" y="73" width="12" height="32" rx="3" fill="#267388"/>
+          <rect x="111" y="73" width="12" height="32" rx="3" fill="#267388"/>
+          <rect x="56" y="103" width="14" height="18" rx="2" fill="#39251b"/>
+          <rect x="110" y="103" width="14" height="18" rx="2" fill="#39251b"/>
+          <polygon points="56,109 49,105 56,115" fill="#d19b3e"/>
+          <polygon points="124,109 131,105 124,115" fill="#d19b3e"/>
+          <circle cx="63" cy="125" r="6" fill="#39251b"/>
+          <circle cx="117" cy="125" r="6" fill="#39251b"/>
+          <!-- trousers + cream shin wraps + buckled boots -->
+          <rect x="72" y="127" width="14" height="34" fill="#5d412f"/>
+          <rect x="94" y="127" width="14" height="34" fill="#5d412f"/>
+          <rect x="73" y="161" width="12" height="24" fill="#f2e5cb"/>
+          <rect x="95" y="161" width="12" height="24" fill="#f2e5cb"/>
           <rect x="70" y="185" width="18" height="15" rx="2" fill="#39251b"/>
           <rect x="92" y="185" width="18" height="15" rx="2" fill="#39251b"/>
-          <text x="34" y="213" class="dim">pack + stowed spars on −z</text>
+          <rect x="74" y="189" width="10" height="2.5" fill="#d19b3e"/>
+          <rect x="96" y="189" width="10" height="2.5" fill="#d19b3e"/>
+          <text x="26" y="213" class="dim">rigger pack + rope + lantern on −z</text>
         </svg>
       </div>
 
@@ -403,22 +425,27 @@
             <line x1="40" y1="138" x2="40" y2="192"/><line x1="142" y1="130" x2="142" y2="186"/>
           </g>
           <!-- scarf whipping UPWARD -->
-          <polygon points="88,62 96,16 108,22 96,64" fill="#c84b39"/>
-          <!-- spread X arms -->
+          <polygon points="88,62 96,14 108,20 96,64" fill="#c84b39"/>
+          <!-- spread X arms + brass wing gauntlets -->
           <line x1="74" y1="78" x2="34" y2="54" stroke="#267388" stroke-width="11" stroke-linecap="round"/>
           <line x1="106" y1="78" x2="146" y2="54" stroke="#267388" stroke-width="11" stroke-linecap="round"/>
+          <polygon points="44,58 38,48 50,54" fill="#d19b3e"/>
+          <polygon points="136,58 142,48 130,54" fill="#d19b3e"/>
           <circle cx="32" cy="52" r="6" fill="#39251b"/><circle cx="148" cy="52" r="6" fill="#39251b"/>
-          <!-- torso + pack + folded spars -->
+          <!-- torso + rigger pack + bedroll + rope + lantern -->
           <polygon points="73,72 107,72 113,122 67,122" fill="#267388"/>
-          <rect x="76" y="76" width="28" height="38" rx="2" fill="#7d4e2d"/>
-          <line x1="73" y1="68" x2="73" y2="118" stroke="#e4d7be" stroke-width="3"/>
-          <line x1="107" y1="68" x2="107" y2="118" stroke="#e4d7be" stroke-width="3"/>
+          <rect x="76" y="76" width="28" height="36" rx="2" fill="#7d4e2d"/>
+          <rect x="75" y="69" width="30" height="8" rx="4" fill="#f2e5cb"/>
+          <circle cx="105" cy="94" r="6" fill="none" stroke="#e4d7be" stroke-width="3"/>
+          <circle cx="90" cy="117" r="4.5" fill="#ff8e3c"/>
           <!-- hood + goggles -->
           <polygon points="90,34 70,64 110,64" fill="#c84b39"/>
           <rect x="73" y="52" width="34" height="5" rx="2" fill="#d19b3e"/>
-          <!-- asymmetric air-step legs -->
+          <!-- asymmetric air-step legs + shin wraps -->
           <line x1="80" y1="122" x2="64" y2="164" stroke="#5d412f" stroke-width="12" stroke-linecap="round"/>
           <line x1="100" y1="122" x2="116" y2="180" stroke="#5d412f" stroke-width="12" stroke-linecap="round"/>
+          <line x1="69" y1="150" x2="64" y2="163" stroke="#f2e5cb" stroke-width="10"/>
+          <line x1="110" y1="162" x2="116" y2="178" stroke="#f2e5cb" stroke-width="10"/>
           <rect x="55" y="160" width="16" height="12" rx="2" fill="#39251b"/>
           <rect x="109" y="176" width="16" height="12" rx="2" fill="#39251b"/>
           <text x="20" y="213" class="dim">10 m/s · −22 sink · 6.5 Hz buffet</text>
@@ -546,44 +573,58 @@
   <!-- ================= 4 · WORLD ARCHITECTURE & LANDMARKS ================= -->
   <section class="mx-auto max-w-6xl px-6 py-8">
     <h2 class="text-sm font-semibold uppercase tracking-widest">
-      4 · World Topography, Floating Sky-Islands &amp; Four Landmarks (design.md §4)
+      4 · Enriched World Topography, Floating Sky-Islands &amp; Six Landmarks (design.md §4)
     </h2>
-    <div class="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div class="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       <div class="rounded-xl border border-line bg-panel p-4">
-        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Sky-Islands · ×4 (with colliders)</p>
-        <p class="mt-1.5 text-xs font-semibold text-cloud">y = 166 m → 344 m</p>
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Sky Layer · y = 166 → 344 m</p>
+        <p class="mt-1.5 text-xs font-semibold text-cloud">4 Floating Sky-Islands &amp; Skyfall Mist</p>
         <p class="mt-1 text-xs leading-relaxed text-muted">
-          1. <span class="text-cloud">Sky-Arch Sanctum</span> <code class="text-[10px]">(0, 344, −26)</code> — spawn plank at <code class="text-[10px]">[0, 342, −10]</code><br/>
-          2. <span class="text-cloud">West Cloud Spire</span> <code class="text-[10px]">(−54, 266, 42)</code><br/>
-          3. <span class="text-cloud">Bridge Overlook Isle</span> <code class="text-[10px]">(50, 212, 108)</code><br/>
-          4. <span class="text-cloud">Cove Leap Crag</span> <code class="text-[10px]">(−28, 166, 174)</code>
+          <span class="text-cloud">Sky-Arch Sanctum</span> spawn plank (<code class="text-[10px]">[0, 342, −10]</code>),
+          <span class="text-cloud">West Cloud Spire</span> with rustic canvas windmill &amp; sky-waterfall,
+          <span class="text-cloud">Bridge Overlook Isle</span> with rope sky-bridge &amp; brazier, and
+          <span class="text-cloud">Cove Leap Crag</span> with cloth windsock.
         </p>
       </div>
       <div class="rounded-xl border border-line bg-panel p-4">
-        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Landmark 1 · z = 88 m</p>
-        <p class="mt-1.5 text-xs font-semibold text-cloud">Chasm Suspension Bridge</p>
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Landmark 1 · z = 88 m, y = 94 m</p>
+        <p class="mt-1.5 text-xs font-semibold text-cloud">Flag-Hung Chasm Rope Bridge</p>
         <p class="mt-1 text-xs leading-relaxed text-muted">
-          <code class="text-[10px]">112 m</code> span at <code class="text-[10px]">y = 94 m</code> across the canyon chasm —
-          28 timber planks on twin cream hemp cables &amp; cliff A-frames. Glide over (<code class="text-[10px]">&gt;106 m</code>)
-          or thread underneath (<code class="text-[10px]">&lt;89 m</code>) in Jumpsuit.
+          <code class="text-[10px]">112 m</code> catenary timber-plank bridge hung with signal pennants, linking the East
+          &amp; West winding rope-fenced terracotta cliff switchback trails. Glide over or dive underneath in Jumpsuit.
         </p>
       </div>
       <div class="rounded-xl border border-line bg-panel p-4">
         <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Landmark 2 · (−86, 80, 128)</p>
-        <p class="mt-1.5 text-xs font-semibold text-cloud">Cliffside Bastion &amp; Towers</p>
+        <p class="mt-1.5 text-xs font-semibold text-cloud">Cliffside Bastion, Viaduct &amp; Crane</p>
         <p class="mt-1 text-xs leading-relaxed text-muted">
-          Faceted 8-sided lavender-stone watchtowers (<code class="text-[10px]">#aba7c2</code>, <code class="text-[10px]">14 m</code> &amp;
-          <code class="text-[10px]">18.5 m</code>) with crenellated curtain wall, steep peach-terracotta conical roofs
-          (<code class="text-[10px]">#df7953</code>), and cobalt pennants.
+          Three 8-sided lavender-stone towers with steep terracotta conical roofs &amp; cobalt flags, an arched stone
+          viaduct gate bridge, overhanging wooden cargo crane/pulley rig, and glowing wall torches.
         </p>
       </div>
       <div class="rounded-xl border border-line bg-panel p-4">
-        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Landmarks 3 &amp; 4 · South Cove</p>
-        <p class="mt-1.5 text-xs font-semibold text-cloud">Sailor&rsquo;s Tinker Cove &amp; Arch</p>
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Landmark 3 · (−62, 2.4..96, 62)</p>
+        <p class="mt-1.5 text-xs font-semibold text-cloud">Cascading Multi-Tier Canyon Waterfall</p>
         <p class="mt-1 text-xs leading-relaxed text-muted">
-          Ship-mast lodge with bold red-and-cream striped triangular sail (<code class="text-[10px]">(46, 3.2, 205)</code>),
-          <code class="text-[10px]">17 m</code> orange lattice lookout tower, twin piers, plus upstream low-altitude
-          Canyon Stone Arch (<code class="text-[10px]">y = 14 m</code>).
+          Faceted cyan-and-white water ribbons plunging down two sheer slate cliff shelves into a frothy low-poly foam
+          basin in the turquoise canyon river — readable immediately from spawn altitude.
+        </p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Landmark 4 · (88, 68, 114)</p>
+        <p class="mt-1.5 text-xs font-semibold text-cloud">East Cliff Trader Outpost</p>
+        <p class="mt-1 text-xs leading-relaxed text-muted">
+          Timber-and-plaster hillside merchant lodge with a bold red-and-cream striped cloth awning, cargo barrels, and
+          warm lantern post perched beside the East canyon rope-fenced trail.
+        </p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Landmarks 5 &amp; 6 · South Cove</p>
+        <p class="mt-1.5 text-xs font-semibold text-cloud">Sailor&rsquo;s Tinker Cove, Beacon &amp; Stone Arch</p>
+        <p class="mt-1 text-xs leading-relaxed text-muted">
+          Shipwreck-timber tavern roofed in red-and-cream striped sails, <code class="text-[10px]">17 m</code> blazing
+          lattice beacon tower, twin piers with a moored striped-sail skiff, plus upstream <code class="text-[10px]">y = 14 m</code>
+          Canyon Stone Arch &amp; waterwheel.
         </p>
       </div>
     </div>

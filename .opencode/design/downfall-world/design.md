@@ -1,9 +1,9 @@
 # Downfall — World & Aerial States Visual Design: **Windcrag** · rev 2
 
 **Slug:** `downfall-world`
-**Status:** rev 2 — full redesign grounded in `games/downfall/visuals/` (`zelda-glider.png`, `wingsuite.png`, `low-poly.png`, `low-poly-2.png`, `low-poly-3.png`, `the-lightbringer.png`) and the **three aerial states** (`regular falling`, `gliding`, `falling with jumpsuit`).
+**Status:** rev 2.1 — enriched character & world detail pass grounded in `.opencode/design/downfall-visuals/01-world.png`–`05-freefall.png` (synthesized from `games/downfall/visuals/`) and the **three aerial states** (`regular falling`, `gliding`, `falling with jumpsuit`).
 **Replaces:** rev 1 ("Larkfell"), which misread the reference set into murky orange haze (`#d8a271`), smooth 37 m cosine hills, Christmas-tree cones, and a single sport-paraglider pose.
-**Visual source of truth:** `mockup.html` in this directory (includes interactive 3D WebGL previews of the world and all three aerial states, orthographic SVG blueprints, palette tables, and 16:9 camera frames).
+**Visual source of truth:** `mockup.html` in this directory + `.opencode/design/downfall-visuals/01..05.png` (world, character turnaround, gliding, jumpsuit, freefall).
 **Companion HUD spec:** `.opencode/design/downfall-hud/design.md` (rev 3).
 
 ---
@@ -24,9 +24,9 @@
 
 Windcrag is a vertical diorama built around **sheer drop, canyon carving, and sunlit turquoise water**:
 
-1. **Above (`y = 168–344 m`) — Floating Sky-Islands (`zelda-glider.png`, `wingsuite.png`, `the-lightbringer.png`):** Jagged inverted-pyramid stone monoliths capped with vibrant green turf, weathered stone arches, and cantilevered timber launch planks jutting into open cerulean sky. You spawn at `[0, 342, -10]` stepping straight off the **Sky-Arch Sanctum** plank into immediate **Regular Falling**.
-2. **Mid-altitude (`y = 38–156 m`) — Twin Sheer Faceted Canyon Ridges (`low-poly-2.png`, `low-poly-3.png`):** Steep angular slate-lavender cliffs and sunlit olive-green terraces flank a central chasm. Spanning the chasm at `y = 94 m` is **The Chasm Rope Bridge** — sagging timber planks on twin hemp cables (`low-poly-3.png`), high enough to dive *under* in the Jumpsuit or glide *over* under canopy. Perched on the West cliff shelf (`y = 80 m`) stands the **Cliffside Bastion** — faceted octagonal stone watchtowers with steep peach-terracotta roofs and fluttering cobalt flags (`low-poly-2.png`).
-3. **Below (`y = 0–38 m`) — Turquoise River Chasm & Sailor's Tinker Cove (`the-lightbringer.png`, `low-poly.png`):** A luminous turquoise river winds along the canyon floor, flanked by flat-topped umbrella canopy trees (`zelda-glider.png`), emptying into a sandy harbor with chunky timber docks, a wonky ship-mast tavern flying a red-and-cream striped sail (`low-poly.png`), and a tall orange-timber lattice lookout tower (`the-lightbringer.png`).
+1. **Above (`y = 166–344 m`) — Floating Sky-Island Sanctuaries (`01-world.png`, `05-freefall.png`):** Jagged inverted-pyramid stone monoliths capped with vibrant green turf, weathered stone archways, high rope sky-bridges, rustic wooden-and-canvas windmills, fluttering windsocks, cantilevered timber launch planks, and a sky-waterfall spilling into mist. You spawn at `[0, 342, -10]` stepping straight off the **Sky-Arch Sanctum** plank into immediate **Regular Falling**.
+2. **Mid-altitude (`y = 38–156 m`) — Twin Sheer Faceted Canyon Ridges, Waterfalls & Fortifications (`01-world.png`, `03-gliding.png`, `04-jumpsuit.png`):** Steep angular slate-lavender cliffs and sunlit olive-green terraces flank a central chasm, carved by a **cascading multi-tier waterfall** and winding terracotta switchback trails with rope railings. Spanning the chasm at `y = 94 m` is **The Chasm Rope Bridge** — sagging timber planks hung with colorful cloth flags, high enough to dive *under* in the Jumpsuit or glide *over* under canopy. Perched on the West cliff shelf (`y = 80 m`) stands the **Cliffside Bastion** — three faceted octagonal stone towers with steep peach-terracotta conical roofs, cobalt pennants, an arched stone viaduct bridge, wooden cargo cranes, and glowing wall torches — balanced on the East plateau by the **Hillside Trader Outpost** with its red-and-cream striped awning.
+3. **Below (`y = 0–38 m`) — Turquoise River Chasm & Sailor's Tinker Cove (`01-world.png`):** A luminous turquoise river winds past a riverside waterwheel mill, low stone fly-through arch, and flat-topped umbrella trees into a bustling sandy harbor: a multi-story shipwreck-and-timber tavern roofed in red-and-cream striped sails, a tall X-braced timber beacon tower with a blazing fire brazier, twin plank piers with a moored striped-sail skiff, barrels, and crates.
 
 ---
 
@@ -155,60 +155,62 @@ Unlike rev 1's height-only bands, Windcrag colors each **flat triangle** by **bo
 | **Camera Look Target** | `pos + (0, -1.8, 1.5)` | `pos + (0, 0.4, 2.8)` | `pos + (0, -0.6, 4.0)` | `pos + (0, 0.5, 1.8)` |
 | **Camera FOV** | `58°` | `55°` | `64°` (lerped speed sense) | `55°` |
 
-### 3.3 The Skyfarer Character Model (`1.25 m` tall, faces `+z`, `pilot.tsx`)
+### 3.3 The Skyfarer Character Model (`1.25 m` tall, faces `+z`, `pilot.tsx`, `02-character.png`)
 
-Built from crisp low-poly primitives (`flatShading` / low radial segments so facets match the world):
+Built from crisp low-poly primitives (`flatShading` / low radial segments; static accessories merge per material into torso/pack/limb meshes so draw calls stay minimal):
 
 | Part | Geometry | Local Transform | Color Key |
 |---|---|---|---|
-| **Tunic Torso** | `CylinderGeometry(0.12, 0.17, 0.36, 6)` (flared tunic skirt) | `(0, 0.19, 0)` | `tunic` `#267388` + bottom ring `canvas` `#f2e5cb` |
-| **Head** | `IcosahedronGeometry(0.13, 1)` | `(0, 0.47, 0)` | `skin` `#efb98c` |
-| **Pointed Hood** | `ConeGeometry(0.155, 0.24, 6)` tilted `-0.35 rad` X | `(0, 0.53, -0.03)` | `hood` `#c84b39` |
-| **Scarf Tail** (hinged group) | 2× `BoxGeometry(0.09, 0.025, 0.22)` | Pivot `(0, 0.38, -0.11)` | `hood` `#c84b39` |
-| **Flight Goggles** (2 positions) | Strap `Cylinder` + 2× `CylinderGeometry(0.042, 0.042, 0.04, 6)` frames + lens discs | Forehead `y 0.52, rotX -0.35` (default) → Eyes `y 0.47, rotX 0` (`jumpsuit`) | `brass` `#d19b3e` + `goggleLens` `#6ce5ee` |
-| **Tinker Pack** | `BoxGeometry(0.22, 0.28, 0.12)` + brass buckle + stowed spar | `(0, 0.21, -0.15)` | `sparWood` `#7d4e2d` + `brass` `#d19b3e` |
-| **Arms L/R** | Pivot `(±0.17, 0.34, 0)` → sleeve `Box(0.085, 0.35, 0.085)` + cuff glove `Dodecahedron(0.048, 0)` | Hand at `(0, -0.37, 0)` rel pivot | `tunic` + `boots` |
-| **Legs L/R** | Pivot `(±0.085, -0.02, 0)` → leg `Box(0.10, 0.46, 0.10)` + cuffed boot `Box(0.115, 0.11, 0.16)` | Sole at `y ≈ -0.59` | `pants` + `boots` |
+| **Tunic Torso + Embroidered Hem** | `CylinderGeometry(0.12, 0.175, 0.36, 6)` + cream hem band + brass geometric trim + cross-chest leather harness straps | `(0, 0.19, 0)` | `tunic` `#267388` + `canvas` `#f2e5cb` + `brass` `#d19b3e` + `pants` `#5d412f` |
+| **Utility Belt & Altimeter** | Waist ring `Cylinder(0.155, 0.16, 0.045, 6)` + glowing cyan-centered brass compass buckle `(0, 0.04, 0.16)` + hip coin pouch + brass carabiner clip | `(0, 0.04, 0)` | `boots` `#39251b` + `brass` `#d19b3e` + `goggleLens` `#6ce5ee` |
+| **Head** | `IcosahedronGeometry(0.13, 1)` + sculpted brown hair tuft under brow | `(0, 0.47, 0)` | `skin` `#efb98c` + `sparWood` `#7d4e2d` |
+| **Peaked Hood & Cowl** | `ConeGeometry(0.16, 0.25, 6)` tilted `-0.35 rad` X + thick neck cowl ring | `(0, 0.53, -0.03)` | `hood` `#c84b39` |
+| **Scarf Tail** (hinged group) | 2× articulated `BoxGeometry(0.095, 0.025, 0.24)` with cream/rust striped tips | Pivot `(0, 0.38, -0.11)` | `hood` `#c84b39` + `canvas` `#f2e5cb` |
+| **Brass Aviator Goggles** | Leather brow strap + 2× `CylinderGeometry(0.044, 0.044, 0.042, 6)` brass frames + beveled cyan glass lenses | Perched on hood brow `(0, 0.52, 0.02)`, `rotX -0.35` | `brass` `#d19b3e` + `goggleLens` `#6ce5ee` |
+| **Rigger's Flight Pack** | Framed leather/wood pack `Box(0.23, 0.29, 0.13)` + top rolled cream bedroll `Cylinder(0.055, 0.055, 0.27, 8)` + side coiled hemp rope torus + 2 stowed wooden spar tubes | `(0, 0.21, -0.155)` | `sparWood` `#7d4e2d` + `canvas` `#f2e5cb` + `rope` `#e4d7be` |
+| **Pack Wind-Vane & Mini-Lantern** | Diagonal wooden staff topped with spinning 4-blade brass wind-vane pinwheel `(0.11, 0.44, -0.19)` + swinging warm-ember lantern `(0, 0.03, -0.18)` | Child pivots on pack | `brass` `#d19b3e` + `ember` `#ff8e3c` |
+| **Arms & Wing-Clasp Gauntlets L/R** | Pivot `(±0.17, 0.34, 0)` → sleeve `Box(0.085, 0.24, 0.085)` + leather gauntlet bracer with brass wing-emblem clasp + glove `Dodecahedron(0.048, 0)` | Hand at `(0, -0.37, 0)` rel pivot | `tunic` + `boots` + `brass` |
+| **Legs, Shin Puttees & Boots L/R** | Pivot `(±0.085, -0.02, 0)` → knee-patched trouser `Box(0.105, 0.26, 0.105)` + cream cloth shin wraps `Cylinder(0.052, 0.046, 0.16, 6)` + buckled hiking boot `Box(0.12, 0.115, 0.165)` | Sole at `y ≈ -0.59` | `pants` + `canvas` + `boots` + `brass` |
 
 ### 3.4 Visual Spec of Each Aerial State
 
-#### State 1 — Regular Falling (`mode="falling"`)
-- **Silhouette goal:** Unmistakably *unassisted skyfall* — compact X/arch silhouette against the canyon below, dynamic cloth & limb motion.
+#### State 1 — Regular Falling (`mode="falling"`, `05-freefall.png`)
+- **Silhouette goal:** Unmistakably *unassisted skyfall* — compact X/arch silhouette against the canyon below, dynamic cloth & rigger-pack motion.
 - **Limb pose & flutter (`6.5 Hz` air-buffet):**
   - Arms spread wide and angled slightly up: `armL/R.rotation.z = ∓0.95 ± sin(t * 6.5) * 0.08`, `rotation.x = -0.55 + cos(t * 5.8) * 0.10`.
   - Legs bent asymmetrically like stepping on air: `legL.rotation.x = -0.48 + sin(t * 6.0) * 0.12`, `legR.rotation.x = -0.18 - sin(t * 6.0) * 0.12`, `legL/R.rotation.z = ∓0.18`.
-  - Scarf tail pitches upward (`+1.25 rad` + `sin(t * 11) * 0.22` whip) streaming *above* the falling pilot!
-  - Tinker-pack shows two short **folded wooden spars** (`0.42 m` vertical rods strapped to pack).
+  - Scarf tail & dangling pack lantern pitch upward (`+1.25 rad` + `sin(t * 11) * 0.22` whip) streaming *above* the falling pilot while the brass wind-vane spins rapidly!
+  - Rigger's flight pack shows the stowed wooden spars, coiled rope, and white bedroll intact on the back.
 - **Airflow VFX:** **8 vertical wind-streak needles** (`CylinderGeometry(0.008, 0.002, 1.8, 4)`, `#eef9ff`, opacity `0.5`) cycling upward (`+y` at `28 m/s` local, radius `0.9–2.2 m` around pilot).
 
-#### State 2 — Gliding (`mode="gliding"`, `zelda-glider.png` + `low-poly.png`)
-- **Silhouette goal:** Broad, warm **wooden-spar & stitched-canvas wing** with trailing cloth ribbons overhead; relaxed vertical hang silhouette below.
+#### State 2 — Gliding (`mode="gliding"`, `03-gliding.png`)
+- **Silhouette goal:** Broad, warm **wooden-spar & stitched-canvas wing** with trailing striped cloth ribbons overhead; relaxed vertical hang silhouette below.
 - **Crafted Wooden-Spar Glider (`glider-rig.tsx`, replaces sport cell-wing):**
   - **Span:** `3.8 m` (`halfSpan = 1.9 m`), mounted at `(0, 1.42, 0.22)` above pilot in a spring-lagged `canopySway` child group (`k = 42, d = 8`, lags & overshoots body bank by ~10%).
   - **Wooden Frame:** Swept leading-edge timber spars (`2× CylinderGeometry(0.032, 0.022, 1.98, 6)` swept back `14°`, slight gull dihedral `+5°` inner / `-8°` outer) meeting at a carved bronze-bound nose boss `(0, 0.04, 0.42)`, plus a `1.15 m` central wooden keel beam (`#7d4e2d`) and rope lashings (`#e4d7be`).
-  - **Twin Drop-Grips (Trapeze Rig):** Two vertical wooden down-tubes / cords dropping to horizontal wooden grip handles at `(±0.16, 0.56, 0.12)` in glider-root space — gripped directly by the Skyfarer's gloves.
+  - **Wooden Trapeze Crossbar:** Twin angled down-cords dropping to a continuous `0.44 m` horizontal wooden control crossbar at `(0, 0.56, 0.12)` in glider-root space — gripped with both hands by the Skyfarer's wing-clasp gauntlets.
   - **Stitched Multi-Panel Canvas Sail (flat-faceted `BufferGeometry`):** 8 spanwise panels with scalloped trailing edge (`chord 1.05 m` center → `0.52 m` tip):
-    - Center 4 panels: warm cream sailcloth `#f2e5cb` with a rust-crimson `#c84b39` leading-edge border strip
+    - Center 4 panels: warm cream sailcloth `#f2e5cb` with gold-embroidered seam trim `#d19b3e` and a rust-crimson `#c84b39` leading-edge border strip
     - Flanking 2 panels: rust-terracotta `#c84b39` chevron band
     - Outer 2 tip panels: deep sea-teal `#1f6670`
-  - **Trailing Wingtip Streamers (`zelda-glider.png` signature):** Two `1.35 m` articulated 4-segment cloth ribbons (`width 0.09 m`, `#c84b39` rust with `#f2e5cb` tips) attached at `(±1.82, -0.12, -0.22)`, undulating smoothly (`sin(t * 5.2 - seg * 0.9) * 0.14`).
-- **Pilot Hang Pose:** Arms raised straight overhead gripping handles (`armL/R.rotation.x = -2.62, z = ∓0.08`), knees softly bent & dangling (`legL.rotation.x = 0.28`, `legR.rotation.x = 0.42` — relaxed bent-knee hang behind the hips), gentle pendulum sway (`sin(t * 0.9) * 0.035`), scarf streaming horizontally back (`-z`).
+  - **Trailing Wingtip Streamers:** Two `1.35 m` articulated 4-segment red-and-cream striped cloth ribbons (`width 0.09 m`, `#c84b39` & `#f2e5cb`) attached at `(±1.82, -0.12, -0.22)`, undulating smoothly (`sin(t * 5.2 - seg * 0.9) * 0.14`).
+- **Pilot Hang Pose:** Arms raised overhead gripping the wooden crossbar (`armL/R.rotation.x = -2.62, z = ∓0.08`), shin-wrapped knees softly bent & dangling (`legL.rotation.x = 0.28`, `legR.rotation.x = 0.42`), gentle pendulum sway (`sin(t * 0.9) * 0.035`), scarf streaming horizontally back (`-z`), warm pack lantern swaying gently beneath the pack.
 - **Airflow VFX:** **2 subtle wingtip slipstream threads** (`length 2.2 m`, opacity `0.32`) trailing along `-z` from the outer spars.
 
-#### State 3 — Falling with Jumpsuit (`mode="jumpsuit"`, `wingsuite.png`)
-- **Silhouette goal:** Razor-clean **flying-squirrel / kite-hawk delta silhouette** (`wingsuite.png`) — horizontal belly-down dive, taut patterned wing-membranes, goggles locked on, intense forward speed lines.
+#### State 3 — Falling with Jumpsuit (`mode="jumpsuit"`, `04-jumpsuit.png`)
+- **Silhouette goal:** Razor-clean **flying-squirrel / kite-hawk delta silhouette** — horizontal belly-down dive, taut feathered wing-membranes clipped to the brass wrist gauntlets, intense forward speed lines.
 - **Pilot Skydiving Pose:**
-  - Body pitches prone (`+1.34 rad` X on dive group so chest faces the ground/dive slope, back faces the camera!).
-  - **Head pitches UP** (`headGroup.rotation.x = -0.88 rad`) looking forward toward the horizon; **brass-cyan flight goggles snap down** onto the eyes!
-  - **Arms swept out in delta-wing stance:** `armL/R.rotation.z = ∓1.12 rad` (`~64°` from torso), swept slightly back (`rotation.x = 0.22 rad`), banking input asymmetrically flexes inner/outer wing (`±turn * 0.14 rad`) for tactile active steering!
+  - Body pitches prone (`+1.34 rad` X on dive group so chest faces the dive slope, rigger backpack + coiled rope + glowing lantern face the trailing camera!).
+  - **Arms swept out in delta-wing stance** (hands empty, brass-winged gauntlets anchoring the leading edges): `armL/R.rotation.z = ∓1.12 rad` (`~64°` from torso), swept slightly back (`rotation.x = 0.22 rad`), banking input asymmetrically flexes inner/outer wing (`±turn * 0.14 rad`).
   - **Legs spread in V-tail:** `legL/R.rotation.z = ∓0.32 rad`, knees slightly flexed (`rotation.x = 0.18 + turn * ±0.12`).
 - **Jumpsuit Wing-Membranes & Hardware (`wingsuit.tsx`):**
-  - **Left & Right Underarm Wings:** Flat-faceted custom triangle fans spanning **Wrist `(±0.51, 0.26, -0.06)` → Shoulder `(±0.17, 0.34, 0)` → Hip/Ribs `(±0.14, -0.04, -0.02)`**, divided into 4 faceted feather-strips per wing:
+  - **Left & Right Underarm Wings:** Flat-faceted custom triangle fans spanning **Gauntlet Clasp `(±0.51, 0.26, -0.06)` → Shoulder `(±0.17, 0.34, 0)` → Waist Harness `(±0.14, -0.04, -0.02)`**:
+    - Leading edge: brass-reinforced spar strip `#d19b3e`
     - Main membrane: taut warm sailcloth `#f2e5cb`
     - Mid chevron band: sea-teal `#1f6670`
-    - Scalloped trailing-edge "feathers": alternating rust-crimson `#c84b39` and teal `#1f6670` sawtooth points (`wingsuite.png`!)
-  - **Tail Web Membrane:** Triangular canvas web stretched between left ankle, crotch `(0, -0.06, 0)`, and right ankle (`#1f6670` with `#c84b39` trailing notch).
-  - **Bronze Shoulder Stabilizer Vanes (`wingsuite.png`):** Two angled low-poly brass fins (`#d19b3e`) on the upper shoulders + 4 small fluttering teal wind-tassels along the trailing cuffs (`sin(t * 16) * 0.18`).
+    - Serrated feather-scale trailing edge: alternating rust-crimson `#c84b39`, sea-teal `#1f6670`, and cream `#f2e5cb` triangular points (`04-jumpsuit.png`)
+  - **Tail Web Membrane:** Feathered triangular web stretched between left shin-wrap, crotch `(0, -0.06, 0)`, and right shin-wrap (`#1f6670` with `#c84b39` & `#f2e5cb` serrated trailing feathers).
+  - **Pack Wind-Vane & Lantern:** Wind-vane pinwheel spins at top speed (`24 rad/s`) while the striped scarf and warm `#ff8e3c` lantern trail tightly back along `-z`.
 - **Airflow VFX:** **12 elongated speed streaks** (`length 3.2 m`, `#ffffff`, opacity `0.62`, cycling backward along `-z` at `48 m/s` local) + FOV smoothly opens to `64°`.
 
 ---
@@ -230,26 +232,31 @@ Built from crisp low-poly primitives (`flatShading` / low radial segments so fac
 
 | Island | Deck Center `(x, y, z)` | Deck Size | Visual Composition |
 |---|---|---|---|
-| **1 · Sky-Arch Sanctum** *(Spawn)* | `(0, 344, -26)` | `18 × 18 m` | Flat emerald turf deck + `22 m` deep faceted inverted-cone slate crag underside + ancient pale-stone archway (`8.5 m` tall) + `13 m` cantilevered timber launch plank extending to `(0, 344, -12)` with twin rust wind-banners |
-| **2 · West Cloud Spire** | `(-54, 266, 42)` | `14 × 14 m` | Tiered stone-and-grass monolith + ochre clump tree + wooden jump-ramp pointing toward the Chasm Rope Bridge |
-| **3 · Bridge Overlook Isle** | `(50, 212, 108)` | `15 × 15 m` | Ruined stone plinth + glowing brass brazier + launch plank aimed down the river canyon |
-| **4 · Cove Leap Crag** | `(-28, 166, 174)` | `12 × 12 m` | Compact floating crag overlooking Sailor's Tinker Cove |
+| **1 · Sky-Arch Sanctum** *(Spawn)* | `(0, 344, -26)` | `18 × 18 m` | Flat emerald turf deck + `22 m` deep faceted inverted-cone slate crag underside + ancient pale-stone archway (`8.5 m` tall) + glowing brass brazier + `13 m` cantilevered timber launch plank extending to `(0, 344, -12)` with twin rust-and-gold wind-banners |
+| **2 · West Cloud Spire & Skyfall** | `(-54, 266, 42)` | `14 × 14 m` | Tiered stone-and-grass monolith + ochre clump tree + rustic timber-and-canvas windmill + narrow sky-waterfall spilling off its East lip into mist + wooden jump-ramp |
+| **3 · Bridge Overlook Isle** | `(50, 212, 108)` | `15 × 15 m` | Ruined stone plinth + high rope sky-bridge linking a satellite crag + glowing brass brazier + launch plank aimed down the river canyon |
+| **4 · Cove Leap Crag** | `(-28, 166, 174)` | `12 × 12 m` | Compact floating crag with fluttering cloth windsock overlooking Sailor's Tinker Cove |
 
-### 4.3 Four Authored Landmarks (`src/components/game/pois.tsx`)
+### 4.3 Six Authored Landmarks (`src/components/game/pois.tsx`, `01-world.png`)
 
-1. **The Chasm Suspension Bridge (`low-poly-3.png`)** — `z = 88 m`, deck `y = 94 m` (`~92 m` above canyon river!), spanning `x = -56` to `x = +56` (`112 m` span):
+1. **The Chasm Suspension Bridge** — `z = 88 m`, deck `y = 94 m` (`~92 m` above canyon river!), spanning `x = -56` to `x = +56` (`112 m` span):
    - Catenary sag `y(u) = 94 - 4.6 * (1 - u²)` (`u ∈ [-1, 1]`).
-   - 28 chunky timber planks (`3.6 × 0.22 × 2.2 m`, `#9a5f39`), twin thick cream-hemp suspension cables (`r = 0.11 m`, `#e4d7be`) draped from `11 m` timber A-frame cliff pylons at `(±56, 94, 88)` with vertical rope hangers and cobalt/rust pennants.
-   - Connects on both ends to cliffside timber trail posts & rope railings (`low-poly-3.png`).
+   - 28 chunky timber planks (`3.6 × 0.22 × 2.2 m`, `#9a5f39`), twin thick cream-hemp suspension cables (`r = 0.11 m`, `#e4d7be`) draped from `11 m` timber A-frame cliff pylons at `(±56, 94, 88)` with vertical rope hangers and colorful fluttering signal pennants (`#c84b39`, `#2b6cb8`, `#d19b3e`).
+   - Connects on both ends to winding cliffside terracotta switchback trails lined with timber posts & rope railings.
    - **Playable vertical gate:** Fly *over* the cables under canopy (`y > 106 m`) or thread *underneath* the `89.4 m` belly of the bridge at `36 m/s` in the Jumpsuit!
-2. **Cliffside Bastion & Twin Towers (`low-poly-2.png`)** — West canyon shelf `(-86, 80, 128)`:
-   - Two flat-faceted 8-sided lavender-stone towers (`#aba7c2`, heights `14 m` & `18.5 m`, radii `3.2 m` & `3.8 m`) with crenellated battlements, joined by a `16 m` crenellated curtain wall & arched stone gatehouse, topped with steep conical peach-terracotta roofs (`#df7953`) and fluttering blue pennants (`#2b6cb8`).
-3. **Sailor's Tinker Cove & Lattice Watchtower (`low-poly.png` + `the-lightbringer.png`)** — Cove shore `(46, 3.2, 205)`:
-   - **Ship-Mast Tavern (`low-poly.png`):** Chunky two-story timber-and-plaster lodge (`#ecdec6` walls, `#9a5f39` beams, `#c84b39` pitched roof, warm `#ff8e3c` lit windows) with an angled `15 m` wooden ship mast rising through the gable, rigged with a bold **red-and-cream striped triangular sail** and rope rigging.
-   - **Wooden Lattice Lookout Tower (`the-lightbringer.png`):** `17 m` tall open X-braced orange-timber tower (`#cf7136`) beside the dock with a glowing upper brazier platform (`#ff8e3c`) and rope bridge gangplank.
-   - **Harbor Piers:** Two chunky plank piers (`#9a5f39`) on timber pilings extending `18 m` out into the shallow turquoise bay (`#56cfd6`), dressed with low-poly wooden barrels and crates.
-4. **Canyon Stone Arch & River Bridge (`low-poly-2.png`)** — Low canyon floor `(cx(148), 2.4, 148)`:
-   - A faceted lavender-stone arch bridge (`y = 14 m` crown) spanning the turquoise river just upstream of the cove — a second, tighter low-altitude Jumpsuit/Glider fly-under target!
+2. **Cliffside Bastion Fortress, Viaduct & Cargo Crane** — West canyon shelf `(-86, 80, 128)`:
+   - Three flat-faceted 8-sided lavender-stone towers (`#aba7c2`, heights `13 m`, `15.5 m` & `19 m`) with crenellated battlements, steep conical peach-terracotta roofs (`#df7953`), cobalt pennants (`#2b6cb8`), and warm `#ff8e3c` wall-sconce torches.
+   - Linked to a forward guard tower by an **arched stone viaduct gate bridge** fitted with an overhanging **timber cargo crane & rope pulley rig** jutting out over the canyon drop.
+3. **Cascading Multi-Tier Canyon Waterfall** — West cliff wall `(-62, 2.4..96, 62)`:
+   - Faceted cyan-and-white water ribbons (`#56cfd6` + `#eef9ff`) stepping down two rocky cliff ledges into a frothy low-poly foam ring (`Icosahedron` clusters) in the canyon river — readable from `340 m` spawn altitude as a vertical landmark line.
+4. **East Cliff Trader Outpost** — East canyon plateau `(88, 68, 114)`:
+   - Cozy timber-and-plaster hillside merchant lodge shaded by a bold **red-and-cream striped cloth awning** (`#c84b39` / `#f2e5cb`), cargo barrels, and a lantern post beside the winding East cliff rope-fenced trail.
+5. **Sailor's Tinker Cove, Striped-Sail Tavern & Blazing Beacon Tower** — Cove shore `(46, 3.2, 205)`:
+   - **Ship-Mast Tavern:** Multi-story timber-and-plaster harbor lodge (`#ecdec6` walls, `#9a5f39` beams, `#ff8e3c` lit windows) roofed with a draped **red-and-cream striped ship sail** and rope rigging.
+   - **Wooden Lattice Beacon Lighthouse:** `17 m` tall X-braced orange-timber tower (`#cf7136`) beside the dock crowned with a blazing `#ff8e3c` fire brazier visible across the island.
+   - **Harbor Piers & Moored Skiff:** Two chunky plank piers (`#9a5f39`) extending `18 m` into the shallow turquoise bay (`#56cfd6`), dressed with wooden barrels, crates, and a moored low-poly wooden sailboat with a matching red-and-cream striped sail.
+6. **Canyon Stone Arch & Riverside Waterwheel** — Low canyon floor `(cx(148), 2.4, 148)`:
+   - A faceted lavender-stone arch bridge (`y = 14 m` crown) spanning the turquoise river beside a turning timber waterwheel — a tight low-altitude Jumpsuit/Glider fly-under gate just upstream of the harbor!
 
 ### 4.4 Instanced Low-Poly Scatter (`src/components/game/props.tsx`, Seed `2026`, `≤ 530` total)
 

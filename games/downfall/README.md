@@ -36,8 +36,8 @@ What follows from that:
    feet ever touch the ground.
 2. **The fall is playable, not a cutscene.** The glide is camera-relative
    steering with banking turns and a damped sink — it reads as a light
-   aircraft, not a falling rock. And it is deliberately *authored, not
-   simulated*: the glider is not a physics body, it's tuned transform math
+   aircraft, not a falling rock. And it is deliberately _authored, not
+   simulated_: the glider is not a physics body, it's tuned transform math
    (constant forward momentum, vertical speed eased toward terminal
    velocity, analytic terrain landing). If it feels right, it is right.
 3. **Many worlds, one verb.** Landing is not the end of the glide, it's a
@@ -62,7 +62,7 @@ What follows from that:
    those constraints are the style, not a compromise.
 
 **Art direction:** bright, toon-shaded, readable from altitude — you
-*read* the world while you fall into it. Warm palettes, gentle light,
+_read_ the world while you fall into it. Warm palettes, gentle light,
 lofi-album-cover moods. The shipped look (design:
 `.opencode/design/downfall-world/`) is a warm late-afternoon island: a
 golden-haze horizon that melts into the fog, banded terrain from shore
@@ -129,13 +129,13 @@ procedural art (no model or texture assets) · no glide resource model
 
 ## Controls
 
-| Input | Action |
-| --- | --- |
-| `W A S D` / arrow keys | Move · steer in the air (camera-relative) |
-| `Shift` (hold) | Run · hold in air for jumpsuit |
-| `Space` | Jump · press again mid-air (double jump) |
-| `F` (while airborne) | Open & close glider (mid-air) |
-| `Esc` | Open/close pause menu (game pauses; controls listed there) |
+| Input                  | Action                                                     |
+| ---------------------- | ---------------------------------------------------------- |
+| `W A S D` / arrow keys | Move · steer in the air (camera-relative)                  |
+| `Shift` (hold)         | Run · hold in air for jumpsuit                             |
+| `Space`                | Jump · press again mid-air (double jump)                   |
+| `F` (while airborne)   | Open & close glider (mid-air)                              |
+| `Esc`                  | Open/close pause menu (game pauses; controls listed there) |
 
 Keyboard only for now — touch and gamepad come later.
 
@@ -153,8 +153,7 @@ or from the repo root:
 npm run dev --prefix games/downfall
 ```
 
-`next dev` serves on port 3000 and auto-increments if taken (e.g. while
-the sibling game `murder-labyrinth` is running). Node 22 (`.nvmrc`;
+`next dev` serves on port 3000 and auto-increments if taken . Node 22 (`.nvmrc`;
 engines floor 20.9).
 
 Verify:
