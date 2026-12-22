@@ -14,6 +14,9 @@ permissions:
   - action: edit
     resource: "ui/**"
     effect: allow
+  - action: edit
+    resource: "games/downfall/**"
+    effect: allow
   - action: subagent
     resource: "*"
     effect: deny
@@ -89,6 +92,9 @@ permissions:
     effect: allow
   - action: shell
     resource: "pnpm *"
+    effect: allow
+  - action: shell
+    resource: "npm run *"
     effect: allow
   # --- task commit ---
   - action: shell
