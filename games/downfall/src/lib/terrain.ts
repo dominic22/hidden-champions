@@ -1,13 +1,33 @@
-// Terrain of Windcrag (design rev 2 — .opencode/design/downfall-world/
-// design.md: §4.1 topology, §2.2 faceted face colours, enriched with
-// craggy cliff buttresses, alpine peaks, dual cliff trails, and
-// geological rock strata).
+// Terrain of the endless Downfall archipelago (worlds design
+// .opencode/design/downfall-worlds/ + the rev-2 Windcrag formula,
+// .opencode/design/downfall-world/design.md §4.1/§2.2).
 //
-// The height function is ASYMMETRIC in x/z (the S-curve canyon, cove
-// bowl and river-mouth flare). The Rapier heightfield matrix convention
-// in terrain.tsx — column-major, j -> x / i -> z — is load-bearing and
-// shared with `SURFACE_GRID` / `terrainSurface` below so collider and
-// analytic landing agree to < 0.001 m across every triangle chord.
+// The world no longer ends at Windcrag's shore. terrainHeight is a
+// max-composition over an endless seeded island lattice:
+//
+//   terrainHeight(x, z) = max( seabed, originIsland, 3×3 lattice
+//                              neighborhood islands )
+//
+//   - the ORIGIN island is world 0's authored Windcrag (the shipped
+//     formula, byte-identical inside r < 279) or, on later worlds,
+//     a seeded generic island so every world's home island differs;
+//   - the LATTICE islands live on a 1220 m cell grid (jittered
+//     centers, 190–270 m radii, ~28% empty cells, per-cell seeds)
+//     with a guaranteed open-sea lane around the Cloud-Ring portal;
+//   - everything falls off to SEA_FLOOR (−2.5 m): a wading-depth
+//     seabed under the 2.4 m sea — landing between islands is a
+//     splashdown, never a fail state.
+//
+// The chunk streamer (lib/chunks.ts) builds meshes and heightfield
+// colliders from this function; analytic landing samples the exact
+// piecewise-linear chords those builds create (terrainSurface +
+// the SurfaceGrid registry below) — the collider/visual/landing
+// agreement is load-bearing (the column-major j → x, i → z matrix
+// convention is shared with Rapier's HeightfieldCollider).
+//
+// Per-world terrain character (peak heights, plateaus, crags,
+// canyons, snowline) comes from the active world's params in
+// lib/worlds.ts; faceColor reads the active world's palette.
 
 import * as THREE from "three";
 
@@ -16,18 +36,31 @@ import {
   resolveWorld,
   setActiveIndex,
   type WorldPalette,
+  type WorldTerrainParams,
 } from "@/lib/worlds";
 
 export const WORLD = {
-  /** World extent in metres (x and z). */
+  /** The authored Windcrag island's extent in metres (x and z).
+   *  The chunk streamer has no bound; this is the world-0 scatter
+   *  bound (lib/props.ts) and the spawn column's home. */
   size: 640,
-  /** Plane subdivisions per axis — 2.5 m cells (131,072 crisp flat-shaded
-   *  triangles in one draw call, fine enough to resolve cliff spurs,
-   *  riverbanks, and the 3.2 m switchback trails). */
+  /** Kept for the interim single-mesh terrain build (segments per
+   *  axis, 2.5 m cells); the chunk streamer re-derives its own. */
   segments: 256,
-  /** Rev-2 spawn: freefall off the Sanctum launch plank. */
+  /** Rev-2 spawn: freefall off the Sanctum launch plank. Every world
+   *  spawns here — the Cloud-Ring jump respawns at the same column. */
   spawnPos: [0, 342, -10] as const,
 } as const;
+
+/** The endless seabed (metres). Wading depth under the 2.4 m sea —
+ *  the "no fail state" rule extends to open water. */
+export const SEA_FLOOR = -2.5;
+/** Lattice cell pitch (m) — guarantees open sea between islands:
+ *  min centre distance 562 m > origin 255 + island 270 + gap. */
+const ISLAND_CELL = 1220;
+/** The Cloud-Ring portal's sea lane (see components/game/portal.tsx
+ *  RING) — lattice islands keep this disk open water in every world. */
+const PORTAL_LANE = { x: 46, z: 306, clearance: 26 } as const;
 
 /** Hermite smoothstep, clamped to [0, 1]. */
 function smoothstep(x: number, lo: number, hi: number): number {
@@ -123,8 +156,11 @@ function uplandAt(x: number, z: number): number {
   return base + west + east + northW + northE + head - cove;
 }
 
-/** Deterministic terrain height in metres for a world-space (x, z) point. */
-export function terrainHeight(x: number, z: number): number {
+/** The authored Windcrag island (world 0's origin island, design §4.1
+ *  — unchanged except the falloff now merges into the endless seabed
+ *  at SEA_FLOOR instead of ending at an arbitrary −16). ASYMMETRIC in
+ *  x/z: the S-curve canyon, cove bowl and river-mouth flare. */
+function windcragHeight(x: number, z: number): number {
   // Natural rolling meadow undulation + subtle micro-bumps.
   const rolling =
     4.5 * Math.cos(x * 0.013) * Math.cos(z * 0.013) +
@@ -196,51 +232,254 @@ export function terrainHeight(x: number, z: number): number {
     16;
   h += rimRock;
 
-  // Island falloff (§4.1.3): drops cleanly beneath open turquoise sea.
+  // Island falloff (§4.1.3): drops cleanly beneath the endless
+  // turquoise sea — merging into the archipelago's shared seabed.
   const t = smoothstep(r, 257, 279);
-  h += (-16 - h) * t;
+  h += (SEA_FLOOR - h) * t;
   return h;
 }
 
-// Piecewise-linear chord surface grid matching terrain.tsx's PlaneGeometry
-// & Rapier HeightfieldCollider 1:1.
-const SURFACE_GRID = (() => {
-  const n = WORLD.segments + 1;
-  const cell = WORLD.size / WORLD.segments;
-  const half = WORLD.size / 2;
-  const out = new Float64Array(n * n);
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      out[j * n + i] = terrainHeight(-half + j * cell, -half + i * cell);
+// ---------------------------------------------------------------------------
+// The endless archipelago — seabed, the seeded island lattice, and the
+// generic island generator (the origin island's shape on worlds > 0).
+// ---------------------------------------------------------------------------
+
+/** Gentle seabed undulation — faceted dunes under the water so the
+ *  sea floor reads as composed terrain, not a flat plane. */
+function seabedHeight(x: number, z: number): number {
+  return SEA_FLOOR + fbm2(x * 0.012, z * 0.012) * 0.8;
+}
+
+/** A lattice island's deterministic placement + shape (per world —
+ *  the cache is cleared on world swaps; entries are tiny and the
+ *  player crosses a handful of cells per minute). */
+interface IslandParams {
+  cx: number;
+  cz: number;
+  radius: number;
+  seed: number;
+}
+const ISLAND_PARAMS = new Map<string, IslandParams>();
+
+function islandParams(i: number, j: number): IslandParams {
+  const key = `${getActiveIndex()}:${i},${j}`;
+  const cached = ISLAND_PARAMS.get(key);
+  if (cached) return cached;
+  // Jittered cell centre, ±48 m (keeps the guaranteed inter-island sea).
+  const cx = (i + 0.5) * ISLAND_CELL + (hash2(i * 7 + 3, j * 5 - 11) - 0.5) * 96;
+  const cz = (j + 0.5) * ISLAND_CELL + (hash2(i * 5 - 7, j * 7 + 3) - 0.5) * 96;
+  let radius = 190 + hash2(i * 3 + 1, j * 3 - 1) * 80; // 190–270 m
+  // ~28% of cells are open ocean — breathing room between islands.
+  if (hash2(i * 11 + 5, j * 13 - 5) > 0.72) radius = 0;
+  // The portal's sea lane stays open water in every world: islands
+  // whose disk would brush the Cloud-Ring pull back clear of it.
+  const lane = Math.hypot(cx - PORTAL_LANE.x, cz - PORTAL_LANE.z);
+  if (lane < radius + PORTAL_LANE.clearance) {
+    radius = lane - PORTAL_LANE.clearance >= 150 ? lane - PORTAL_LANE.clearance : 0;
+  }
+  const p: IslandParams = {
+    cx,
+    cz,
+    radius,
+    seed: Math.floor(hash2(i * 17 + 2, j * 19 - 2) * 32768),
+  };
+  ISLAND_PARAMS.set(key, p);
+  return p;
+}
+
+/** One seeded generic island in LOCAL coordinates (metres from its
+ *  centre) — the world's terrain params shape it: broad jungle
+ *  plateaus (Canopyreach), jagged desert spires (Sunspire), alpine
+ *  fjords (Frostfjord), a twilight caldera (Starfall). Returns below
+ *  SEA_FLOOR outside the disk so the max-composition ignores it.
+ *  Peaks stay ≤ ~148 m — under the 166 m+ sky-island decks. */
+function genericIslandHeight(
+  lx: number,
+  lz: number,
+  radius: number,
+  seed: number,
+  p: WorldTerrainParams,
+): number {
+  const r = Math.hypot(lx, lz);
+  const q = r / radius;
+  if (q >= 1) return SEA_FLOOR - 1;
+  // Seeded noise offsets — big translations so islands never rhyme.
+  const ox = seed * 13.73 + 31.4;
+  const oz = seed * 7.31 - 17.9;
+
+  // Massif dome + central summit spike (0.74 + ≤0.29 of the peak).
+  let h = p.peak * 0.74 * (1 - smoothstep(q, 0.14, 0.8));
+  h += p.peak * 0.26 * p.summit * Math.exp(-((r / (radius * 0.16)) ** 2));
+  // Organic rolling drift — meadow undulation, seeded per island.
+  h +=
+    3 * valueNoise((lx + ox) * 0.016, (lz + oz) * 0.016) +
+    1.4 * valueNoise((lx + ox) * 0.045, (lz + oz) * 0.045);
+
+  // Plateau terraces: quantize toward benches (Windcrag's §4.1 trick,
+  // scaled by the world's plateau factor — deserts barely, jungles a
+  // lot). Below 6 m the shore bands stay smooth.
+  const bench = Math.max(24, p.peak * 0.3);
+  const quant = Math.round(h / bench) * bench;
+  h += (quant - h) * p.plateau * smoothstep(h, 6, 24);
+
+  // Rim crags on the outer slopes — ridged rock ribs above the
+  // terraces, fading before the shore band.
+  const rim = smoothstep(q, 0.35, 0.6) * (1 - smoothstep(q, 0.75, 0.95));
+  if (rim > 0) {
+    h +=
+      (ridgedNoise((lx + ox) * 0.02, (lz + oz) * 0.02) - 0.42) *
+      p.ridge *
+      26 *
+      rim;
+  }
+
+  // Canyon carve: a seeded meandering river slices the massif down to
+  // its bed and exits through the shore — the island's S-canyon, so
+  // every island has a glide line to read from altitude.
+  const riverA = radius * 0.2;
+  const riverF = 3.2 / radius;
+  const rx =
+    riverA * Math.sin(lz * riverF + ox * 0.7) +
+    riverA * 0.35 * Math.sin(lz * riverF * 2.4 + oz * 0.9);
+  const d = Math.abs(lx - rx);
+  const w = 11 + radius * 0.03;
+  const carve = (1 - smoothstep(d, w, w * 1.9)) * smoothstep(q, 0, 0.1);
+  if (carve > 0) h -= (h - 1.2) * carve * Math.min(1, p.canyon);
+
+  // Shore falloff: the outer 18% of the disk sinks to the seabed.
+  const t = smoothstep(q, 0.82, 1);
+  h += (SEA_FLOOR - h) * t;
+  return h;
+}
+
+/** The origin island for worlds > 0 — a generic island centred on the
+ *  world's own seed, near enough to the spawn column that the Sanctum
+ *  launch plank (y 344) stands over its landmass. */
+let ORIGIN: IslandParams | null = null;
+function originIslandParams(): IslandParams {
+  const index = getActiveIndex();
+  if (ORIGIN && ORIGIN.seed === index) return ORIGIN;
+  const world = resolveWorld(index);
+  // Centre within ±24 m of the origin (land under the spawn column)
+  // and radius ≤ 255 (clear of the 309 m portal lane by ≥ 30 m sea).
+  const cx = (hash2(world.seed, 1) - 0.5) * 48;
+  const cz = (hash2(world.seed, 2) - 0.5) * 48;
+  const radius = 225 + hash2(world.seed, 3) * 30;
+  ORIGIN = { cx, cz, radius, seed: index };
+  return ORIGIN;
+}
+
+/** Deterministic terrain height in metres for a world-space (x, z)
+ *  point — the max-composition over the seabed, the origin island,
+ *  and the 3×3 lattice neighbourhood (see the header). */
+export function terrainHeight(x: number, z: number): number {
+  let h = seabedHeight(x, z);
+
+  // Origin island: authored Windcrag on world 0, generic on later
+  // worlds (fresh every cycle — the seed rides the world index).
+  if (getActiveIndex() === 0) {
+    const w = windcragHeight(x, z);
+    if (w > h) h = w;
+  } else {
+    const o = originIslandParams();
+    const d = Math.hypot(x - o.cx, z - o.cz);
+    if (d < o.radius) {
+      const g = genericIslandHeight(
+        x - o.cx,
+        z - o.cz,
+        o.radius,
+        o.seed,
+        resolveWorld(getActiveIndex()).terrain,
+      );
+      if (g > h) h = g;
     }
   }
-  return out;
-})();
 
-/** Exact piecewise-linear chord surface height matching the visible terrain
- *  mesh and Rapier HeightfieldCollider. */
-export function terrainSurface(x: number, z: number): number {
-  const n = WORLD.segments + 1;
-  const cell = WORLD.size / WORLD.segments;
-  const half = WORLD.size / 2;
-  const ix = Math.min(
-    WORLD.segments - 1,
-    Math.max(0, Math.floor((x + half) / cell)),
-  );
-  const iz = Math.min(
-    WORLD.segments - 1,
-    Math.max(0, Math.floor((z + half) / cell)),
-  );
-  const u = (x + half) / cell - ix;
-  const v = (z + half) / cell - iz;
-  const hSW = SURFACE_GRID[ix * n + iz];
-  const hNW = SURFACE_GRID[ix * n + iz + 1];
-  const hNE = SURFACE_GRID[(ix + 1) * n + iz + 1];
-  const hSE = SURFACE_GRID[(ix + 1) * n + iz];
-  if (v <= 1 - u) {
-    return hSW * (1 - u - v) + hNW * v + hSE * u;
+  // Lattice neighbourhood (the origin cell is the origin island).
+  const ci = Math.floor(x / ISLAND_CELL);
+  const cj = Math.floor(z / ISLAND_CELL);
+  for (let j = cj - 1; j <= cj + 1; j++) {
+    for (let i = ci - 1; i <= ci + 1; i++) {
+      if (i === 0 && j === 0) continue;
+      const p = islandParams(i, j);
+      if (p.radius === 0) continue;
+      const d = Math.hypot(x - p.cx, z - p.cz);
+      if (d >= p.radius) continue;
+      const g = genericIslandHeight(
+        x - p.cx,
+        z - p.cz,
+        p.radius,
+        p.seed,
+        resolveWorld(getActiveIndex()).terrain,
+      );
+      if (g > h) h = g;
+    }
   }
-  return hNW * (1 - u) + hNE * (u + v - 1) + hSE * (1 - v);
+  return h;
+}
+
+// ---------------------------------------------------------------------------
+// The chord surface registry — exact agreement between the rendered
+// chunk meshes, the Rapier HeightfieldColliders, and analytic landing.
+// Every full-detail chunk build registers its (n+1)² sample grid;
+// terrainSurface interpolates the containing grid's piecewise-linear
+// chords (the smooth terrainHeight curve diverges from the chords by
+// up to ~26 m on sheer terraces — landing on the curve would mount
+// the character inside the mountain). Outside registered grids the
+// smooth curve is the best available answer (you can only land where
+// a chunk exists, so this fallback never serves a real landing).
+// ---------------------------------------------------------------------------
+
+export interface SurfaceGrid {
+  /** West edge of the grid (min x). */
+  x0: number;
+  /** North edge of the grid (min z). */
+  z0: number;
+  /** Cell size in metres. */
+  cell: number;
+  /** Nodes per axis (segments + 1). */
+  n: number;
+  /** Column-major heights: [j * n + i] — j → x, i → z. Load-bearing
+   *  convention, shared with Rapier's HeightfieldCollider builds. */
+  heights: Float64Array;
+}
+
+const SURFACE = new Map<string, SurfaceGrid>();
+
+export function registerSurface(key: string, grid: SurfaceGrid): void {
+  SURFACE.set(key, grid);
+}
+
+export function unregisterSurface(key: string): void {
+  SURFACE.delete(key);
+}
+
+/** Exact piecewise-linear chord surface height matching the visible
+ *  terrain chunks and Rapier HeightfieldColliders. */
+export function terrainSurface(x: number, z: number): number {
+  for (const g of SURFACE.values()) {
+    if (
+      x < g.x0 ||
+      z < g.z0 ||
+      x > g.x0 + g.cell * (g.n - 1) ||
+      z > g.z0 + g.cell * (g.n - 1)
+    ) {
+      continue;
+    }
+    const ix = Math.min(g.n - 2, Math.max(0, Math.floor((x - g.x0) / g.cell)));
+    const iz = Math.min(g.n - 2, Math.max(0, Math.floor((z - g.z0) / g.cell)));
+    const u = (x - g.x0) / g.cell - ix;
+    const v = (z - g.z0) / g.cell - iz;
+    const hSW = g.heights[ix * g.n + iz];
+    const hNW = g.heights[ix * g.n + iz + 1];
+    const hNE = g.heights[(ix + 1) * g.n + iz + 1];
+    const hSE = g.heights[(ix + 1) * g.n + iz];
+    if (v <= 1 - u) {
+      return hSW * (1 - u - v) + hNW * v + hSE * u;
+    }
+    return hNW * (1 - u) + hNE * (u + v - 1) + hSE * (1 - v);
+  }
+  return terrainHeight(x, z);
 }
 
 // Rich palette tones converted once from sRGB to linear working space.
@@ -261,22 +500,20 @@ const C = Object.fromEntries(
 let SNOWLINE = resolveWorld(0).terrain.snowLine;
 
 /** Switch the terrain math's active world (world jump / boot). Sets
- *  the worlds module state (single writer) and re-fills the face
- *  palette + snowline. Idempotent — strict-mode double effects and
- *  a scene re-subscribe just re-write the same values. */
+ *  the worlds module state (single writer), re-fills the face palette
+ *  + snowline, and drops the world-seeded island caches (placement
+ *  and shape params are seeded per world). Idempotent — strict-mode
+ *  double effects and a scene re-subscribe just re-write the same
+ *  values. */
 export function setActiveWorld(index: number): void {
   setActiveIndex(index);
+  ISLAND_PARAMS.clear();
+  ORIGIN = null;
   const world = resolveWorld(index);
   for (const key of Object.keys(C) as TerrainTone[]) {
     C[key].set(world.palette.terrain[key]);
   }
   SNOWLINE = world.terrain.snowLine;
-}
-
-/** The active world index — re-exported for terrain math consumers
- *  that live outside React (seeded streams, scatter). */
-export function activeWorldIndex(): number {
-  return getActiveIndex();
 }
 
 const scratchColor = new THREE.Color();

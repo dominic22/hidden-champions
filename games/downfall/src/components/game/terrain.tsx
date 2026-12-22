@@ -1,9 +1,16 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { HeightfieldCollider, RigidBody } from "@react-three/rapier";
 
 import { gradientMap } from "@/lib/palette";
-import { WORLD, faceColor, terrainHeight, trailDistance } from "@/lib/terrain";
+import {
+  WORLD,
+  faceColor,
+  registerSurface,
+  terrainHeight,
+  trailDistance,
+  unregisterSurface,
+} from "@/lib/terrain";
 
 export function Terrain() {
   const geometry = useMemo(() => {
@@ -57,6 +64,21 @@ export function Terrain() {
     }
     return out;
   }, []);
+
+  // Publish the same chord grid the collider builds to the analytic
+  // landing registry — the mesh, the collider and landings stay in
+  // exact agreement (the load-bearing convention, now pluggable).
+  useLayoutEffect(() => {
+    const n = WORLD.segments + 1;
+    registerSurface("windcrag-mesh", {
+      x0: -WORLD.size / 2,
+      z0: -WORLD.size / 2,
+      cell: WORLD.size / WORLD.segments,
+      n,
+      heights: Float64Array.from(heights),
+    });
+    return () => unregisterSurface("windcrag-mesh");
+  }, [heights]);
 
   return (
     <group>
