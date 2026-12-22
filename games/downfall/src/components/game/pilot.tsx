@@ -44,6 +44,21 @@ function reachLimb(
   limb.rotation.z += (targetZ - limb.rotation.z) * k;
 }
 
+// Stride/air pose mix for the grounded pilot (module scope — no
+// per-frame closure allocation): `airBlend` 1 replaces the stride with
+// the airborne pose, itself mixed between fall and takeoff by
+// `riseBlend` (the live vertical speed tips the pose as the ascent
+// turns into a descent).
+function mixPose(
+  stride: number,
+  fall: number,
+  rise: number,
+  airBlend: number,
+  riseBlend: number,
+) {
+  return stride * (1 - airBlend) + (fall + (rise - fall) * riseBlend) * airBlend;
+}
+
 export function Pilot({ mode }: { mode: GamePhase }) {
   const menuOpen = useGameStore((s) => s.menuOpen);
   const rootBob = useRef<THREE.Group>(null);
@@ -53,7 +68,7 @@ export function Pilot({ mode }: { mode: GamePhase }) {
   const legL = useRef<THREE.Group>(null);
   const legR = useRef<THREE.Group>(null);
   const sway = useRef<THREE.Group>(null);
-  const anim = useRef({ phase: 0, t: 0 });
+  const anim = useRef({ phase: 0, t: 0, air: 0 });
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 20);
@@ -66,9 +81,11 @@ export function Pilot({ mode }: { mode: GamePhase }) {
     if (mode === "grounded") {
       // Stride integrates the tracked speed (3.4 rad per metre — no
       // foot-slide at walk). While the menu is open the character
-      // controller stops writing moveSpeed, so the phase freezes here and
-      // the stride holds mid-pose instead of running in place.
-      if (!menuOpen) a.phase += playerTracking.moveSpeed * dt * 3.4;
+      // controller stops writing moveSpeed, so the phase freezes here
+      // and the stride holds mid-pose instead of running in place;
+      // mid-jump it freezes too — the airborne pose takes over.
+      const airborne = playerTracking.airborne;
+      if (!menuOpen && !airborne) a.phase += playerTracking.moveSpeed * dt * 3.4;
 
       const moveBlend = THREE.MathUtils.clamp(
         playerTracking.moveSpeed / 1.2,
@@ -85,17 +102,61 @@ export function Pilot({ mode }: { mode: GamePhase }) {
       const idleBlend = 1 - moveBlend;
       const idleArm = (-0.05 + breath * 0.02) * idleBlend;
 
-      if (armL.current)
-        armL.current.rotation.x = -Math.sin(a.phase) * armAmp + idleArm;
-      if (armR.current)
-        armR.current.rotation.x = Math.sin(a.phase) * armAmp + idleArm;
-      if (legL.current)
-        legL.current.rotation.x = Math.sin(a.phase) * legAmp;
-      if (legR.current)
-        legR.current.rotation.x = -Math.sin(a.phase) * legAmp;
+      // Airborne pose blend: takeoff sweeps the arms up and tucks the
+      // lead leg; the fall spreads the arms out. The blend eases both
+      // ways (k 10 ≈ 100 ms settle), so jumping out of a stride and
+      // landing back into it read as sweeps, never snaps.
+      a.air += ((airborne ? 1 : 0) - a.air) * (1 - Math.exp(-10 * dt));
+      const ab = a.air;
+      const rb = THREE.MathUtils.clamp(
+        (playerTracking.verticalSpeed + 3) / 6,
+        0,
+        1,
+      );
+
+      if (armL.current) {
+        armL.current.rotation.x = mixPose(
+          -Math.sin(a.phase) * armAmp + idleArm,
+          -0.45,
+          -2.35,
+          ab,
+          rb,
+        );
+        armL.current.rotation.z = mixPose(0, -1.05, -0.25, ab, rb);
+      }
+      if (armR.current) {
+        armR.current.rotation.x = mixPose(
+          Math.sin(a.phase) * armAmp + idleArm,
+          -0.45,
+          -2.35,
+          ab,
+          rb,
+        );
+        armR.current.rotation.z = mixPose(0, 1.05, 0.25, ab, rb);
+      }
+      if (legL.current) {
+        legL.current.rotation.x = mixPose(
+          Math.sin(a.phase) * legAmp,
+          0.35,
+          0.85,
+          ab,
+          rb,
+        );
+        legL.current.rotation.z = mixPose(0, -0.08, -0.08, ab, rb);
+      }
+      if (legR.current) {
+        legR.current.rotation.x = mixPose(
+          -Math.sin(a.phase) * legAmp,
+          -0.3,
+          -0.2,
+          ab,
+          rb,
+        );
+        legR.current.rotation.z = mixPose(0, 0.08, 0.08, ab, rb);
+      }
       if (rootBob.current)
         rootBob.current.position.y =
-          Math.sin(2 * a.phase) * 0.02 * moveBlend +
+          Math.sin(2 * a.phase) * 0.02 * moveBlend * (1 - ab) +
           breath * 0.006 * idleBlend;
       if (torso.current) {
         const s = 1 + breath * 0.015 * idleBlend;

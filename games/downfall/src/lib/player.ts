@@ -10,4 +10,10 @@ export const playerTracking = {
    * ecctrl or the airborne flight states) and read by the pilot's stride
    * and the camera's speed-scaled smoothing — still outside React state. */
   moveSpeed: 0,
+  /** Vertical speed in m/s (up axis), written by the grounded controller
+   * and read by the pilot's takeoff/fall pose blend. */
+  verticalSpeed: 0,
+  /** True while the grounded character is mid-jump (no stand under the
+   * ground ray) — drives the pilot's airborne pose. */
+  airborne: false,
 };

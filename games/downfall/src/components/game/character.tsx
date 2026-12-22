@@ -193,9 +193,12 @@ export function Character() {
     handle.setMovement(m);
 
     // Mirror the live position into the shared tracking object for the
-    // camera rig — reading the handle avoids re-rendering per frame.
+    // camera rig and the pilot's pose blend — reading the handle avoids
+    // re-rendering per frame.
     playerTracking.pos.copy(handle.currPos);
     playerTracking.moveSpeed = handle.moveSpeed;
+    playerTracking.verticalSpeed = handle.verticalSpeed;
+    playerTracking.airborne = !standing;
 
     // HUD values, integer-throttled (no per-frame renders).
     const alt = Math.round(handle.currPos.y);
