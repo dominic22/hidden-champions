@@ -74,6 +74,12 @@ const cloudGeometry = mergedOrThrow(
   ),
 );
 
+// Boulder (§6.3): the one shared icosahedron, at module scope like the
+// other prop geometries — an inline `new` in args would change the
+// geometry's identity on re-render, making R3F reconstruct the
+// InstancedMesh without re-running the set-once matrix pass.
+const boulderGeometry = new THREE.IcosahedronGeometry(1, 0);
+
 function Conifers() {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const material = useMemo(
@@ -129,7 +135,7 @@ function Boulders() {
   return (
     <instancedMesh
       ref={mesh}
-      args={[new THREE.IcosahedronGeometry(1, 0), material, BOULDERS.length]}
+      args={[boulderGeometry, material, BOULDERS.length]}
     />
   );
 }

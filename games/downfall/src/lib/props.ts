@@ -112,8 +112,11 @@ function scatterBoulders(): BoulderInstance[] {
     const z = (rand() * 2 - 1) * BOUND;
     if (inCorridor(x, z)) continue;
     const h = terrainHeight(x, z);
-    const inRock = h >= BANDS.rock && h < 30; // never on the snowcap
-    const inForest = h >= 15 && h < BANDS.rock && rand() < 0.5;
+    // §6.3: rock band [22, 30) unconditional; forest blend [15, 22) at
+    // 50%; shore stones [4, 8) at 10%. h < BANDS.rock keeps the snowcap
+    // (≥ 30) clean.
+    const inRock = h >= BANDS.forest && h < BANDS.rock;
+    const inForest = h >= 15 && h < BANDS.forest && rand() < 0.5;
     const atShore = h >= 4 && h < 8 && rand() < 0.1;
     if (!inRock && !inForest && !atShore) continue;
     const sx = 0.6 + rand();
