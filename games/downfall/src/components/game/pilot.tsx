@@ -96,7 +96,14 @@ function put(
 }
 
 function merged(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const out = mergeGeometries(parts);
+  // Uniform index state is a merge precondition: polyhedron primitives
+  // (the DodecahedronGeometry clasp glove) carry no index attribute
+  // while box/cylinder parts do, and mergeGeometries rejects the mix
+  // at module scope — a boot crash. The sky-islands bucket rule: flatten
+  // every indexed part to a triangle soup first; authored normals ride
+  // along untouched and the rendered triangles are identical.
+  const flat = parts.map((p) => (p.index ? p.toNonIndexed() : p));
+  const out = mergeGeometries(flat);
   if (!out) throw new Error("pilot accessories failed to merge");
   return out;
 }
