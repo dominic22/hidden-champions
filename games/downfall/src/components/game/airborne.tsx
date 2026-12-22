@@ -132,11 +132,11 @@ const DEPLOY_GRACE = 0.3;
 
 // The landing float (glide-only, metres/seconds): in the last stretch
 // of a glide the speed targets ease shallower — a ground-effect skim
-// that softens the touchdown jolt ≈40% on both axes (the analytic
-// hand-off arrives at ≈ −2.6 m/s sink and ≈ 6 m/s forward instead of
+// ≈40% shallower on both target axes, which softens the live hand-off
+// ≈25% (it arrives at ≈ −2.6 m/s sink and ≈ 6 m/s forward instead of
 // −3.5 / 8; the composed targets at the 2 m clearance are −2.5 / 5.7,
-// and the live values lag them — the sink from above, the forward
-// from below). `u` is continuous in altitude (0 at FLOAT.altitude →
+// and the live values lag them — the sink from below, the forward
+// from above). `u` is continuous in altitude (0 at FLOAT.altitude →
 // 1 at touchdown), so there is no step at the boundary; the band
 // crossing takes ≈ 2.3 s at the BotW cruise. Freefall and the dive
 // keep their committed lines — no float outside gliding.
