@@ -20,7 +20,12 @@ import { Wingsuit } from "./wingsuit";
 //   matters while the live value closes the gap to the phase's target
 //   (90% settling = ln(10)/k; initial closing rate = k × gap);
 //   turnRate: heading radians per second at full A/D input;
-//   bank / pitch: cosmetic attitude targets (never physics).
+//   bank / pitch: cosmetic attitude targets (never physics). The bank
+//   is a lean only — and the prone states (falling, jumpsuit) carry
+//   bank 0: their root pitch points the body's own z-axis near
+//   vertically, so ANY bank there rolls the body around its length
+//   axis — a barrel roll. The visible carve tilt lives on the canopy
+//   instead (WING_BANK).
 // BotW-paraglider feel: the canopy-open catch and the close tip-over
 // are sub-second beats, not 1.4 s settles —
 //   gliding sinkEase 4.5: the catch decelerates at ≈63 m/s² from the
@@ -51,7 +56,7 @@ const FLIGHT: Record<
     forwardEase: 0.8,
     sinkEase: 3.0,
     turnRate: 1.3,
-    bank: 0.18,
+    bank: 0,
     pitch: 0.28,
   },
   gliding: {
@@ -60,7 +65,7 @@ const FLIGHT: Record<
     forwardEase: 3.0,
     sinkEase: 4.5,
     turnRate: 1.1,
-    bank: 0.30,
+    bank: 0.1,
     pitch: 0.12,
   },
   jumpsuit: {
@@ -69,7 +74,7 @@ const FLIGHT: Record<
     forwardEase: 2.5,
     sinkEase: 2.5,
     turnRate: 1.45,
-    bank: 0.72,
+    bank: 0,
     pitch: 1.34,
   },
 };
@@ -85,6 +90,12 @@ const FLIGHT: Record<
 // only to ≈ −3.1). A half-sine on the target keeps the authored-math
 // style: exact control, no oscillation-prone spring state.
 const FLARE = { lift: 6, time: 0.7 };
+
+// The wing's steering tilt: the visible carve amplitude, driven by
+// turn input and chased by the canopy sway spring (k 42 / d 8 — the
+// shipped lag/overshoot feel). BotW's paraglider puts the carve on the
+// sail; the body barely leans (FLIGHT bank) and never rolls.
+const WING_BANK = 0.3;
 
 // Canopy deploy animation: the wing folds to a stow point just off the
 // backpack (rev-2's "the glider lives on the pack") and unfurls up to
@@ -164,7 +175,7 @@ export function Airborne() {
   // overshoots the body bank, plus a slow idle pendulum.
   const canopySway = useRef<THREE.Group>(null);
   const canopyDeploy = useRef<THREE.Group>(null);
-  const sway = useRef({ roll: 0, vel: 0, t: 0 });
+  const sway = useRef({ roll: 0, vel: 0, t: 0, wing: 0 });
   // Canopy deploy scalar: 0 = folded at the pack, 1 = open at the
   // mount. `open` is the target state (the frame machine sets it from
   // the live phase); the scalar settles toward it in the cosmetic
@@ -348,6 +359,11 @@ export function Airborne() {
     const ease = 1 - Math.exp(-8 * dt);
     s.pitch += (tune.pitch - s.pitch) * ease;
     s.bank += (-turn * tune.bank - s.bank) * ease;
+    // The wing's carve tilt: the same k-8-eased, turn-shaped target the
+    // sway spring always chased (it read the body bank before) — the
+    // carve keeps its lag/overshoot feel, now on the sail, never on
+    // the body.
+    sway.current.wing += (-turn * WING_BANK - sway.current.wing) * ease;
     group.current.rotation.set(s.pitch, s.heading, s.bank);
   });
 
@@ -375,7 +391,11 @@ export function Airborne() {
     // fights this write.
     canopyDeploy.current.visible = d.s > 0.01;
     s.t += dt;
-    const target = group.current.rotation.z;
+    // The spring chases the steering tilt (written by the main frame),
+    // not the body bank — the body barely leans, the wing carves. The
+    // target still tracks turn input while the wing is folded, so an
+    // F-reopen mid-carve deploys the sail already tilted into the turn.
+    const target = s.wing;
     s.vel += ((target - s.roll) * 42 - s.vel * 8) * dt;
     s.roll += s.vel * dt;
     canopySway.current.rotation.z = s.roll + Math.sin(s.t * 0.55) * 0.02;

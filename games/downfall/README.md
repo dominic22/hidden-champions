@@ -105,7 +105,7 @@ procedural art (no model or texture assets) · no glide resource model
   permanently worn flight goggles. `Esc` holds any pose mid-air.
 - **Authored canopy** — an arc-cell paraglider wing: tapered tips, a
   banded sail, suspension lines to two risers, and a spring that lags
-  the body bank. The same canopy serves sky spawn and `F` redeploy.
+  the steering tilt. The same canopy serves sky spawn and `F` redeploy.
 - **Props & landmarks** — 590 seeded, instanced props (conifers,
   boulders, drifting clouds) and three POIs worth gliding toward: a
   hilltop beacon, a shore hamlet with lit windows, and the great tree.
