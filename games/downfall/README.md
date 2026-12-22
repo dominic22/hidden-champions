@@ -10,8 +10,9 @@ idea: **you glide or swing down mountains into new worlds.** You spawn
 playable minute: read the terrain from altitude, bank toward a landing
 spot, touch down where you choose.
 
-Current state: a playable vertical slice — one procedural test world,
-sky spawn, paraglider glide, and a third-person character on the ground.
+Current state: a playable vertical slice — Larkfell, one procedural
+island with an authored low-poly look: sky spawn, paraglider glide, and
+a third-person character on the ground.
 
 ## The design idea — what we want to do
 
@@ -61,10 +62,14 @@ What follows from that:
 
 **Art direction:** bright, toon-shaded, readable from altitude — you
 *read* the world while you fall into it. Warm palettes, gentle light,
-lofi-album-cover moods. Reference images live in a local, untracked
-`visuals/` directory (BotW glider, wingsuit, low-poly landscapes, The
-Lightbringer's floating-text minimalism) — concept art on disk, not
-part of the repo.
+lofi-album-cover moods. The shipped look (design:
+`.opencode/design/downfall-world/`) is a warm late-afternoon island: a
+golden-haze horizon that melts into the fog, banded terrain from shore
+to a single snowcap, an animated low-poly pilot under an arc-cell
+canopy, and landmark POIs worth steering toward. Reference images live
+in a local, untracked `visuals/` directory (BotW glider, wingsuit,
+low-poly landscapes, The Lightbringer's floating-text minimalism) —
+concept art on disk, not part of the repo.
 
 **HUD philosophy: the world is the UI.** Like BotW mid-glide, the screen
 stays empty except a small floating-text cluster (world name, glider
@@ -73,18 +78,30 @@ landing. Nothing else is visible during gameplay: no hints, no buttons.
 Controls live in exactly one place — the `Esc` pause menu.
 
 **Locked decisions for the slice:** English-first UI · toon-shaded
-placeholder art · no glide resource model (stamina/thermals later) ·
-minimal dark "open sky" HUD language (shipped; design in
-`.opencode/design/downfall-hud/`).
+procedural art (no model or texture assets) · no glide resource model
+(stamina/thermals later) · minimal dark "open sky" HUD language
+(shipped; design in `.opencode/design/downfall-hud/`).
 
 ## What's playable today
 
-- **Test world** — a 512 m procedural heightmap: rolling hills, a central
-  massif, corner highlands; height bands from shore to grass, forest,
-  rock, and snow, toon-shaded with vertex colors.
+- **Larkfell** — a 512 m procedural island: rolling hills, a central
+  massif, corner highlands; height bands from shore through grass,
+  forest, and rock to a single snowcap, toon-shaded with vertex colors
+  in a warm late-afternoon palette, ringed by a calm sea under a
+  golden-haze sky.
 - **Sky spawn & glide** — you start at 300 m, canopy open. Camera-relative
   steering with banking turns, 24 m/s forward momentum, damped descent
   toward an 8 m/s sink.
+- **Authored pilot** — a low-poly toon pilot with procedural animation:
+  a foot-synced stride blending walk and run, idle breathing on the
+  ground, a hang pose with pendulum sway in flight; `Esc` holds the
+  stride mid-pose.
+- **Authored canopy** — an arc-cell paraglider wing: tapered tips, a
+  banded sail, suspension lines to two risers, and a spring that lags
+  the body bank. The same canopy serves sky spawn and `F` redeploy.
+- **Props & landmarks** — 590 seeded, instanced props (conifers,
+  boulders, drifting clouds) and three POIs worth gliding toward: a
+  hilltop beacon, a shore hamlet with lit windows, and the great tree.
 - **Analytic landing** — exact terrain-height queries (no tunneling
   through slopes); touching down seamlessly mounts the ground character
   at the landing point.
@@ -141,8 +158,8 @@ npm run build
 
 - **Next.js 16 (App Router) + TypeScript + Tailwind CSS 4** — app shell
   mirrors the sibling game `murder-labyrinth/`
-- **three.js + React Three Fiber (+ drei)** — rendering, `Sky`,
-  `KeyboardControls`
+- **three.js + React Three Fiber (+ drei)** — rendering, an authored
+  gradient-dome sky, `KeyboardControls`
 - **Rapier physics via @react-three/rapier** — terrain collision
   (heightfield collider)
 - **ecctrl** — third-person character controller
@@ -170,14 +187,21 @@ games/downfall/
     app/                layout + full-viewport page
     components/game/
       game-mount.tsx     client-only mount (dynamic scene import)
-      scene.tsx          Canvas: sky, fog, lights, Physics
+      scene.tsx          Canvas: gradient dome, fog, lights, Physics
       terrain.tsx        displaced plane + heightfield collider
+      water.tsx          calm sea plane at y 1.2 (no collider)
       character.tsx      ecctrl character (grounded phase)
-      glider.tsx         paraglider (gliding phase)
+      pilot.tsx          low-poly pilot: stride, hang pose, sway
+      glider.tsx         paraglider (gliding phase) + canopy sway spring
+      canopy.tsx         arc-cell wing, suspension lines (vertex colors)
+      props.tsx          instanced conifers, boulders, drifting clouds
+      pois.tsx           beacon, shore hamlet, great tree
       camera-rig.tsx     smoothed follow camera
       keymap.ts          KeyboardControls map
     lib/
       terrain.ts         WORLD constants, deterministic terrainHeight/terrainColor
+      palette.ts         Larkfell palette, band thresholds, shared toon ramp
+      props.ts           seeded deterministic prop placement
       store.ts           zustand phase state + HUD values
       player.ts          per-frame player tracking (outside React state)
   visuals/               concept-art references (local, untracked)
@@ -185,16 +209,13 @@ games/downfall/
 
 ## Next steps
 
-1. **World identity** — give the test world a real look: models instead of
-   placeholder primitives (capsule pilot, box canopy), props, points of
-   interest worth gliding toward.
-2. **Coins & world unlock** — collectible coins; enough coins opens the
+1. **Coins & world unlock** — collectible coins; enough coins opens the
    next world. First progression loop.
-3. **Second world, unique scene** — prove the "new world" promise: a
+2. **Second world, unique scene** — prove the "new world" promise: a
    distinct landscape, palette, and mood, entered from the sky.
-4. **Wingsuit line** — the fast, committed way down
+3. **Wingsuit line** — the fast, committed way down
    (`visuals/wingsuite.png`).
-5. **Lofi soundtrack & ambience** — the relaxing backbone; soft audio,
+4. **Lofi soundtrack & ambience** — the relaxing backbone; soft audio,
    gentle day-night light.
-6. **Later** — thermals/stamina, save games, gamepad/touch, shadows &
+5. **Later** — thermals/stamina, save games, gamepad/touch, shadows &
    postprocessing.
