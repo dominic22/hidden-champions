@@ -9,7 +9,9 @@
     "search-people": "tsx scripts/query-data.ts --search",
     "typecheck": "tsc --noEmit",
     "dev:web": "npm run dev --prefix web",
-    "build:web": "npm run build --prefix web"
+    "build:web": "npm run build --prefix web",
+    "dev:downfall": "npm run dev --prefix games/downfall",
+    "build:downfall": "npm run build --prefix games/downfall"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
