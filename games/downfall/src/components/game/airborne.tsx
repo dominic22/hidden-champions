@@ -86,6 +86,19 @@ const FLIGHT: Record<
 // style: exact control, no oscillation-prone spring state.
 const FLARE = { lift: 6, time: 0.7 };
 
+// Canopy deploy animation: the wing folds to a stow point just off the
+// backpack (rev-2's "the glider lives on the pack") and unfurls up to
+// its flight mount — one eased scalar (the wingsuit §4.5 inflation
+// pattern), never a remount pop. Rates: k 10 open (95% in 0.30 s — the
+// §4.5 precedent), k 14 close (0.21 s — a quick, confident fold). The
+// drift keeps the riser knots near the pilot's hands throughout (they
+// ride the lerp from behind the back), so the suspension lines stay
+// attached from fold to full flight.
+const CANOPY_MOUNT = new THREE.Vector3(0, 1.35, 0.3);
+const CANOPY_STOW = new THREE.Vector3(0, 0.45, -0.35);
+const CANOPY_OPEN_K = 10;
+const CANOPY_CLOSE_K = 14;
+
 // The deploy grace (seconds): right after a grounded→air hand-off the
 // landing check stays off while the craft is still rising — a jump's
 // ascent cannot be a landing. Without it, F pressed on the way up
@@ -139,7 +152,13 @@ export function Airborne() {
   // Canopy sway spring (design §5.6): the wing lags and slightly
   // overshoots the body bank, plus a slow idle pendulum.
   const canopySway = useRef<THREE.Group>(null);
+  const canopyDeploy = useRef<THREE.Group>(null);
   const sway = useRef({ roll: 0, vel: 0, t: 0 });
+  // Canopy deploy scalar: 0 = folded at the pack, 1 = open at the
+  // mount. `open` is the target state (the frame machine sets it from
+  // the live phase); the scalar settles toward it in the cosmetic
+  // frame — pause-safe, like the wingsuit inflation.
+  const deploy = useRef({ s: 0, open: false });
 
   // Arm on entering an aerial phase unarmed (initial sky spawn and
   // F-redeploy alike) — runs before paint so the pilot never flashes at
@@ -173,6 +192,9 @@ export function Airborne() {
     // canopy-close on the first airborne frame.
     s.fPressed = !!getKeys().glide;
     s.armed = true;
+    // A fresh mount always opens from folded — sky spawn and F-redeploy
+    // both play the unfurl.
+    deploy.current = { s: 0, open: phase === "gliding" };
     if (group.current) group.current.position.copy(s.pos);
   }, [phase, getKeys]);
 
@@ -218,6 +240,9 @@ export function Airborne() {
       }
       s.fPressed = pressed;
     }
+    // The canopy follows the live phase — folded in freefall and the
+    // dive, open while gliding; the cosmetic frame eases the scalar.
+    deploy.current.open = active === "gliding";
     const tune = FLIGHT[active];
 
     // Steering is camera-relative: the camera trails the pilot, so
@@ -284,13 +309,29 @@ export function Airborne() {
     group.current.rotation.set(s.pitch, s.heading, s.bank);
   });
 
-  // Cosmetic canopy spring — deliberately NOT gated on menuOpen: while
-  // the pause menu is open the body bank is frozen and the wing settles
-  // against it, then idles (design §5.6).
+  // Cosmetic canopy spring + deploy scalar — deliberately NOT gated on
+  // menuOpen: while the pause menu is open the body bank is frozen and
+  // the wing settles against it, then idles (design §5.6), and a
+  // mid-fold or mid-open Esc completes the settle against its static
+  // target (the wingsuit §4.5 pause rule), so resume never flashes.
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 20);
     const s = sway.current;
-    if (!group.current || !canopySway.current) return;
+    const d = deploy.current;
+    if (!group.current || !canopySway.current || !canopyDeploy.current)
+      return;
+    // Deploy scalar: eased settle toward open (1) or closed (0). The
+    // stow→mount drift carries the wing between the pack and its
+    // flight mount while the scale fills it.
+    d.s +=
+      ((d.open ? 1 : 0) - d.s) *
+      (1 - Math.exp(-(d.open ? CANOPY_OPEN_K : CANOPY_CLOSE_K) * dt));
+    canopyDeploy.current.scale.setScalar(d.s);
+    canopyDeploy.current.position.lerpVectors(CANOPY_STOW, CANOPY_MOUNT, d.s);
+    // A plain Object3D flag: folded = zero draws, zero re-renders. The
+    // constant JSX `visible={false}` only applies on mount, so it never
+    // fights this write.
+    canopyDeploy.current.visible = d.s > 0.01;
     s.t += dt;
     const target = group.current.rotation.z;
     s.vel += ((target - s.roll) * 42 - s.vel * 8) * dt;
@@ -311,13 +352,15 @@ export function Airborne() {
           of the pilot (outside its sway wrapper, by design §1/§4.6);
           unmount destroys the inflation state, so every dive re-inflates. */}
       {phase === "jumpsuit" && <Wingsuit />}
-      {/* The canopy mounts only while the glider is open — F-close
-          unmounts it, F-open mounts it fresh (same pop as redeploy). */}
-      {phase === "gliding" && (
-        <group ref={canopySway} position={[0, 1.35, 0.3]}>
+      {/* The canopy stays mounted through every aerial phase: F-close
+          folds it to the pack (~0.2 s), F-open unfurls it (~0.3 s) —
+          one eased scalar, never a remount pop. `visible` starts
+          false; the cosmetic frame owns it from the first tick. */}
+      <group ref={canopyDeploy} visible={false}>
+        <group ref={canopySway}>
           <Canopy />
         </group>
-      )}
+      </group>
     </group>
   );
 }
