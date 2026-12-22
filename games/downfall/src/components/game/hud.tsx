@@ -3,7 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 
 import { keymap } from "./keymap";
-import { useGameStore } from "@/lib/store";
+import { useGameStore, type GamePhase } from "@/lib/store";
 
 // Readability over any world light: a night-sky contact shadow plus a soft
 // halo. Declared once on the cluster root; all children inherit it.
@@ -19,12 +19,20 @@ const LOW_ALTITUDE = 50;
 const MENU_CODES =
   keymap.find((entry) => entry.name === "menu")?.keys ?? ["Escape"];
 
+// Rev 3: one label per game phase, rendered uppercase by the cluster.
+const PHASE_LABEL: Record<GamePhase, string> = {
+  falling: "Freefall",
+  gliding: "Gliding",
+  jumpsuit: "Jumpsuit",
+  grounded: "Grounded",
+};
+
 // Menu copy: one uniform keycap column; no key is styled special.
 const CONTROLS: Array<[label: string, action: string]> = [
-  ["WASD / arrows", "Move · steer the glider"],
-  ["Shift", "Run"],
+  ["WASD / arrows", "Move · steer in the air"],
+  ["Shift", "Run · hold in air for jumpsuit"],
   ["Space", "Jump"],
-  ["F", "Deploy glider (mid-air)"],
+  ["F", "Open & close glider (mid-air)"],
   ["Esc", "Open & close this menu"],
 ];
 
@@ -68,7 +76,7 @@ function Cluster() {
   const phase = useGameStore((s) => s.phase);
   const altitude = useGameStore((s) => s.altitude);
   const speed = useGameStore((s) => s.speed);
-  const lowAltitude = phase === "gliding" && altitude < LOW_ALTITUDE;
+  const lowAltitude = phase !== "grounded" && altitude < LOW_ALTITUDE;
 
   return (
     <div
@@ -81,7 +89,7 @@ function Cluster() {
         aria-live="polite"
         className="whitespace-nowrap text-xs font-medium uppercase tracking-widest text-cloud"
       >
-        {phase === "gliding" ? "Glider open" : "Glider closed"}
+        {PHASE_LABEL[phase]}
       </p>
       <p className="whitespace-nowrap text-sm font-medium tabular-nums text-cloud">
         <span className={lowAltitude ? "text-glow" : undefined}>
