@@ -11,7 +11,12 @@
 
 import * as THREE from "three";
 
-import { PALETTE } from "@/lib/palette";
+import {
+  getActiveIndex,
+  resolveWorld,
+  setActiveIndex,
+  type WorldPalette,
+} from "@/lib/worlds";
 
 export const WORLD = {
   /** World extent in metres (x and z). */
@@ -239,24 +244,40 @@ export function terrainSurface(x: number, z: number): number {
 }
 
 // Rich palette tones converted once from sRGB to linear working space.
-const C = {
-  cliffSlate: new THREE.Color(PALETTE.terrain.cliffSlate),
-  cliffDeep: new THREE.Color("#73718d"),
-  cliffWarm: new THREE.Color("#9e94a8"),
-  cliffHigh: new THREE.Color(PALETTE.terrain.cliffHigh),
-  trail: new THREE.Color(PALETTE.terrain.trail),
-  trailEdge: new THREE.Color("#9c5336"),
-  riverBed: new THREE.Color("#7ea398"),
-  wetSand: new THREE.Color("#cbb689"),
-  sand: new THREE.Color(PALETTE.terrain.sand),
-  meadowLush: new THREE.Color("#5ea342"),
-  meadow: new THREE.Color(PALETTE.terrain.meadow),
-  meadowSun: new THREE.Color("#86c657"),
-  terrace: new THREE.Color(PALETTE.terrain.terrace),
-  ochreShelf: new THREE.Color(PALETTE.terrain.ochreShelf),
-  scree: new THREE.Color("#b8b3c2"),
-  snow: new THREE.Color(PALETTE.terrain.snow),
-} as const;
+// `C` starts at the ACTIVE world's values (world 0 = Windcrag, the
+// shipped hexes) and `setActiveWorld` re-fills every entry on a world
+// swap, before the next world's chunks build — faceColor itself stays
+// allocation-free (it mutates the same scratch color every call).
+type TerrainTone = keyof WorldPalette["terrain"];
+const C = Object.fromEntries(
+  (Object.keys(resolveWorld(0).palette.terrain) as TerrainTone[]).map(
+    (key) => [key, new THREE.Color(resolveWorld(0).palette.terrain[key])],
+  ),
+) as Record<TerrainTone, THREE.Color>;
+
+/** faceColor's snowline band — from the active world's terrain
+ *  params (Windcrag's 127 keeps the shipped rule byte-identical;
+ *  200 = snowless worlds like the jungle and desert). */
+let SNOWLINE = resolveWorld(0).terrain.snowLine;
+
+/** Switch the terrain math's active world (world jump / boot). Sets
+ *  the worlds module state (single writer) and re-fills the face
+ *  palette + snowline. Idempotent — strict-mode double effects and
+ *  a scene re-subscribe just re-write the same values. */
+export function setActiveWorld(index: number): void {
+  setActiveIndex(index);
+  const world = resolveWorld(index);
+  for (const key of Object.keys(C) as TerrainTone[]) {
+    C[key].set(world.palette.terrain[key]);
+  }
+  SNOWLINE = world.terrain.snowLine;
+}
+
+/** The active world index — re-exported for terrain math consumers
+ *  that live outside React (seeded streams, scatter). */
+export function activeWorldIndex(): number {
+  return getActiveIndex();
+}
 
 const scratchColor = new THREE.Color();
 
@@ -377,8 +398,8 @@ export function faceColor(
       scratchColor.lerp(C.scree, smoothstep(h, 116, 128) * 0.5);
     }
   } else {
-    // Snowline with wind-swept rock patches near 128-136 m.
-    const snowBlend = smoothstep(h + patch * 4, 127, 135);
+    // Snowline with wind-swept rock patches (the active world's band).
+    const snowBlend = smoothstep(h + patch * 4, SNOWLINE, SNOWLINE + 8);
     scratchColor.lerpColors(C.scree, C.snow, snowBlend);
   }
 
