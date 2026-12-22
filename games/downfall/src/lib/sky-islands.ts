@@ -4,7 +4,7 @@
 // check, the glide float, and the grounded character all agree with the
 // visible decks. The component owns the visuals.
 
-import { terrainHeight } from "@/lib/terrain";
+import { terrainSurface } from "@/lib/terrain";
 
 export interface SkyIsland {
   name: string;
@@ -61,13 +61,18 @@ export const WALKABLE_RECTS: readonly DeckRect[] = [
 ];
 
 /** The analytic landing surface at (x, z) for a player at height
- *  `playerY`: the terrain, or a sky-island deck when the player is at
- *  or above its top (within the 2 m landing clearance). A deck ABOVE
- *  the player is discounted — flying UNDER a sky-island keeps the
- *  terrain (or a lower deck) as the landing surface, so nothing snaps
- *  landings up through the island. */
+ *  `playerY`: the terrain — sampled as `terrainSurface`, the
+ *  piecewise-linear chords the heightfield collider and visible mesh
+ *  actually build (the smooth `terrainHeight` curve diverges from the
+ *  chords by up to ~26 m on the sheer terraces, and landing on the
+ *  curve there mounts the character inside the mountain) — or a
+ *  sky-island deck when the player is at or above its top (within the
+ *  2 m landing clearance). A deck ABOVE the player is discounted —
+ *  flying UNDER a sky-island keeps the terrain (or a lower deck) as
+ *  the landing surface, so nothing snaps landings up through the
+ *  island. */
 export function surfaceHeight(x: number, z: number, playerY: number): number {
-  let h = terrainHeight(x, z);
+  let h = terrainSurface(x, z);
   for (const r of WALKABLE_RECTS) {
     if (
       x >= r.x0 &&

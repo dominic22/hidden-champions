@@ -151,6 +151,71 @@ export function terrainHeight(x: number, z: number): number {
   return h;
 }
 
+// The chord surface's height matrix: terrainHeight sampled at the
+// same 161² grid vertices the collider and the visible mesh sample
+// (terrain.tsx's column-major j -> x / i -> z convention — load-
+// bearing here exactly as there). Built eagerly at module scope:
+// ~26k terrainHeight evals, the same work terrain.tsx's collider
+// useMemo does at mount, so no first-query hitch mid-flight.
+const SURFACE_GRID = (() => {
+  const n = WORLD.segments + 1;
+  const cell = WORLD.size / WORLD.segments;
+  const half = WORLD.size / 2;
+  const out = new Float64Array(n * n);
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      out[j * n + i] = terrainHeight(-half + j * cell, -half + i * cell);
+    }
+  }
+  return out;
+})();
+
+/** The surface the player actually lands on and stands over:
+ *  `terrainHeight` interpolated piecewise-linearly over the 4 m grid —
+ *  the exact surface the visible plane mesh and the Rapier heightfield
+ *  collider build (downward collider raycasts agree to 0.0002 m over
+ *  6,000 island-wide samples; each cell carries the mesh's own NW–SE
+ *  diagonal — probed, do not flip it). terrainHeight itself is the
+ *  smooth curve, and on the rev-2 sheer terraces curve and chords
+ *  diverge by up to ~26 m: a landing mounted at the curve height there
+ *  starts the character capsule INSIDE the collider, and heightfields
+ *  push from above only — the character falls through the mountain.
+ *  Every ground-relative player query (landing check, glide float,
+ *  landing mount, walk-off rules) must sample this, not terrainHeight;
+ *  visual placement (props, water, POIs) keeps the smooth curve —
+ *  sheer walls spawn nothing, and the deviation on gentle ground is
+ *  centimetres. */
+export function terrainSurface(x: number, z: number): number {
+  const n = WORLD.segments + 1;
+  const cell = WORLD.size / WORLD.segments;
+  const half = WORLD.size / 2;
+  // Cell indices clamped to the grid interior; callers stay well
+  // inside (the flight bounds clamp to ±300 vs ±320), so the clamp
+  // only pins world-edge extrapolation to the boundary triangles.
+  const ix = Math.min(
+    WORLD.segments - 1,
+    Math.max(0, Math.floor((x + half) / cell)),
+  );
+  const iz = Math.min(
+    WORLD.segments - 1,
+    Math.max(0, Math.floor((z + half) / cell)),
+  );
+  const u = (x + half) / cell - ix;
+  const v = (z + half) / cell - iz;
+  // Cell corner heights: SW (x0, z0), NW (x0, z0+cell),
+  // NE (x0+cell, z0+cell), SE (x0+cell, z0).
+  const hSW = SURFACE_GRID[ix * n + iz];
+  const hNW = SURFACE_GRID[ix * n + iz + 1];
+  const hNE = SURFACE_GRID[(ix + 1) * n + iz + 1];
+  const hSE = SURFACE_GRID[(ix + 1) * n + iz];
+  // NW–SE diagonal: triangle (SW, NW, SE) below it, (NW, NE, SE) above
+  // — barycentric weights per triangle, continuous across cells.
+  if (v <= 1 - u) {
+    return hSW * (1 - u - v) + hNW * v + hSE * u;
+  }
+  return hNW * (1 - u) + hNE * (u + v - 1) + hSE * (1 - v);
+}
+
 // Faceted face colours (§2.2). sRGB hexes convert to linear working
 // space once here: color attributes hold linear values (design §0), so
 // raw sRGB floats would render washed out.
