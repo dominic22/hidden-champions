@@ -45,6 +45,16 @@ export const PALETTE = {
     lines: "#cbbfa8",
     riser: "#3a2e26",
   },
+  /** Wingsuit membranes (aerial design §4.7) — the suit is sewn from
+   *  the same sailcloth as the glider: one flight kit. */
+  wingsuit: {
+    membrane: "#f2e2c4", // = canopy.cream
+    spar: "#d19b3e", // NEW: brass-amber — deeper than the HUD glow #ffd98a
+    chevron: "#1d5f5c", // = canopy.tip
+    scallop: "#c9552e", // = canopy.sail
+    web: "#1d5f5c", // = canopy.tip
+    webNotch: "#c9552e", // = canopy.sail
+  },
   /** Props (§2.7). */
   props: {
     coniferFoliage: "#3d6b4a",

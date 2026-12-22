@@ -10,6 +10,7 @@ import { playerTracking } from "@/lib/player";
 import { WORLD, terrainHeight } from "@/lib/terrain";
 import { Pilot } from "./pilot";
 import { Canopy } from "./canopy";
+import { Wingsuit } from "./wingsuit";
 
 // Flight tuning per aerial state (metres, seconds). Gliding keeps the
 // shipped feel exactly; freefall and jumpsuit are new authored states.
@@ -233,6 +234,10 @@ export function Airborne() {
           (freefall / gliding / jumpsuit poses inside, grounded stride
           when mounted under Ecctrl). */}
       <Pilot mode={phase} />
+      {/* The wingsuit membranes mount only during the dive, as a sibling
+          of the pilot (outside its sway wrapper, by design §1/§4.6);
+          unmount destroys the inflation state, so every dive re-inflates. */}
+      {phase === "jumpsuit" && <Wingsuit />}
       {/* The canopy mounts only while the glider is open — F-close
           unmounts it, F-open mounts it fresh (same pop as redeploy). */}
       {phase === "gliding" && (
