@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 import { gradientMap, PALETTE } from "@/lib/palette";
+import { useGameStore } from "@/lib/store";
 import { terrainHeight } from "@/lib/terrain";
+import { resolveWorld, type ResolvedWorld } from "@/lib/worlds";
 
 // Enriched two-tier water of Windcrag (§2.1 / §4.1):
 // 1) A fine 2.5 m-cell inner faceted mesh (720 × 720 m) across the canyon
@@ -24,9 +26,7 @@ const OUTER_HALF = 2800;
 const OUTER_RINGS = 28;
 const OUTER_SPOKES = 96;
 
-const DEEP = new THREE.Color(PALETTE.waterDeep);
-const MID = new THREE.Color("#26b3c2");
-const SHALLOW = new THREE.Color(PALETTE.waterShallow);
+/** Universal foam white — the only non-per-world water tone. */
 const FOAM = new THREE.Color("#eefbff");
 
 const uTime = { value: 0 };
@@ -82,7 +82,13 @@ const outerWaterMaterial = new THREE.MeshToonMaterial({
   gradientMap,
 });
 
-function buildInnerWater(): THREE.BufferGeometry {
+function buildInnerWater(world: ResolvedWorld): THREE.BufferGeometry {
+  // Per-world depth colors (plan Task 5): every world's sea tints
+  // with its own palette — jade cenotes, oasis turquoise, crystal
+  // lagoons, bioluminescent rivers.
+  const DEEP = new THREE.Color(world.palette.water.deep);
+  const MID = new THREE.Color(world.palette.water.mid);
+  const SHALLOW = new THREE.Color(world.palette.water.shallow);
   const geo = new THREE.PlaneGeometry(
     INNER_SIZE,
     INNER_SIZE,
@@ -198,8 +204,18 @@ function buildOuterSkirt(): THREE.BufferGeometry {
 }
 
 export function Water() {
-  const innerGeo = useMemo(() => buildInnerWater(), []);
+  // The active world's sea (plan Task 5): the inner mesh bakes its
+  // depth banding against the live terrain (commitWorldJump has
+  // already switched the terrain math by the time this re-renders),
+  // and the outer skirt re-tints with the world's deep water.
+  const worldIndex = useGameStore((s) => s.worldIndex);
+  const world = resolveWorld(worldIndex);
+  const innerGeo = useMemo(() => buildInnerWater(world), [world]);
   const outerGeo = useMemo(() => buildOuterSkirt(), []);
+
+  useLayoutEffect(() => {
+    outerWaterMaterial.color.set(world.palette.water.deep);
+  }, [world]);
 
   useFrame((_, delta) => {
     uTime.value += Math.min(delta, 1 / 20);

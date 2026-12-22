@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { gradientMap, PALETTE } from "@/lib/palette";
+import { useGameStore } from "@/lib/store";
 import { ALL_TRAILS, cx, terrainHeight } from "@/lib/terrain";
 import { SEA_LEVEL } from "./water";
 
@@ -1215,6 +1216,11 @@ export function Pois() {
   const skiffA = useRef<THREE.Group>(null);
   const skiffB = useRef<THREE.Group>(null);
   const clock = useRef(0);
+  // The six landmarks are authored Windcrag features — their
+  // foundations bake against world 0's terrain and would float over
+  // later worlds' alien ground, so they exist only on world 0
+  // (plan Task 5's authored-content gating).
+  const worldIndex = useGameStore((s) => s.worldIndex);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 20);
@@ -1234,6 +1240,8 @@ export function Pois() {
       skiffB.current.rotation.x = Math.cos(t * 1.05 + 0.9) * 0.035;
     }
   });
+
+  if (worldIndex !== 0) return null;
 
   return (
     <group>

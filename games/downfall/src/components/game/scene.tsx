@@ -6,8 +6,9 @@ import { KeyboardControls } from "@react-three/drei";
 import { Physics } from "@react-three/rapier";
 import * as THREE from "three";
 
-import { PALETTE } from "@/lib/palette";
 import { keymap } from "./keymap";
+import { useGameStore } from "@/lib/store";
+import { resolveWorld, type ResolvedWorld } from "@/lib/worlds";
 import { Chunks } from "./chunks";
 import { SkyIslands } from "./sky-islands";
 import { Character } from "./character";
@@ -16,32 +17,41 @@ import { CameraRig } from "./camera-rig";
 import { Water } from "./water";
 import { Props } from "./props";
 import { Pois } from "./pois";
+import { Portal } from "./portal";
+import { WorldJump } from "./world-jump";
 
 const DOME_RADIUS = 2800;
 
-const DOME_STOPS: ReadonlyArray<[number, THREE.Color]> = [
-  [52, new THREE.Color(PALETTE.skyZenith)],
-  [28, new THREE.Color(PALETTE.skyHigh)],
-  [12, new THREE.Color(PALETTE.skyMid)],
-  [3, new THREE.Color(PALETTE.skyLow)],
-  [0, new THREE.Color(PALETTE.haze)],
-];
-const DOME_HAZE = new THREE.Color(PALETTE.haze);
-
-function domeColor(elevation: number, out: THREE.Color): THREE.Color {
-  if (elevation <= 0) return out.copy(DOME_HAZE);
-  for (let i = 0; i < DOME_STOPS.length - 1; i++) {
-    const [hi, hiColor] = DOME_STOPS[i];
-    const [lo, loColor] = DOME_STOPS[i + 1];
+/** Elevation-banded dome gradient (§2.1) — the stops are the active
+ *  world's sky, so every world hangs its own sky. */
+function domeColor(
+  elevation: number,
+  stops: ReadonlyArray<readonly [number, THREE.Color]>,
+  haze: THREE.Color,
+  out: THREE.Color,
+): THREE.Color {
+  if (elevation <= 0) return out.copy(haze);
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [hi, hiColor] = stops[i];
+    const [lo, loColor] = stops[i + 1];
     if (elevation <= hi) {
       return out.lerpColors(loColor, hiColor, (elevation - lo) / (hi - lo));
     }
   }
-  return out.copy(DOME_STOPS[0][1]);
+  return out.copy(stops[0][1]);
 }
 
-function SkyDome() {
+function SkyDome({ world }: { world: ResolvedWorld }) {
   const geometry = useMemo(() => {
+    const sky = world.palette.sky;
+    const stops: ReadonlyArray<readonly [number, THREE.Color]> = [
+      [52, new THREE.Color(sky.zenith)],
+      [28, new THREE.Color(sky.high)],
+      [12, new THREE.Color(sky.mid)],
+      [3, new THREE.Color(sky.low)],
+      [0, new THREE.Color(sky.haze)],
+    ];
+    const haze = new THREE.Color(sky.haze);
     const geo = new THREE.SphereGeometry(DOME_RADIUS, 32, 24);
     const position = geo.attributes.position;
     const colors = new Float32Array(position.count * 3);
@@ -50,14 +60,14 @@ function SkyDome() {
       const elevation = THREE.MathUtils.radToDeg(
         Math.asin(position.getY(i) / DOME_RADIUS),
       );
-      domeColor(elevation, color);
+      domeColor(elevation, stops, haze, color);
       colors[i * 3] = color.r;
       colors[i * 3 + 1] = color.g;
       colors[i * 3 + 2] = color.b;
     }
     geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     return geo;
-  }, []);
+  }, [world]);
 
   return (
     <mesh geometry={geometry} renderOrder={-1}>
@@ -72,6 +82,14 @@ function SkyDome() {
 }
 
 export default function Scene() {
+  // The active world's palette drives everything world-colored here
+  // (plan Task 5): the dome stops, the fog, and the light colors all
+  // re-resolve when commitWorldJump flips worldIndex behind the
+  // cloud veil.
+  const worldIndex = useGameStore((s) => s.worldIndex);
+  const world = resolveWorld(worldIndex);
+  const L = world.palette.lights;
+
   return (
     <Canvas
       shadows="soft"
@@ -83,15 +101,13 @@ export default function Scene() {
         position: [0, 140, 220],
       }}
     >
-      <fog attach="fog" args={[PALETTE.haze, 380, 2100]} />
-      <SkyDome />
+      <fog attach="fog" args={[world.palette.sky.haze, 380, 2100]} />
+      <SkyDome world={world} />
       {/* §2.3 two-tone sunlight + crisp PCF-soft shadow map across Windcrag */}
-      <hemisphereLight
-        args={[PALETTE.lights.hemiSky, PALETTE.lights.hemiGround, 0.98]}
-      />
+      <hemisphereLight args={[L.hemiSky, L.hemiGround, 0.98]} />
       <directionalLight
         castShadow
-        color={PALETTE.lights.sun}
+        color={L.sun}
         intensity={1.68}
         position={[-160, 145, 75]}
         shadow-mapSize={[4096, 4096]}
@@ -107,7 +123,7 @@ export default function Scene() {
       />
       {/* Cove rim bounce (§2.3): turquoise water lift on undersides */}
       <directionalLight
-        color={PALETTE.lights.bounce}
+        color={L.bounce}
         intensity={0.32}
         position={[80, 30, 180]}
       />
@@ -125,6 +141,11 @@ export default function Scene() {
         </KeyboardControls>
       </Physics>
       <Water />
+      {/* The Cloud-Ring: every world's gate to the next — no
+          colliders, flight is authored math (see portal.tsx). */}
+      <Portal />
+      {/* The world-jump timeline (commit / reveal / end beats). */}
+      <WorldJump />
       <CameraRig />
     </Canvas>
   );

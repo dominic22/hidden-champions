@@ -40,6 +40,7 @@ import * as THREE from "three";
 
 import { gradientMap } from "@/lib/palette";
 import { playerTracking } from "@/lib/player";
+import { useGameStore } from "@/lib/store";
 import { WORLD } from "@/lib/terrain";
 import {
   CHUNK,
@@ -247,6 +248,10 @@ function FullPatch({ build }: { build: PatchBuild }) {
 }
 
 export function Chunks() {
+  // The active world (plan Task 5): commitWorldJump flips this
+  // behind the veil; the prime effect below keys on it and rebuilds
+  // the whole patch set over the new world's terrain.
+  const worldIndex = useGameStore((s) => s.worldIndex);
   const live = useRef(new Map<string, PatchBuild>());
   const queue = useRef<Desired[]>([]);
   /** Patches removed from `live` last frame — freed once the commit
@@ -287,13 +292,14 @@ export function Chunks() {
       );
   }, []);
 
-  // Prime on mount: the tier-0/1 ring around the spawn column builds
-  // synchronously before the first frame (the freefall must land on
-  // real chords); the far tile ring streams in over the first few
-  // seconds. No setState here — the first useFrame lands one frame
+  // Prime on mount and on every world jump: the tier-0/1 ring around
+  // the spawn column builds synchronously before the next frame (the
+  // burst-out must land on real chords); the far tile ring streams in
+  // over the first seconds. commitWorldJump has already switched the
+  // terrain math by the time this re-runs — the prime samples the NEW
+  // world. No setState here — the first useFrame lands one frame
   // later and bumps the version before the world is visible in
-  // motion. The world-jump respawn re-primes by keying this effect
-  // on the world index (world-jump task wires that dependency).
+  // motion.
   useLayoutEffect(() => {
     const liveMap = live.current;
     const retiredList = retired.current;
@@ -314,7 +320,7 @@ export function Chunks() {
       queue.current.length = 0;
       anchor.current = null;
     };
-  }, [recenter]);
+  }, [recenter, worldIndex]);
 
   useFrame(() => {
     // Free last frame's retired patches — their meshes unmounted in

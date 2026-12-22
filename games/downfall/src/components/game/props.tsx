@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { gradientMap, PALETTE } from "@/lib/palette";
+import { useGameStore } from "@/lib/store";
 import {
   BOULDERS,
   CLOUDS,
@@ -442,6 +443,19 @@ const UMBRELLA_TRUNK_R = 0.4;
 const BOULDER_BOX = 0.85;
 
 export function Props() {
+  // The authored scatter is Windcrag's — its positions are baked
+  // against world 0's terrain. Later worlds dress their islands
+  // through the chunk streamer's per-world scatter instead. The
+  // clouds stay in every world: they are sky props, not island
+  // props (plan Task 5).
+  const worldIndex = useGameStore((s) => s.worldIndex);
+  if (worldIndex !== 0) {
+    return (
+      <group>
+        <Clouds />
+      </group>
+    );
+  }
   return (
     <group>
       <ClumpTrees instances={CLUMP_TREES} />

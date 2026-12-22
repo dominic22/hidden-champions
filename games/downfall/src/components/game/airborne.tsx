@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { useGameStore, type AerialPhase } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
 import { WORLD } from "@/lib/terrain";
+import { RING } from "@/lib/worlds";
 import { surfaceHeight } from "@/lib/sky-islands";
 import { Pilot } from "./pilot";
 import { Canopy } from "./canopy";
@@ -147,6 +148,11 @@ const FLOAT = { altitude: 9, sink: -2.2, forward: 5 };
 // same way — falling is travel, never punishment).
 const LANDING_CLEARANCE = 2;
 
+// The flight fence (dome safety): the chunk streamer follows the
+// player anywhere, but the sky dome and the sea skirt end at ±2800 —
+// 2400 keeps flight inside both (plan Task 5).
+const BOUND = 2400;
+
 // The airborne controller (glider, wingsuit, freefall) is deliberately
 // NOT a physics body: pure transform math per frame, landed via analytic
 // terrain sampling (exact height query, no tunneling) — the flight
@@ -251,6 +257,14 @@ export function Airborne() {
     const dt = Math.min(delta, 1 / 20);
     const input = getKeys();
     const store = useGameStore.getState();
+
+    // World-jump respawn (behind the veil): snap to the spawn column
+    // over the next world. Heading, speed and phase carry through —
+    // momentum survives the ring (plan Task 5).
+    if (store.jump.respawn) {
+      s.pos.set(...WORLD.spawnPos);
+      store.consumeRespawn();
+    }
 
     // Held-mode state machine. Shift is a held mode (no edge detect):
     // holding it dives, releasing floats back. F toggles the canopy —
@@ -369,16 +383,38 @@ export function Airborne() {
     s.velY +=
       (sinkTarget + flare - s.velY) * Math.min(1, tune.sinkEase * dt);
 
+    const prevZ = s.pos.z;
     s.pos.x += Math.sin(s.heading) * s.forward * dt;
     s.pos.z += Math.cos(s.heading) * s.forward * dt;
     s.pos.y += s.velY * dt;
 
-    // Stay inside the collidable world — the heightfield collider only
-    // spans WORLD.size; landing outside would drop the character into
-    // the void.
-    const bound = WORLD.size / 2 - 20;
-    s.pos.x = THREE.MathUtils.clamp(s.pos.x, -bound, bound);
-    s.pos.z = THREE.MathUtils.clamp(s.pos.z, -bound, bound);
+    // The Cloud-Ring gate: crossing the ring's z plane inside the
+    // aperture — either direction, it is a fly-through gate — begins
+    // the world jump. The step at the dt clamp is ≤ 1.1 m, so the
+    // post-integration position settles the crossing sample; gated on
+    // !jump.active so the beat never re-triggers (the respawn column
+    // is 300+ m clear of the plane).
+    let jumpActive = store.jump.active;
+    if (!jumpActive) {
+      const crossed =
+        (prevZ < RING.z && s.pos.z >= RING.z) ||
+        (prevZ >= RING.z && s.pos.z < RING.z);
+      if (
+        crossed &&
+        Math.hypot(s.pos.x - RING.x, s.pos.y - RING.y) < RING.aperture
+      ) {
+        store.beginWorldJump();
+        jumpActive = true;
+      }
+    }
+
+    // Stay inside the rendered world (dome safety — the streamer
+    // follows the player, but the dome and sea skirt end at ±2800).
+    // Skipped during a world jump: the veil owns the frame.
+    if (!jumpActive) {
+      s.pos.x = THREE.MathUtils.clamp(s.pos.x, -BOUND, BOUND);
+      s.pos.z = THREE.MathUtils.clamp(s.pos.z, -BOUND, BOUND);
+    }
 
     // Deploy grace countdown (see DEPLOY_GRACE).
     if (s.graceT > 0) s.graceT -= dt;
@@ -387,11 +423,18 @@ export function Airborne() {
     // deck), no tunneling through
     // slopes — at the dt clamp even a −22 m/s freefall steps ≤ 1.1 m,
     // inside the 2 m clearance. Skipped while the grace is live and
-    // the craft is still rising (a jump's ascent is not a landing).
-    const ground = surfaceHeight(s.pos.x, s.pos.z, s.pos.y);
-    if (s.pos.y - ground < LANDING_CLEARANCE && !(s.graceT > 0 && s.velY > 0)) {
-      store.land(new THREE.Vector3(s.pos.x, ground + 1, s.pos.z));
-      return;
+    // the craft is still rising (a jump's ascent is not a landing),
+    // and during a world jump (the veil owns the frame; landing
+    // resumes when the beat ends).
+    if (!jumpActive) {
+      const ground = surfaceHeight(s.pos.x, s.pos.z, s.pos.y);
+      if (
+        s.pos.y - ground < LANDING_CLEARANCE &&
+        !(s.graceT > 0 && s.velY > 0)
+      ) {
+        store.land(new THREE.Vector3(s.pos.x, ground + 1, s.pos.z));
+        return;
+      }
     }
 
     // Mirror for the camera rig (and its speed-scaled smoothing); HUD
