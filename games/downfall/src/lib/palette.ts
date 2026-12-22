@@ -2,8 +2,8 @@
 // .opencode/design/downfall-world/design.md §2): sky/water §2.1, faceted
 // terrain §2.2, lights §2.3, character & gear §2.4, landmarks & props §2.5
 // (+ §4.4 boulders). Rev-1 groups still feeding shipped consumers
-// (`pilot`, `canopy`, `wingsuit`, `props`, `poi`, `BANDS`) are pruned by
-// their owning tasks.
+// (`canopy`, `wingsuit`, `props`, `poi`, `BANDS`) are pruned by their
+// owning tasks.
 import * as THREE from "three";
 
 export const PALETTE = {
@@ -33,16 +33,6 @@ export const PALETTE = {
     hemiGround: "#7d769b",
     sun: "#fff1cf",
     bounce: "#6fd4dc",
-  },
-  /** Pilot colorway (§2.5). */
-  pilot: {
-    jacket: "#2e4a62",
-    pants: "#7a5c40",
-    boots: "#3a2e26",
-    backpack: "#b0562f",
-    bedroll: "#7a5c40",
-    cap: "#e89b4f",
-    skin: "#edb98a",
   },
   /** Canopy (§2.6). */
   canopy: {
