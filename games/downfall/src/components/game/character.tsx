@@ -236,8 +236,11 @@ export function Character() {
     // Grounded → air rules (design §3.1): leaving the ground without a
     // glide deploy picks the aerial state from how you left. The
     // analytic surface is the same one the airborne landing check
-    // samples — terrain or a sky-island deck — so a deck edge behaves
-    // exactly like a cliff edge. Ordered jumpsuit-first: a Shift-held
+    // samples — terrain, a sky-island deck, or a world-0 landmark
+    // top — so a deck edge or a bridge abutment behaves exactly like
+    // a cliff edge, and a hop on the bridge deck reads the few
+    // metres of air it really is, not the chasm below it. Ordered
+    // jumpsuit-first: a Shift-held
     // exit dives, it does not freefall. The F check below runs last,
     // so a coincident F press still wins the frame (deploy beats both
     // rules — final precedence, shipped semantics).

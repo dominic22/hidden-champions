@@ -321,8 +321,10 @@ export function Airborne() {
     s.heading += turn * tune.turnRate * dt;
 
     // The landing float samples the ground BEFORE the move (a second
-    // surfaceHeight call — pure math, free; the surface is terrain or a
-    // sky-island deck). The landing check below
+    // surfaceHeight call — pure math, free; the surface is terrain, a
+    // sky-island deck, or a world-0 landmark top — the bridge or the
+    // bastion courtyard floats the glide the same way a meadow does).
+    // The landing check below
     // keeps its own post-integration sample: never reuse this one
     // there (at −22 m/s a stale sample lands up to 1.1 m late).
     let forwardTarget = tune.forward;
@@ -419,9 +421,12 @@ export function Airborne() {
     // Deploy grace countdown (see DEPLOY_GRACE).
     if (s.graceT > 0) s.graceT -= dt;
 
-    // Analytic landing: exact surface query (terrain or sky-island
-    // deck), no tunneling through
-    // slopes — at the dt clamp even a −22 m/s freefall steps ≤ 1.1 m,
+    // Analytic landing: exact surface query (terrain, sky-island
+    // deck, or world-0 landmark top — the suspension bridge deck and
+    // the bastion towers now catch flights instead of dropping the
+    // character through to the terrain beneath), no tunneling
+    // through slopes — at the dt clamp even a −22 m/s freefall steps
+    // ≤ 1.1 m,
     // inside the 2 m clearance. Skipped while the grace is live and
     // the craft is still rising (a jump's ascent is not a landing),
     // and during a world jump (the veil owns the frame; landing

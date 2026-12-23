@@ -142,8 +142,11 @@ export function orbitOffset(out: THREE.Vector3): THREE.Vector3 {
 // orbiting next to a steep slope. Two guards, both sampling the one
 // analytic surface the landing check, the glide float, and the
 // grounded hand-off already agree on (`surfaceHeight`: the
-// terrainSurface chords + sky-island decks, the load-bearing
-// collider/visual/landing agreement):
+// terrainSurface chords + sky-island decks + the world-0 landmark
+// tops of lib/poi-surfaces — the load-bearing
+// collider/visual/landing agreement; standing on the suspension
+// bridge pulls the boom in against the deck the same way a
+// sky-island does):
 //   - occludeBoom (the rig calls it on the desired offset, before the
 //     follow smoothing) marches the boom from the player and pulls it
 //     in to the last clear stretch of its own segment — orbiting next
