@@ -9,14 +9,14 @@
 // deterministic tree/boulder scatter so streamed islands read alive.
 //
 // Patch tiers (by chebyshev CHUNK distance from the player chunk):
-//   tier 0 (d ≤ 2):   160 m chunks, 64 segments — 2.5 m cells, the
+//   tier 0 (d ≤ 3):   160 m chunks, 64 segments — 2.5 m cells, the
 //                     landed/walked world; collider + registry + props.
-//   tier 1 (d ≤ 4):   160 m chunks, 16 segments — silhouettes in the
+//   tier 1 (d ≤ 4):   160 m chunks, 32 segments — silhouettes in the
 //                     fog band.
-//   tier 2 (tiles):   320 m tiles (2×2 chunk groups), 8 segments —
+//   tier 2 (tiles):   320 m tiles (2×2 chunk groups), 32 segments —
 //                     far shorelines out to ~2 km, where the fog is
 //                     ≥ 89% and the sea skirt takes over.
-// Segment counts divide the tier-0 grid (64 = 4·16, 40 m = 16·2.5 m)
+// Segment counts divide the tier-0 grid (64 = 2·32, 10 m = 4·2.5 m)
 // so tier boundaries share vertices — cracks stay sub-metre and
 // fog-softened. Colliders span only the uniform tier-0 ring: no
 // physics seams.
