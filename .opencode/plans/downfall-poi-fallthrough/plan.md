@@ -338,31 +338,18 @@ and that `pnpm lint` + `pnpm typecheck` pass on the untouched tree.
   the far side or the deck's z-edges leaves the rects → the genuine auto-fall
   (≈0.6 s) is preserved.
 
-## Open questions for the user
+## Open questions for the user — RESOLVED (plan gate, all approved)
 
-1. **The viaduct and the rest of the castle have no colliders.** The 3-arch
-   viaduct deck, gate tower, Great Hall keep, and curtain-wall block are visual
-   only — nothing can stand on them in ANY regime, so this plan cannot make
-   them landable without adding colliders in `pois.tsx` (a user-modified file —
-   its ~690 uncommitted graphics-pass lines would be entangled; this loop must
-   not stage it). If "bridges" (plural) included the viaduct: (a) accept this
-   plan's scope — suspension bridge + every existing collider top only
-   [recommended; revisit after your graphics pass lands]; (b) you land/commit
-   your `pois.tsx` pass first, then a follow-up task adds colliders +
-   matching rect entries.
-2. **Gabled-building tops land at eave level.** The outpost cottage, boathouse
-   and mill colliders top out ≈ at the roof eaves, so a glide landing there
-   rests at the collider top with the gable roof mesh rising around the
-   character (grounded jumps already behave this way on them). (a) Include
-   them — physics truth, and they are large, aimable surfaces [recommended];
-   (b) exclude the three gabled tops, keeping only flat/parapet tops (bridge,
-   bastion, tavern, beacon).
-3. **Confirm "castle" scope**: this plan covers the courtyard, all three tower
-   tops, and (via the outpost/tavern/beacon/mill tops) every other existing
-   collider top. Keep the tower cone roofs non-landable (their colliders end at
-   the parapet), as shipped for grounded play? (a) Yes [recommended — matches
-   physics]; (b) also extend the tower colliders upward in a follow-up that
-   touches `pois.tsx` (see question 1).
+1. **The viaduct and the rest of the castle have no colliders.** → **User chose
+   (a): accept this plan's scope** — suspension bridge + every existing
+   collider top only. Revisit viaduct/keep/wall colliders after the user's
+   `pois.tsx` graphics pass lands.
+2. **Gabled-building tops land at eave level.** → **User chose (a): include
+   them** (outpost, boathouse, mill) — physics truth.
+3. **Tower cone roofs stay non-landable** (colliders end at the parapet). →
+   **User chose (a): yes**, as shipped for grounded play.
+
+Plan approved as presented at the plan gate.
 
 ## Verification plan
 
