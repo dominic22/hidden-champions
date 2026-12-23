@@ -131,6 +131,34 @@ const DEPLOY_GRACE = 0.3;
 // keep their committed lines — no float outside gliding.
 const FLOAT = { altitude: 11, sink: -2.6, forward: 6.5 };
 
+// Hold-Space dive (every aerial state): Space mid-air is a held boost,
+// not a fourth mode — Shift keeps the committed jumpsuit, F the canopy,
+// and Space is the "get down now" on top of either. Both effects ride
+// one eased blend (blendK 4 — 90% in ~0.58 s, the carve-not-snap rate):
+//   sink: subtracted from the float/hover-composed sink target, so an
+//     active dive overrides the glide's landing float (the player wants
+//     the bottom, not the skim) and composes with the hover's zero
+//     forward (S + Space is a straight-down drop). The cap converges
+//     every state on one committed dive line — the glide dives at ~5×
+//     its cruise, freefall and the jumpsuit steepen past their own
+//     lines without outrunning the camera's follow;
+//   lean: added to the phase's pitch target, capped — the glide's 0.12
+//     nosedives to ~0.44 rad (leaning into the descent under an open
+//     canopy), the prone states steepen toward head-down without
+//     snapping past vertical.
+const DIVE = {
+  /** Steeper sink target while held (m/s), scaled by the blend. */
+  sink: 22,
+  /** The dive floor (m/s): every state converges here at full blend. */
+  sinkMax: 60,
+  /** Forward lean (radians) added to the phase's pitch target. */
+  lean: 0.32,
+  /** Pitch ceiling (radians) — the deepest head-down the body reads. */
+  pitchMax: 1.5,
+  /** Blend ease rate (k; 90% in ln(10)/k ≈ 0.58 s), both directions. */
+  blendK: 4,
+};
+
 // Touch down when this close to the ground (all three states land the
 // same way — falling is travel, never punishment).
 const LANDING_CLEARANCE = 2.6;
@@ -173,6 +201,9 @@ export function Airborne() {
     bank: 0,
     // Seconds of deploy grace remaining (0 = none).
     graceT: 0,
+    // Hold-Space dive blend (0..1), eased toward the held key in the
+    // frame (DIVE). Reset on every arm — never on mid-air switches.
+    dive: 0,
     lastHud: { alt: -1, spd: -1 },
   });
   // Canopy sway spring (design §5.6): the wing lags and slightly
@@ -211,6 +242,10 @@ export function Airborne() {
     s.velY = glideVelY;
     s.forward = playerTracking.moveSpeed;
     s.graceT = DEPLOY_GRACE;
+    // A fresh mount starts the dive blend from 0 — a Space still held
+    // from the air re-eases in over the blend rate (no snap, and a
+    // stale blend from the last flight never bleeds into this one).
+    s.dive = 0;
     // Spawn and redeploy are canopy-opens too — play the catch flare.
     if (phase === "gliding") s.flareT = 0;
     s.lastHud.alt = -1;
@@ -292,6 +327,13 @@ export function Airborne() {
     deploy.current.open = active === "gliding";
     const tune = FLIGHT[active];
 
+    // Hold-Space dive blend (DIVE): a held-key read like the hover gate
+    // (no edge-detect, no lock) — a mid-air state switch keeps the
+    // blend and re-composes against the new phase's targets, and Esc
+    // freezes it (pause-safe, like every other live value here).
+    s.dive +=
+      ((input.jump ? 1 : 0) - s.dive) * (1 - Math.exp(-DIVE.blendK * dt));
+
     // Steering banks the wing's own left/right — the craft-relative
     // frame, at every camera yaw. A screen-relative mapping would have
     // to flip its sign exactly where the orbit view crosses the
@@ -352,6 +394,15 @@ export function Airborne() {
       // readout is s.forward (it shows the 0), and the camera's
       // speed-scaled smoothing clamps at its k-5 floor.
       if (input.backward) forwardTarget = 0;
+    }
+
+    // The dive composes last (DIVE): an active Space-dive overrides the
+    // glide's landing float — the player wants the bottom, not the
+    // skim — and leaves the hover's zero forward alone. The cap keeps
+    // every state on one committed dive line; the flare (sink-only,
+    // ≤ +4) rides along but never outweighs a held dive.
+    if (s.dive > 1e-3) {
+      sinkTarget = Math.max(sinkTarget - DIVE.sink * s.dive, -DIVE.sinkMax);
     }
 
     // Authored flight: forward speed and vertical speed both ease
@@ -485,9 +536,15 @@ export function Airborne() {
     group.current.position.copy(s.pos);
     // Cosmetic attitude: pitch and bank ease toward the state's targets
     // (k 8 ≈ 125 ms) — the canopy catch and the dive break read as
-    // smooth transitions, never snaps. Heading stays direct.
+    // smooth transitions, never snaps. The dive's forward lean rides
+    // the pitch target (DIVE.pitchMax caps the prone states just short
+    // of a full head-down). Heading stays direct.
     const ease = 1 - Math.exp(-8 * dt);
-    s.pitch += (tune.pitch - s.pitch) * ease;
+    const pitchTarget = Math.min(
+      tune.pitch + DIVE.lean * s.dive,
+      DIVE.pitchMax,
+    );
+    s.pitch += (pitchTarget - s.pitch) * ease;
     s.bank += (-turn * tune.bank - s.bank) * ease;
     // The wing's carve tilt: the same k-8-eased, turn-shaped target the
     // sway spring always chased (it read the body bank before) — the

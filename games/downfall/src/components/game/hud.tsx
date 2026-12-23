@@ -32,7 +32,7 @@ const PHASE_LABEL: Record<GamePhase, string> = {
 const CONTROLS: Array<[label: string, action: string]> = [
   ["WASD / arrows", "Move · steer in the air"],
   ["Shift", "Run · hold in air for jumpsuit"],
-  ["Space", "Jump · press again mid-air"],
+  ["Space", "Jump · press again mid-air · hold in air to dive"],
   ["F", "Open & close glider (mid-air)"],
   ["S / ↓", "Brake to a hover while gliding"],
   ["Mouse", "Look around · click to capture"],

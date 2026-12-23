@@ -181,7 +181,7 @@ procedural art (no model or texture assets) · no glide resource model
 | ------------------------ | ---------------------------------------------------------- |
 | `W A S D` / arrow keys   | Move · steer in the air                                     |
 | `Shift` (hold)           | Run · hold in air for jumpsuit                             |
-| `Space`                  | Jump · press again mid-air (double jump)                   |
+| `Space`                  | Jump · press again mid-air · hold in air to dive            |
 | `F` (while airborne)     | Open & close glider (mid-air)                              |
 | `S` / `↓` (while gliding) | Brake to a hover — hold to stay still, release to cruise    |
 | Mouse (click to capture) | Orbit the camera · `Esc` releases                          |
