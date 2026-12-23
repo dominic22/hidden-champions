@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
 import { PALETTE } from "@/lib/palette";
+import { playerTracking } from "@/lib/player";
 import { useGameStore, type AerialPhase } from "@/lib/store";
 
 // State-reactive airflow VFX needles (`03-gliding.png`, `04-jumpsuit.png`,
@@ -15,6 +16,10 @@ import { useGameStore, type AerialPhase } from "@/lib/store";
 //   wooden spars
 // - `jumpsuit`: 14 elongated high-speed slipstream streaks rushing aft along
 //   the dive vector.
+// The hold-Space dive blend (`playerTracking.dive`, 0..1) intensifies every
+// state — faster, longer, denser streaks — and in gliding fades in vertical
+// rush streaks under the sail: the air screaming past an open canopy that
+// is sinking ~5x its cruise.
 // Single InstancedMesh (1 draw call, zero per-frame allocations).
 
 const MAX_LINES = 14;
@@ -82,56 +87,86 @@ export function WindLines({ phase }: { phase: AerialPhase }) {
       clock.current += Math.min(delta, 1 / 20);
     }
     const t = clock.current;
+    // The Space-dive blend (0..1): every intensifier below is a
+    // continuous scale on it — the streaks ride the same ease the
+    // flight targets do, never a pop.
+    const dive = playerTracking.dive;
 
     if (phase === "falling") {
       // Note: Airborne group is pitched ~1.2 rad in freefall, so relative
       // upward airflow in body-local space streams along -z/+y (~ -z in prone).
-      needleMat.opacity = 0.48;
+      // The dive pushes the same needles faster and longer — the -60 m/s
+      // cap is ~30% past the -46 cruise, and the streaks say so.
+      needleMat.opacity = 0.48 + 0.12 * dive;
       for (let i = 0; i < MAX_LINES; i++) {
         if (i >= 10) {
           im.setMatrixAt(i, scratch.zero);
           continue;
         }
         const sl = SLOTS[i];
-        const u = (sl.progress + t * sl.speed * 1.9) % 1;
+        const u = (sl.progress + t * sl.speed * (1.9 + 1.1 * dive)) % 1;
         const fade = Math.sin(u * Math.PI);
         const x = Math.cos(sl.angle) * sl.radius;
         const y = Math.sin(sl.angle) * sl.radius * 0.75;
         const z = 2.4 - u * 5.2;
         scratch.p.set(x, y, z);
         scratch.q.copy(ROT_X_90);
-        scratch.s.set(1, sl.len * (0.6 + 0.6 * fade), 1);
+        scratch.s.set(1, sl.len * (0.6 + 0.6 * fade) * (1 + 0.25 * dive), 1);
         scratch.m.compose(scratch.p, scratch.q, scratch.s);
         im.setMatrixAt(i, scratch.m);
       }
     } else if (phase === "jumpsuit") {
       // Dense fast slipstream needles rushing aft along -y (body length axis
-      // when pitched +1.34 rad prone: head is +y, feet are -y!).
-      needleMat.opacity = 0.62;
+      // when pitched +1.34 rad prone: head is +y, feet are -y!). The dive
+      // steepens the committed line — the streaks run faster and stretch.
+      needleMat.opacity = 0.62 + 0.1 * dive;
       for (let i = 0; i < MAX_LINES; i++) {
         const sl = SLOTS[i];
-        const u = (sl.progress + t * sl.speed * 3.1) % 1;
+        const u = (sl.progress + t * sl.speed * (3.1 + 1.3 * dive)) % 1;
         const fade = Math.sin(u * Math.PI);
         const x = Math.cos(sl.angle) * (sl.radius * 0.95);
         const z = Math.sin(sl.angle) * (sl.radius * 0.55) - 0.1;
         const y = 2.2 - u * 5.6;
         scratch.p.set(x, y, z);
         scratch.q.copy(IDENTITY_Q);
-        scratch.s.set(1.15, sl.len * 1.45 * (0.5 + 0.65 * fade), 1.15);
+        scratch.s.set(
+          1.15,
+          sl.len * 1.45 * (0.5 + 0.65 * fade) * (1 + 0.2 * dive),
+          1.15,
+        );
         scratch.m.compose(scratch.p, scratch.q, scratch.s);
         im.setMatrixAt(i, scratch.m);
       }
     } else {
-      // Gliding: 2 delicate wingtip slipstream threads streaming along -z.
-      needleMat.opacity = 0.3;
+      // Gliding: 2 delicate wingtip slipstream threads streaming along -z,
+      // and under a dive the idle slots fade in as vertical rush streaks:
+      // the craft sinks belly-first, so the relative wind screams upward
+      // past the pilot, feet -> head (+y in body space). Travel -1.7..+0.7
+      // with lengths <= 2.75 keeps the streak edges (top <= ~1.1) under the
+      // canopy's flight mount (+1.42) and the wingtip anchors (+1.12) —
+      // wind past the body, never through the sail. Length IS the fade
+      // (sin · dive), so the streaks grow out of nothing with the blend:
+      // no pop at ease-in.
+      needleMat.opacity = 0.3 + 0.16 * dive;
       for (let i = 0; i < MAX_LINES; i++) {
         if (i >= 4) {
-          im.setMatrixAt(i, scratch.zero);
+          const sl = SLOTS[i];
+          const u = (sl.progress + t * sl.speed * 2.2) % 1;
+          const fade = Math.sin(u * Math.PI) * dive;
+          scratch.p.set(
+            Math.cos(sl.angle) * sl.radius * 1.35,
+            -1.7 + u * 2.4,
+            Math.sin(sl.angle) * sl.radius * 0.6,
+          );
+          scratch.q.copy(IDENTITY_Q);
+          scratch.s.set(0.9, sl.len * fade * 0.95, 0.9);
+          scratch.m.compose(scratch.p, scratch.q, scratch.s);
+          im.setMatrixAt(i, scratch.m);
           continue;
         }
         const side = i % 2 === 0 ? -1 : 1;
         const pair = Math.floor(i / 2);
-        const u = (pair * 0.5 + t * 1.35) % 1;
+        const u = (pair * 0.5 + t * (1.35 + 1.6 * dive)) % 1;
         const fade = Math.sin(u * Math.PI);
         scratch.p.set(side * 1.86, 1.12, -0.4 - u * 2.8);
         scratch.q.copy(ROT_X_90);

@@ -22,4 +22,8 @@ export const playerTracking = {
    * (including rising through the ground ray) or properly airborne.
    * Drives the pilot's takeoff/fall pose. */
   airborne: false,
+  /** Hold-Space dive blend (0..1), written by the airborne flight
+   *  states' frame loop and read by the wind-line VFX intensifier —
+   *  per-frame like every channel here, never React state. */
+  dive: 0,
 };

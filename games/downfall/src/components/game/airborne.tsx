@@ -226,6 +226,9 @@ export function Airborne() {
     if (phase === "grounded") {
       s.armed = false;
       s.canopyLock = false;
+      // The wind lines unmount with the aerial group, but the channel
+      // never carries a stale blend into a future reader.
+      playerTracking.dive = 0;
       return;
     }
     if (s.armed) return;
@@ -523,8 +526,11 @@ export function Airborne() {
 
     // Mirror for the camera rig (and its speed-scaled smoothing); HUD
     // values integer-throttled — the readout is the horizontal speed.
+    // The dive blend feeds the wind-line VFX the same way — a
+    // per-frame channel, never React state.
     playerTracking.pos.copy(s.pos);
     playerTracking.moveSpeed = s.forward;
+    playerTracking.dive = s.dive;
     const alt = Math.round(s.pos.y);
     const spd = Math.round(s.forward);
     if (alt !== s.lastHud.alt || spd !== s.lastHud.spd) {
