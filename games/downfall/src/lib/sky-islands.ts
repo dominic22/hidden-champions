@@ -1,10 +1,13 @@
 // Sky islands of Windcrag (design rev 2 §4.2): four floating sanctuaries
 // between y = 166 and 344 m. The lib owns the gameplay truth — deck
-// rectangles and the analytic `surfaceHeight` — so the airborne landing
-// check, the glide float, and the grounded character all agree with the
-// visible decks. The component owns the visuals.
+// rectangles and the analytic `surfaceHeight` (which also composes the
+// landmark walkable tops of `lib/poi-surfaces`, world 0 only) — so the
+// airborne landing check, the glide float, and the grounded character all
+// agree with the visible decks. The component owns the visuals.
 
+import { POI_RECTS } from "@/lib/poi-surfaces";
 import { terrainSurface } from "@/lib/terrain";
+import { getActiveIndex } from "@/lib/worlds";
 
 export interface SkyIsland {
   name: string;
@@ -63,29 +66,50 @@ export const WALKABLE_RECTS: readonly DeckRect[] = [
   ...PLANKS,
 ];
 
+/** Rect-test + max-composition, shared by every surface list: a rect counts
+ *  when the player is inside its footprint and at or above its top (within
+ *  the 2 m landing clearance), and only raises the surface — `top > h`.
+ *  Allocation-free: one scalar in, one scalar out. */
+function consider(
+  r: DeckRect,
+  x: number,
+  z: number,
+  playerY: number,
+  h: number,
+): number {
+  return x >= r.x0 &&
+    x <= r.x1 &&
+    z >= r.z0 &&
+    z <= r.z1 &&
+    r.top <= playerY + 2 &&
+    r.top > h
+    ? r.top
+    : h;
+}
+
 /** The analytic landing surface at (x, z) for a player at height
  *  `playerY`: the terrain — sampled as `terrainSurface`, the
  *  piecewise-linear chords the heightfield collider and visible mesh
  *  actually build (the smooth `terrainHeight` curve diverges from the
  *  chords by up to ~26 m on the sheer terraces, and landing on the
- *  curve there mounts the character inside the mountain) — or a
- *  sky-island deck when the player is at or above its top (within the
- *  2 m landing clearance). A deck ABOVE the player is discounted —
- *  flying UNDER a sky-island keeps the terrain (or a lower deck) as
- *  the landing surface, so nothing snaps landings up through the
- *  island. */
+ *  curve there mounts the character inside the mountain) — a sky-island
+ *  deck, or (in world 0) a landmark walkable top from `lib/poi-surfaces`
+ *  — each when the player is at or above its top (within the 2 m landing
+ *  clearance). The landmark table mirrors the fixed POI cuboid colliders
+ *  (`pois.tsx` mounts them only at world 0, and `getActiveIndex()` reads
+ *  the same index live, so a mid-flight world swap drops the POI tops
+ *  the same instant their colliders unmount). A deck ABOVE the player is
+ *  discounted — flying UNDER a sky-island or the suspension bridge keeps
+ *  the terrain (or a lower deck) as the landing surface, so nothing snaps
+ *  landings up through the structure. */
 export function surfaceHeight(x: number, z: number, playerY: number): number {
   let h = terrainSurface(x, z);
   for (const r of WALKABLE_RECTS) {
-    if (
-      x >= r.x0 &&
-      x <= r.x1 &&
-      z >= r.z0 &&
-      z <= r.z1 &&
-      r.top <= playerY + 2 &&
-      r.top > h
-    ) {
-      h = r.top;
+    h = consider(r, x, z, playerY, h);
+  }
+  if (getActiveIndex() === 0) {
+    for (const r of POI_RECTS) {
+      h = consider(r, x, z, playerY, h);
     }
   }
   return h;
