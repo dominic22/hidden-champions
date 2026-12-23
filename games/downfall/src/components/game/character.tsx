@@ -9,6 +9,7 @@ import { Ecctrl, type EcctrlHandle } from "ecctrl";
 import { useGameStore } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
 import { surfaceHeight } from "@/lib/sky-islands";
+import { activeSlideTuning } from "@/lib/slide";
 import { RING } from "@/lib/worlds";
 import { Pilot } from "./pilot";
 
@@ -120,6 +121,13 @@ export function Character() {
   const [, getKeys] = useKeyboardControls();
   const glidePressed = useRef(false);
   const lastHud = useRef({ alt: -1, spd: -1 });
+  // Armed on every grounded mount, consumed on the first frame: the
+  // landing's carried momentum applies once per mount. It cannot
+  // apply in the phase effect itself — r3f-rapier creates the rigid
+  // body in a passive effect, after every layout effect, so the
+  // body only exists by the first useFrame (ecctrl's own loop
+  // guards on the same fact, line 901 of its dist).
+  const carryPending = useRef(false);
   const jump = useRef<JumpState>({
     t: 0,
     used: 0,
@@ -157,6 +165,7 @@ export function Character() {
     s.cut = false;
     s.pulse = false;
     s.prevKey = !!getKeys().jump;
+    carryPending.current = true;
   }, [phase, getKeys]);
 
   useFrame((_, delta) => {
@@ -169,6 +178,28 @@ export function Character() {
       return;
     }
     if (phase !== "grounded" || !handle) return;
+
+    // The landing's momentum carry, one shot per mount (see
+    // carryPending): the flight's horizontal velocity at touchdown
+    // continues into the grounded body instead of stopping dead —
+    // clamped to the world's slide top speed so no carry can outrun
+    // the land (the dive's cruise is far past it). y stays 0: the
+    // fresh body has taken no physics step yet, so this preserves
+    // its live (zero) vertical velocity and the mount's short fall
+    // to the surface.
+    if (carryPending.current) {
+      carryPending.current = false;
+      const vel = useGameStore.getState().landingVel;
+      const len = Math.hypot(vel.x, vel.z);
+      if (len > 0) {
+        const clamp = Math.min(1, activeSlideTuning().topSpeed / len);
+        handle.body.setLinvel(
+          { x: vel.x * clamp, y: 0, z: vel.z * clamp },
+          true,
+        );
+      }
+    }
+
     const dt = Math.min(delta, 1 / 20);
     const s = jump.current;
     s.t += dt;

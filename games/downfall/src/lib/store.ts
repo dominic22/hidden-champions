@@ -37,6 +37,12 @@ interface GameState {
    *  glide ended on (a fresh rigid body mounts at identity, world +z,
    *  which is up to 180° off the line the camera still looks along). */
   landingHeading: number;
+  /** The flight's HORIZONTAL velocity at touchdown (m/s, y ignored)
+   *  — the momentum the grounded mount continues with, instead of a
+   *  full stop at the landing point. Clamped to the world's slide
+   *  top speed by the consumer; written by every `land()` call, so
+   *  it is always fresh at the mount that reads it. */
+  landingVel: THREE.Vector3;
   /** Where the flight starts (initial sky spawn or redeploy). */
   glideStart: THREE.Vector3;
   /** Heading (radians) the flight starts with, for phase continuity. */
@@ -46,7 +52,10 @@ interface GameState {
   glideVelY: number;
   /** Esc pause menu: also the game's pause flag. */
   menuOpen: boolean;
-  land: (pos: THREE.Vector3, heading: number) => void;
+  /** The flight's horizontal momentum at touchdown, cloned into
+   *  `landingVel` (y ignored) — the glide doesn't end at touchdown,
+   *  its motion carries into the walk. */
+  land: (pos: THREE.Vector3, heading: number, vel?: THREE.Vector3) => void;
   deployGlide: (pos: THREE.Vector3, heading: number, velY: number) => void;
   /** Grounded → air hand-off into any aerial phase (F deploy,
    *  Shift-jump into the jumpsuit, auto-fall off a ledge): writes the
@@ -90,15 +99,19 @@ export const useGameStore = create<GameState>()((set, get) => ({
   speed: 0,
   landingPoint: new THREE.Vector3(0, 0, 0),
   landingHeading: 0,
+  landingVel: new THREE.Vector3(0, 0, 0),
   glideStart: new THREE.Vector3(...WORLD.spawnPos),
   glideHeading: 0,
   glideVelY: 0,
   menuOpen: false,
-  land: (pos, heading) =>
+  land: (pos, heading, vel) =>
     set({
       phase: "grounded",
       landingPoint: pos.clone(),
       landingHeading: heading,
+      landingVel: vel
+        ? new THREE.Vector3(vel.x, 0, vel.z)
+        : new THREE.Vector3(0, 0, 0),
       altitude: Math.round(pos.y),
       speed: 0,
     }),

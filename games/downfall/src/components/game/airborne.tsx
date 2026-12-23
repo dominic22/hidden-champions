@@ -515,9 +515,18 @@ export function Airborne() {
           s.pos.y - ground < LANDING_CLEARANCE &&
           !(s.graceT > 0 && s.velY > 0)
         ) {
+          // The hand-off keeps the flight's horizontal momentum (the
+          // heading × forward the integration itself was moving by)
+          // — the grounded mount runs it out into the walk or the
+          // slide, instead of stopping dead at the landing point.
           store.land(
             new THREE.Vector3(s.pos.x, ground + 1, s.pos.z),
             s.heading,
+            new THREE.Vector3(
+              Math.sin(s.heading) * s.forward,
+              0,
+              Math.cos(s.heading) * s.forward,
+            ),
           );
           return;
         }
