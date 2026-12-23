@@ -11,7 +11,7 @@
 // - Renders 3D low-poly Stone-and-Rune Guide Rings & directional chevrons
 //   along Ways A, B, and C from y = 2,960 m down to the Bottom Portal Basin.
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { RigidBody, TrimeshCollider } from "@react-three/rapier";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -491,6 +491,22 @@ export function Tunnels() {
   const worldIndex = useGameStore((s) => s.worldIndex);
   const world = resolveWorld(worldIndex);
   const built = useMemo(() => buildAllTunnelsAndWays(world), [world]);
+
+  // The memo rebuilds three large merged geometries on every world
+  // jump — r3f never disposes geometries handed in as props, so the
+  // cleanup releases the PREVIOUS world's GPU buffers on each swap
+  // (the chunk streamer's disposePatch pattern; the core loop is
+  // endless world jumps, so without it VRAM grows unboundedly).
+  // Dispose is idempotent and non-destructive — the strict-mode
+  // double-mount's early cleanup only costs one re-upload.
+  useEffect(
+    () => () => {
+      built.stone.dispose();
+      built.litCave.dispose();
+      built.glow.dispose();
+    },
+    [built],
+  );
 
   return (
     <group>
