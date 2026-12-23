@@ -918,8 +918,10 @@ export function Pilot({ mode }: { mode: GamePhase }) {
       if (rootBob.current) {
         rootBob.current.position.x *= 1 - k;
         rootBob.current.rotation.x *= 1 - k;
-        // The carve bank eases out too — a glide deployed mid-slide
-        // must not hang banked.
+        // Defensive only: a banked pose cannot actually reach here
+        // (the grounded Pilot unmounts on the phase change; this
+        // airborne instance starts at rotation.z = 0) — kept so the
+        // air branch still owns every axis it can ever read.
         rootBob.current.rotation.z *= 1 - k;
       }
       if (mode === "gliding") {
