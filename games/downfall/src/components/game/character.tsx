@@ -8,6 +8,7 @@ import { Ecctrl, type EcctrlHandle } from "ecctrl";
 
 import { useGameStore } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
+import { SEA_LEVEL } from "@/lib/terrain";
 import { surfaceHeight } from "@/lib/sky-islands";
 import { activeSlideTuning } from "@/lib/slide";
 import { RING } from "@/lib/worlds";
@@ -93,6 +94,42 @@ function handoffHeading(handle: EcctrlHandle): number {
   return Math.atan2(v.x, v.z);
 }
 
+// Wrap an angle to (−π, π] — the slide's heading chases the fall
+// line and the pilot-facing offset by the short way around (the
+// airborne controller's own while-loop pattern).
+function wrapAngle(a: number) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+// The slope slide (plan .opencode/plans/downfall-slope-slide/): an
+// authored sub-state INSIDE the grounded phase — no fifth store
+// phase, no key, no stance. Steepness plus downhill momentum ease
+// the stride into a carving slide (the Journey sand-surf feel: the
+// terrain is the invitation, the movement just continues).
+interface SlideState {
+  /** 0..1 eased in/out by `blendIn`/`blendOut` — the lerp weight of
+   *  the velocity assert, so the transition IS the blend: nothing
+   *  ever snaps (if you can see the moment it starts, it's wrong). */
+  blend: number;
+  /** The slide's travel heading (radians, the flight convention:
+   *  0 → +z, π/2 → +x), chased toward the fall line + carve. */
+  heading: number;
+  /** Eased horizontal speed target (m/s), terrain-scaled. */
+  speed: number;
+  /** Eased carve bank (−1..1, into-the-turn sign, glide convention). */
+  lean: number;
+  /** The eased yaw offset on the `visual` group — the pilot's carve
+   *  facing, returned to 0 as the slide fades. */
+  face: number;
+}
+
+// Module-scope scratch (the frame loop stays allocation-free by
+// convention — Rapier's `linvel()` return is the one per-frame
+// allocation while sliding, accepted).
+const DOWNHILL = new THREE.Vector3();
+
 // Applies a jump: takes off at `vel`, preserving horizontal momentum,
 // and pulses ecctrl's jump input so its jumpActive window covers the
 // trip through the ground ray.
@@ -128,6 +165,13 @@ export function Character() {
   // body only exists by the first useFrame (ecctrl's own loop
   // guards on the same fact, line 901 of its dist).
   const carryPending = useRef(false);
+  const slide = useRef<SlideState>({
+    blend: 0,
+    heading: 0,
+    speed: 0,
+    lean: 0,
+    face: 0,
+  });
   const jump = useRef<JumpState>({
     t: 0,
     used: 0,
@@ -166,6 +210,18 @@ export function Character() {
     s.pulse = false;
     s.prevKey = !!getKeys().jump;
     carryPending.current = true;
+    // Slide reset: every grounded mount starts as a walk — a
+    // portal-well dive taken mid-slide must not mount the next
+    // world asserting a stale heading/speed (the exact lurch the
+    // blend detector forbids). The channels are module-scope, so
+    // they zero here too; the `visual` group is fresh per mount.
+    slide.current.blend = 0;
+    slide.current.heading = 0;
+    slide.current.speed = 0;
+    slide.current.lean = 0;
+    slide.current.face = 0;
+    playerTracking.slide = 0;
+    playerTracking.slideLean = 0;
   }, [phase, getKeys]);
 
   useFrame((_, delta) => {
@@ -267,12 +323,18 @@ export function Character() {
     // Bridge the keyboard into ecctrl: movement bits straight from the
     // keymap, the jump bit as the takeoff pulse (never the held key —
     // every jump, including the buffered one, is exactly one edge).
+    // Mid-slide (blend past half) the move bits read as zero: ecctrl's
+    // camera-relative walk impulses would fight the carve, and its yaw
+    // target stays continuous through the swap (lastInputDir holds the
+    // last real input direction). One frame of lag on the threshold —
+    // invisible, like the rest of the blend.
+    const sliding = slide.current.blend > 0.5;
     const m = movement.current;
-    m.forward = !!keys.forward;
-    m.backward = !!keys.backward;
-    m.leftward = !!keys.leftward;
-    m.rightward = !!keys.rightward;
-    m.run = !!keys.run;
+    m.forward = !sliding && !!keys.forward;
+    m.backward = !sliding && !!keys.backward;
+    m.leftward = !sliding && !!keys.leftward;
+    m.rightward = !sliding && !!keys.rightward;
+    m.run = !sliding && !!keys.run;
     m.jump = s.pulse;
     s.pulse = false;
     handle.setMovement(m);
@@ -293,6 +355,122 @@ export function Character() {
       lastHud.current.alt = alt;
       lastHud.current.spd = spd;
       useGameStore.getState().setHud(alt, spd);
+    }
+
+    // --- The slope slide (see SlideState above) ---------------------
+    // Sampled from the PHYSICS contact (standNormal /
+    // actualSlopeAngle — the true facet normal under the capsule),
+    // never a finite difference of the analytic surface: cuboid
+    // deck/POI tops read flat, so no slide and no flicker at rect
+    // edges. The assert below reads the LIVE body velocity
+    // (post-impulse): its y carries the float spring, gravity, and
+    // every JUMP write — never substitute handle.currLinVel here
+    // (ecctrl captures that at its own frame start; the stale y
+    // would cancel all of the vertical work).
+    const tune = activeSlideTuning();
+    const sl = slide.current;
+    const lv = handle.body.linvel();
+    const hSpeed = Math.hypot(lv.x, lv.z);
+    const steep = handle.actualSlopeAngle;
+    DOWNHILL.set(handle.standNormal.x, 0, handle.standNormal.z);
+    const downOk = DOWNHILL.lengthSq() > 1e-6;
+    if (downOk) DOWNHILL.normalize();
+    // Entry: steep terrain plus momentum pointed downhill — a
+    // standstill on a steep slope never slides, and a
+    // backward-uphill walk never triggers. Exit: hysteresis below
+    // exitAngle (the 5° band absorbs the terrain chords' facet
+    // flips), momentum faded, off the ground ray, or at the
+    // waterline — the slide eases into the existing waist-deep
+    // wading. Between the gates (still standing, momentum held) the
+    // slide keeps what it has: sticky by design.
+    const entry =
+      standing &&
+      downOk &&
+      steep > tune.enterAngle &&
+      hSpeed > tune.minSpeed &&
+      lv.x * DOWNHILL.x + lv.z * DOWNHILL.z > 0;
+    const exit =
+      !standing ||
+      !downOk ||
+      steep < tune.exitAngle ||
+      hSpeed < tune.exitSpeed ||
+      handle.currPos.y < SEA_LEVEL + 0.5;
+    const target = exit ? 0 : entry || sl.blend > 0.01 ? 1 : 0;
+    if (target === 1 && sl.blend < 0.02) {
+      // Fresh entry seeds heading and speed from the live motion:
+      // the ease-in fades from EXACTLY where the walk is, never a
+      // direction yank.
+      sl.heading = Math.atan2(lv.x, lv.z);
+      sl.speed = hSpeed;
+    }
+    sl.blend +=
+      (target - sl.blend) *
+      (1 - Math.exp(-(target ? tune.blendIn : tune.blendOut) * dt));
+    if (sl.blend > 0.0001) {
+      // The carve: A/D steer the slide's own left/right (the glide's
+      // craft-relative convention — it can never invert at a camera
+      // yaw), the fall line pulls the heading back downhill while
+      // standing (off a lip the heading keeps the momentum line —
+      // the stale normal must not steer), and speed answers
+      // steepness. Carving past the fall line's beam bleeds
+      // momentum (the downhill dot, floored at 0.15): momentum, not
+      // direction — an over-carve slows into the exit blend-out, it
+      // never reverses or stops. S is a mild check (target ~65% of
+      // the terrain's speed), never a brake.
+      const turn = (keys.leftward ? 1 : 0) - (keys.rightward ? 1 : 0);
+      if (standing) {
+        const fall = Math.atan2(DOWNHILL.x, DOWNHILL.z);
+        sl.heading +=
+          wrapAngle(fall - sl.heading) * Math.min(1, tune.alignRate * dt);
+      }
+      sl.heading += turn * tune.carveRate * dt;
+      const steepFactor = THREE.MathUtils.clamp(
+        (steep - tune.exitAngle) / (tune.fullAngle - tune.exitAngle),
+        0,
+        1,
+      );
+      const downhill = Math.max(
+        0.15,
+        Math.sin(sl.heading) * DOWNHILL.x + Math.cos(sl.heading) * DOWNHILL.z,
+      );
+      let speedTarget = tune.topSpeed * steepFactor * downhill;
+      if (keys.backward) speedTarget *= 1 - tune.checkFactor;
+      sl.speed += (speedTarget - sl.speed) * (1 - Math.exp(-tune.accelK * dt));
+      // The assert: horizontal lerped toward the slide velocity by
+      // the blend, live y preserved — at blend → 0 it converges to
+      // the live walk velocity, at blend → 1 to the slide, so the
+      // ease IS the transition; nothing snaps. Jump frames need no
+      // special casing: takeoff/cut/ecctrl's impulse own the
+      // vertical, and the horizontal is preserved on both sides of
+      // every one of their writes.
+      const sx = Math.sin(sl.heading) * sl.speed;
+      const sz = Math.cos(sl.heading) * sl.speed;
+      const bx = lv.x + (sx - lv.x) * sl.blend;
+      const bz = lv.z + (sz - lv.z) * sl.blend;
+      handle.body.setLinvel({ x: bx, y: lv.y, z: bz }, true);
+      sl.lean += (-turn - sl.lean) * (1 - Math.exp(-10 * dt));
+      // Channels: the pilot's pose blend, the carve bank, and the
+      // true slide speed for the camera and the pilot (the mirror's
+      // handle.moveSpeed above is one frame stale — and the
+      // airborne re-arm seeds its forward speed from moveSpeed, so
+      // a lip hand-off keeps the slide's pace).
+      playerTracking.slide = sl.blend;
+      playerTracking.slideLean = sl.lean;
+      if (sl.blend > 0.01) playerTracking.moveSpeed = Math.hypot(bx, bz);
+    } else if (playerTracking.slide !== 0 || playerTracking.slideLean !== 0) {
+      playerTracking.slide = 0;
+      playerTracking.slideLean = 0;
+    }
+    // Facing: the pilot carves — an eased yaw offset on the visual
+    // group (the camera reads its POSITION, never its rotation; the
+    // physics yaw stays autoBalance's). Fades back to 0 after the
+    // slide ends.
+    if (visual.current && (sl.blend > 0.0001 || Math.abs(sl.face) > 1e-4)) {
+      const bodyYaw = handoffEuler.setFromQuaternion(handle.currQuat).y;
+      const wantFace =
+        sl.blend > 0.01 ? wrapAngle(sl.heading - bodyYaw) : 0;
+      sl.face += wrapAngle(wantFace - sl.face) * (1 - Math.exp(-8 * dt));
+      visual.current.rotation.y = sl.face;
     }
 
     // Grounded entry into the Horizontal Bottom Portal Well:
@@ -334,6 +512,10 @@ export function Character() {
     //     standing character never sinks) and lets the coyote/air
     //     jump rescue a step-off for its whole 0.12 s window — the
     //     fall only commits after ~0.6 s, ≈ 1.8 m into the drop.
+    //   (The slide's slope-following descents keep `standing` true
+    //   and `above` at the float spring's height, so neither gate
+    //   fires mid-slope — only a genuine lip reads the air these
+    //   rules want.)
     if (!standing) {
       const ground = surfaceHeight(
         handle.currPos.x,

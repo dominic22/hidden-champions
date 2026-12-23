@@ -22,6 +22,13 @@ export const playerTracking = {
    * (including rising through the ground ray) or properly airborne.
    * Drives the pilot's takeoff/fall pose. */
   airborne: false,
+  /** Slope-slide blend (0..1), written by the grounded controller's
+   *  slide block and read by the pilot's surf pose — per-frame like
+   *  every channel here, never React state. */
+  slide: 0,
+  /** The slide's carve bank (−1..1, into-the-turn sign — the glide's
+   *  own bank convention), written grounded, read by the pilot pose. */
+  slideLean: 0,
   /** Hold-Space dive blend (0..1), written by the airborne flight
    *  states' frame loop and read by the wind-line VFX intensifier —
    *  per-frame like every channel here, never React state. */
