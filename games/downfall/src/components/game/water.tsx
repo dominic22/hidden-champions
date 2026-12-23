@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { createLowPolyMaterial, PALETTE } from "@/lib/palette";
 import { useGameStore } from "@/lib/store";
 import { SEA_LEVEL, terrainHeight } from "@/lib/terrain";
-import { resolveWorld, type ResolvedWorld } from "@/lib/worlds";
+import { resolveWorld, RING, type ResolvedWorld } from "@/lib/worlds";
 
 // True Low-Poly Crystalline Faceted Water (`low-poly-2.png`):
 // - Zero noisy fragment-shader caustics; every water polygon is a crisp,
@@ -18,10 +18,10 @@ import { resolveWorld, type ResolvedWorld } from "@/lib/worlds";
 // - Outer 110 m of the inner grid blends 100% identically in color, y=0,
 //   and roughness/metalness into the outer horizon skirt -> zero seam!
 
-const INNER_HALF = 460;
+const INNER_HALF = 620;
 const INNER_SIZE = INNER_HALF * 2;
-const INNER_SEGMENTS = 148;
-const OUTER_HALF = 2800;
+const INNER_SEGMENTS = 168;
+const OUTER_HALF = 6800;
 const OUTER_RINGS = 28;
 const OUTER_SPOKES = 96;
 
@@ -116,6 +116,12 @@ function buildInnerWater(world: ResolvedWorld): THREE.BufferGeometry {
       const v01 = j * n + (i + 1);
       const v10 = (j + 1) * n + i;
       const v11 = (j + 1) * n + (i + 1);
+
+      // Keep the sunken Bottom Horizontal Portal Well & sanctuary curb dry!
+      const qx = -INNER_HALF + (j + 0.5) * cell;
+      const qz = -INNER_HALF + (i + 0.5) * cell;
+      if (Math.hypot(qx - RING.x, qz - RING.z) < RING.aperture + 6.5) continue;
+
       if (waterHash(j, i, 67) > 0.5) {
         indices[ptr++] = v00;
         indices[ptr++] = v01;
@@ -136,7 +142,12 @@ function buildInnerWater(world: ResolvedWorld): THREE.BufferGeometry {
 
   const indexed = new THREE.BufferGeometry();
   indexed.setAttribute("position", new THREE.BufferAttribute(vPos, 3));
-  indexed.setIndex(new THREE.BufferAttribute(indices, 1));
+  indexed.setIndex(
+    new THREE.BufferAttribute(
+      ptr === indices.length ? indices : indices.slice(0, ptr),
+      1,
+    ),
+  );
   const flat = indexed.toNonIndexed();
   indexed.dispose();
   flat.computeVertexNormals();

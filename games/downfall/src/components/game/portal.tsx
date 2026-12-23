@@ -1,19 +1,14 @@
 "use client";
 
-// The Cloud-Ring (design `.opencode/design/downfall-worlds/`, plan
-// Task 5): the colossal stone-and-gold ring standing in every
-// world's low sea basin — dive through its aperture to fall into
-// the next world. Terrain keeps the ring's sea lane open water in
-// every world (lib/terrain.ts PORTAL_LANE), so the same coordinates
-// always read against open sea: a colossal ornate ring moored just
-// offshore, runes lit, golden swirl clouds turning in the aperture,
-// and a tall vertical gold light-ribbon climbing out of the ring to
-// y ≈ 318 — the high-altitude landmark the freefall dives toward
-// (visible from the 342 m spawn).
-//
-// No colliders: flight is authored math and the ring is a fly-through
-// gate — airborne.tsx's plane-crossing check (lib/worlds.ts RING) is
-// the jump trigger, not physics.
+// The Horizontal Bottom Portal Well (`RING` at `(0, 3.4, 48)`):
+// - Embedded flush into the lowest central chasm floor at the foot of the
+//   3 km mountain — NEVER floating in the air!
+// - Sculpted 16-voussoir horizontal stone-and-brass gateway ring (`XZ` plane),
+//   stepped circular sanctuary plaza curb, 4 tall corner brazier pylons,
+//   deep abyss shaft walls (`y = -24 .. 3.4 m`), counter-rotating horizontal
+//   golden cloud-vortex discs & spiral needles, and a slender vertical golden
+//   beacon thread rising from the center so divers can spot the bottom well
+//   from 3,000 m overhead.
 
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -21,7 +16,6 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { createLowPolyMaterial, PALETTE } from "@/lib/palette";
-import { SEA_FLOOR } from "@/lib/terrain";
 import { RING } from "@/lib/worlds";
 
 type Vec3 = [number, number, number];
@@ -29,17 +23,16 @@ type Vec3 = [number, number, number];
 const C = {
   stone: PALETTE.landmarks.bastionStone,
   stoneDark: "#7e7a99",
-  stoneLight: "#c5c1d8",
+  stoneLight: "#dedbe8",
   brass: PALETTE.character.brass,
   rune: PALETTE.landmarks.ember,
   swirl: "#ffe9b8",
   swirlDeep: "#f2b63d",
   needle: "#ffd98a",
   ribbonHalo: "#f2b63d",
-  ribbonCore: "#ffd98a",
+  ribbonCore: "#fff0b8",
 } as const;
 
-/** Displace/rotate/paint one merged part (the pois.tsx pattern). */
 function part(
   bucket: THREE.BufferGeometry[],
   geo: THREE.BufferGeometry,
@@ -71,18 +64,14 @@ function part(
   bucket.push(flat);
 }
 
-// Ring geometry: the stone band's inner edge sits exactly on the
-// aperture radius, so what airborne.tsx checks and what the player
-// sees are the same disk.
-const R_MID = RING.aperture + 3.5;
-const BAND = 7;
-const DEPTH = 5.5;
-const BLOCKS = 12;
-/** Where the gold ribbon starts (the top arc block's outer edge). */
-const RING_TOP = RING.y + R_MID + BAND / 2;
-const RIBBON_TOP = 318;
+const R_MID = RING.aperture + 3.2;
+const BAND = 6.4;
+const BLOCKS = 16;
+const RIBBON_TOP = 2960;
 
-function buildNeedles(
+/** Horizontal spiral needles built in the XZ plane (`y = 0`) so rotating the
+ *  group around Y churns the horizontal ground-well vortex! */
+function buildHorizontalNeedles(
   bucket: THREE.BufferGeometry[],
   count: number,
   turns: number,
@@ -95,90 +84,98 @@ function buildNeedles(
     const a = (i / count) * Math.PI * 2 * turns;
     const r = r0 + i * rStep;
     const len = len0 + i * lenStep;
-    // Stretched octahedron needles chasing the spiral — the long
-    // (scaled y) axis rides the tangent so the disc reads as a
-    // turning cloud vortex.
     part(
       bucket,
       new THREE.OctahedronGeometry(1, 0),
       C.needle,
-      [Math.cos(a) * r, Math.sin(a) * r, 0],
-      [0, 0, a + Math.PI / 2],
-      [0.45, len, 0.45],
+      [Math.cos(a) * r, 0, Math.sin(a) * r],
+      [Math.PI / 2, -a, 0],
+      [0.5, len, 0.45],
     );
   }
 }
 
-function buildPortal(): {
-  toon: THREE.BufferGeometry;
-  glow: THREE.BufferGeometry;
-  discA: THREE.BufferGeometry;
-  discB: THREE.BufferGeometry;
-  needlesA: THREE.BufferGeometry;
-  needlesB: THREE.BufferGeometry;
-  ribbonHalo: THREE.BufferGeometry;
-  ribbonCore: THREE.BufferGeometry;
-} {
+function buildPortal() {
   const toon: THREE.BufferGeometry[] = [];
   const glow: THREE.BufferGeometry[] = [];
 
-  // The stone arc: 12 voussoir blocks (alternating tones), a brass
-  // stud on each outer rim, a lit rune glyph on each approach-side
-  // face. Keystones sit at top and bottom so the ribbon and the
-  // plinth join the arc cleanly.
+  // 1) Deep sunken stone abyss shaft lining (`y = -22 .. RING.y`) grounded in the basin
+  part(
+    toon,
+    new THREE.CylinderGeometry(RING.aperture + 1.2, RING.aperture - 1.5, 25, 16, 1, true),
+    C.stoneDark,
+    [RING.x, RING.y - 12.2, RING.z],
+  );
+  // Dark abyss floor cap deep beneath the glowing vortex
+  part(
+    glow,
+    new THREE.CylinderGeometry(RING.aperture - 1.2, RING.aperture - 1.2, 0.6, 16),
+    "#2a1f4a",
+    [RING.x, RING.y - 23.5, RING.z],
+  );
+
+  // 2) Horizontal 16-voussoir ornate stone-and-brass ring flush with the basin floor (`y = RING.y + 0.8`)
   const arc = (2 * Math.PI * R_MID) / BLOCKS;
   for (let i = 0; i < BLOCKS; i++) {
     const a = (i / BLOCKS) * Math.PI * 2;
     const ca = Math.cos(a);
     const sa = Math.sin(a);
+
+    // Voussoir curb stone lying flat in XZ around the well rim
     part(
       toon,
-      new THREE.BoxGeometry(BAND, arc * 0.88, DEPTH),
-      i % 2 === 0 ? C.stone : C.stoneLight,
-      [RING.x + ca * R_MID, RING.y + sa * R_MID, RING.z],
-      [0, 0, a],
+      new THREE.BoxGeometry(BAND, 2.8, arc * 0.92),
+      i % 2 === 0 ? C.stoneLight : C.stone,
+      [RING.x + ca * R_MID, RING.y + 0.7, RING.z + sa * R_MID],
+      [0, -a, 0],
     );
+
+    // Stepped outer sanctuary plaza paving step
     part(
       toon,
-      new THREE.OctahedronGeometry(1.15, 0),
+      new THREE.BoxGeometry(4.6, 1.2, arc * 1.12),
+      i % 2 === 0 ? C.stone : C.stoneDark,
+      [RING.x + ca * (R_MID + 4.8), RING.y + 0.35, RING.z + sa * (R_MID + 4.8)],
+      [0, -a, 0],
+    );
+
+    // Brass rim stud on top of each voussoir
+    part(
+      toon,
+      new THREE.OctahedronGeometry(1.05, 0),
       C.brass,
-      [RING.x + ca * (R_MID + BAND / 2 + 0.9), RING.y + sa * (R_MID + BAND / 2 + 0.9), RING.z],
-      [0, 0, a],
+      [RING.x + ca * (R_MID + 1.6), RING.y + 2.35, RING.z + sa * (R_MID + 1.6)],
+      [0, -a, 0],
     );
+
+    // Upward-facing lit golden rune glyph on the top face of the well rim (visible from 3 km up!)
     part(
       glow,
-      new THREE.BoxGeometry(1.6, 2.1, 0.3),
+      new THREE.BoxGeometry(2.1, 0.35, 1.7),
       C.rune,
-      [
-        RING.x + ca * (RING.aperture - 1.5),
-        RING.y + sa * (RING.aperture - 1.5),
-        RING.z - DEPTH / 2 - 0.15,
-      ],
-      [0, 0, a + Math.PI / 4],
+      [RING.x + ca * (RING.aperture + 1.4), RING.y + 2.15, RING.z + sa * (RING.aperture + 1.4)],
+      [0, -a + Math.PI / 4, 0],
     );
   }
 
-  // The plinth: a battered stone column from the seabed through the
-  // waterline up to the arc's bottom block — the ring reads as moored
-  // in the sea, not floating.
-  part(
-    toon,
-    new THREE.BoxGeometry(13.5, 1.6, 6.5),
-    C.stoneLight,
-    [RING.x, RING.y - R_MID - BAND / 2 + 1.4, RING.z],
-  );
-  part(
-    toon,
-    new THREE.CylinderGeometry(5, 6.5, 4.4, 8),
-    C.stoneDark,
-    [RING.x, 0, RING.z],
-  );
-  part(
-    toon,
-    new THREE.CylinderGeometry(8.5, 11, 2.6, 8),
-    C.stone,
-    [RING.x, SEA_FLOOR + 1.3, RING.z],
-  );
+  // 3) Four grounded ancient Sanctuary Brazier Pylons framing the bottom well on the valley floor
+  for (let p = 0; p < 4; p++) {
+    const a = (p / 4) * Math.PI * 2 + Math.PI / 4;
+    const pr = R_MID + 6.4;
+    const px = RING.x + Math.cos(a) * pr;
+    const pz = RING.z + Math.sin(a) * pr;
+    part(toon, new THREE.BoxGeometry(3.6, 2.2, 3.6), C.stoneDark, [px, RING.y + 1.1, pz], [0, -a, 0]);
+    part(toon, new THREE.CylinderGeometry(1.15, 1.55, 7.6, 6), C.stoneLight, [px, RING.y + 5.8, pz]);
+    part(toon, new THREE.CylinderGeometry(1.65, 1.1, 1.1, 6), C.brass, [px, RING.y + 10.0, pz]);
+    part(
+      glow,
+      new THREE.OctahedronGeometry(1.45, 0),
+      C.rune,
+      [px, RING.y + 11.6, pz],
+      undefined,
+      [1.0, 1.6, 1.0],
+    );
+  }
 
   const merge = (arr: THREE.BufferGeometry[]) => {
     const m = mergeGeometries(arr);
@@ -186,24 +183,23 @@ function buildPortal(): {
     return m;
   };
 
-  // The swirl clouds: two transparent discs of turning gold needles
-  // straddling the aperture plane (built in the disc groups' local
-  // space — the groups rotate them, the windmill precedent: the
-  // swirls keep turning during pause).
-  const discA = new THREE.CircleGeometry(RING.aperture - 0.6, 28);
-  const discB = new THREE.CircleGeometry(RING.aperture - 3.4, 24);
+  // Horizontal swirl discs in the XZ plane
+  const discA = new THREE.CircleGeometry(RING.aperture - 0.5, 28);
+  discA.rotateX(-Math.PI / 2);
+  const discB = new THREE.CircleGeometry(RING.aperture - 3.2, 24);
+  discB.rotateX(-Math.PI / 2);
+
   const needlesA: THREE.BufferGeometry[] = [];
   const needlesB: THREE.BufferGeometry[] = [];
-  buildNeedles(needlesA, 9, 1.15, 3.5, 2.1, 7, 0.8);
-  buildNeedles(needlesB, 7, 0.9, 4, 2.3, 6, 0.7);
+  buildHorizontalNeedles(needlesA, 11, 1.2, 3.2, 1.65, 6.5, 0.7);
+  buildHorizontalNeedles(needlesB, 8, 0.95, 3.8, 1.9, 5.5, 0.65);
 
-  // The gold light-ribbon: the high-altitude landmark, additive and
-  // fog-exempt so it stays luminous from the spawn column.
-  const h = RIBBON_TOP - RING_TOP;
-  const ribbonHalo = new THREE.BoxGeometry(4.6, h, 0.8);
-  ribbonHalo.translate(RING.x, RING_TOP + h / 2, RING.z);
-  const ribbonCore = new THREE.BoxGeometry(1.5, h, 0.4);
-  ribbonCore.translate(RING.x, RING_TOP + h / 2, RING.z);
+  // Slender vertical golden guide-thread rising from the well center up to the 3 km summit
+  const beamH = RIBBON_TOP - RING.y;
+  const ribbonHalo = new THREE.CylinderGeometry(2.2, 4.8, beamH, 8, 1, true);
+  ribbonHalo.translate(RING.x, RING.y + beamH / 2, RING.z);
+  const ribbonCore = new THREE.CylinderGeometry(0.55, 1.2, beamH, 6, 1, true);
+  ribbonCore.translate(RING.x, RING.y + beamH / 2, RING.z);
 
   return {
     toon: merge(toon),
@@ -222,35 +218,39 @@ const toonMat = createLowPolyMaterial({
   roughness: 0.86,
   metalness: 0.04,
 });
-const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
 const discMat = new THREE.MeshBasicMaterial({
   color: C.swirl,
   transparent: true,
-  opacity: 0.15,
+  opacity: 0.28,
   depthWrite: false,
   side: THREE.DoubleSide,
+  fog: false,
 });
 const discDeepMat = new THREE.MeshBasicMaterial({
   color: C.swirlDeep,
   transparent: true,
-  opacity: 0.11,
+  opacity: 0.22,
   depthWrite: false,
   side: THREE.DoubleSide,
+  fog: false,
 });
 const ribbonMat = new THREE.MeshBasicMaterial({
   color: C.ribbonHalo,
   transparent: true,
-  opacity: 0.2,
+  opacity: 0.11,
   blending: THREE.AdditiveBlending,
   depthWrite: false,
+  side: THREE.DoubleSide,
   fog: false,
 });
 const ribbonCoreMat = new THREE.MeshBasicMaterial({
   color: C.ribbonCore,
   transparent: true,
-  opacity: 0.55,
+  opacity: 0.36,
   blending: THREE.AdditiveBlending,
   depthWrite: false,
+  side: THREE.DoubleSide,
   fog: false,
 });
 
@@ -260,25 +260,22 @@ export function Portal() {
   const swirlB = useRef<THREE.Group>(null);
   const t = useRef(0);
 
-  // Deliberately NOT gated on the pause menu (the waterwheel/windmill
-  // precedent): the swirl clouds keep turning behind the Esc screen.
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 20);
     t.current += dt;
-    if (swirlA.current) swirlA.current.rotation.z = t.current * 0.5;
-    if (swirlB.current)
-      swirlB.current.rotation.z = -t.current * 0.32 + 1.2;
+    if (swirlA.current) swirlA.current.rotation.y = t.current * 0.55;
+    if (swirlB.current) swirlB.current.rotation.y = -t.current * 0.36 + 1.2;
   });
 
   return (
     <group>
-      <mesh geometry={geo.toon} material={toonMat} />
+      <mesh geometry={geo.toon} material={toonMat} castShadow receiveShadow />
       <mesh geometry={geo.glow} material={glowMat} />
-      <group ref={swirlA} position={[RING.x, RING.y, RING.z - 0.5]}>
+      <group ref={swirlA} position={[RING.x, RING.y + 0.2, RING.z]}>
         <mesh geometry={geo.discA} material={discMat} />
         <mesh geometry={geo.needlesA} material={glowMat} />
       </group>
-      <group ref={swirlB} position={[RING.x, RING.y, RING.z + 0.5]}>
+      <group ref={swirlB} position={[RING.x, RING.y - 1.1, RING.z]}>
         <mesh geometry={geo.discB} material={discDeepMat} />
         <mesh geometry={geo.needlesB} material={glowMat} />
       </group>

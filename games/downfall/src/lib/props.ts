@@ -35,6 +35,9 @@ function inBridgeClearance(x: number, z: number): boolean {
 }
 
 const LANDMARKS: ReadonlyArray<readonly [number, number, number]> = [
+  [0, 48, 46], // Bottom Horizontal Portal Well Sanctuary Basin
+  [-30, 48, 22], // Abyss Root Tunnel Outlet
+  [-40, 10, 22], // Abyss Root Tunnel Intake
   [-86, 128, 21], // Cliffside Bastion fortress & viaduct
   [-68, 128, 12], // Forward Crane Gatehouse
   [88, 114, 16], // East Cliff Trader Outpost
@@ -324,17 +327,21 @@ function scatterClouds(): CloudInstance[] {
   const rand = mulberry32(2029);
   const out: CloudInstance[] = [];
   let attempts = 0;
-  while (out.length < 22 && attempts < ATTEMPT_CAP) {
+  // Multi-deck clouds layered from 240 m up to 2,850 m around the 3 km spire
+  // (keeping the central chute corridor clear for unobstructed diving!)
+  while (out.length < 48 && attempts < ATTEMPT_CAP) {
     attempts++;
-    const x = (rand() * 2 - 1) * 600;
-    const z = (rand() * 2 - 1) * 600;
-    if (Math.hypot(x, z + 10) < 72) continue;
+    const x = (rand() * 2 - 1) * 780;
+    const z = (rand() * 2 - 1) * 780;
+    const y = 240 + rand() * 2620;
+    // Keep clear of the 3 km mountain core & guided chutes
+    if (Math.hypot(x, z + 120) < 360) continue;
     out.push({
       x,
-      y: 180 + rand() * 145,
+      y,
       z,
       rotY: rand() * Math.PI * 2,
-      scale: 5.5 + rand() * 8.0,
+      scale: 7.5 + rand() * 13.0,
       tint: gainTint(rand, 0),
     });
   }

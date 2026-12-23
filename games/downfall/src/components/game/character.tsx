@@ -9,6 +9,7 @@ import { Ecctrl, type EcctrlHandle } from "ecctrl";
 import { useGameStore } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
 import { surfaceHeight } from "@/lib/sky-islands";
+import { RING } from "@/lib/worlds";
 import { Pilot } from "./pilot";
 
 // Jump-'n'-run feel (seconds, m/s). ecctrl owns walking and running;
@@ -62,6 +63,35 @@ interface JumpState {
   pulse: boolean;
 }
 
+// The horizontal speed (m/s) under which a grounded→air hand-off
+// reads as standing: far under the 4.5 walk cruise, over the yaw
+// spring's settle jitter — slower than this and a velocity direction
+// is noise, not a line to catch.
+const HANDOFF_MIN_SPEED = 1;
+
+// Module-scope scratch (the frame loop stays allocation-free by
+// convention); the hand-off fires once per jump-off, never per frame.
+const handoffEuler = new THREE.Euler();
+
+// The heading (radians) every grounded→air hand-off deploys along: the
+// live horizontal velocity's direction — the arc the wing actually
+// catches — with the body's facing as the standing fallback. The body
+// yaw is the wrong default in motion: ecctrl only springs it toward the
+// move direction (autoBalanceSpringOnY, a lagging torque spring, ~0.25 s
+// per radian), so a hand-off inside the spring's catch-up — mid-turn, or
+// the first steps of a run — captured a stale yaw and the canopy opened
+// veering off the line the character was already moving along (the
+// "opens to the left instead of straight forward" report). atan2(v.x,
+// v.z) is the flight convention's own mapping (heading 0 → +z, π/2 →
+// +x), so the handed-off speed, sink, and heading are one continuous
+// velocity vector.
+function handoffHeading(handle: EcctrlHandle): number {
+  const v = handle.currLinVel;
+  if (Math.hypot(v.x, v.z) < HANDOFF_MIN_SPEED)
+    return handoffEuler.setFromQuaternion(handle.currQuat).y;
+  return Math.atan2(v.x, v.z);
+}
+
 // Applies a jump: takes off at `vel`, preserving horizontal momentum,
 // and pulses ecctrl's jump input so its jumpActive window covers the
 // trip through the ground ray.
@@ -86,6 +116,7 @@ export function Character() {
   const phase = useGameStore((s) => s.phase);
   const menuOpen = useGameStore((s) => s.menuOpen);
   const landingPoint = useGameStore((s) => s.landingPoint);
+  const landingHeading = useGameStore((s) => s.landingHeading);
   const [, getKeys] = useKeyboardControls();
   const glidePressed = useRef(false);
   const lastHud = useRef({ alt: -1, spd: -1 });
@@ -233,6 +264,26 @@ export function Character() {
       useGameStore.getState().setHud(alt, spd);
     }
 
+    // Grounded entry into the Horizontal Bottom Portal Well:
+    // walking or jumping off the Bottom Sanctuary rim into the glowing
+    // ground vortex immediately hands off to air and triggers the world jump!
+    const liveStore = useGameStore.getState();
+    if (
+      !liveStore.jump.active &&
+      Math.hypot(handle.currPos.x - RING.x, handle.currPos.z - RING.z) <
+        RING.aperture - 0.6 &&
+      handle.currPos.y <= RING.y + 2.4
+    ) {
+      liveStore.enterAir(
+        "falling",
+        handle.currPos,
+        handoffHeading(handle),
+        Math.min(handle.currLinVel.y, -4),
+      );
+      liveStore.beginWorldJump();
+      return;
+    }
+
     // Grounded → air rules (design §3.1): leaving the ground without a
     // glide deploy picks the aerial state from how you left. The
     // analytic surface is the same one the airborne landing check
@@ -260,15 +311,23 @@ export function Character() {
       );
       const above = handle.currPos.y - ground;
       if (above > 3.5 && keys.run) {
-        const euler = new THREE.Euler().setFromQuaternion(handle.currQuat);
         useGameStore
           .getState()
-          .enterAir("jumpsuit", handle.currPos, euler.y, handle.currLinVel.y);
+          .enterAir(
+            "jumpsuit",
+            handle.currPos,
+            handoffHeading(handle),
+            handle.currLinVel.y,
+          );
       } else if (above > 6 && handle.verticalSpeed < -6) {
-        const euler = new THREE.Euler().setFromQuaternion(handle.currQuat);
         useGameStore
           .getState()
-          .enterAir("falling", handle.currPos, euler.y, handle.currLinVel.y);
+          .enterAir(
+            "falling",
+            handle.currPos,
+            handoffHeading(handle),
+            handle.currLinVel.y,
+          );
       }
     }
 
@@ -276,14 +335,19 @@ export function Character() {
     // is the same standing definition: rising through the ground ray
     // after a jump counts, so jump + F deploys the canopy at once. The
     // live position and velocity ride along — the wing catches the arc
-    // the character is already in (no height offset, no snap; the
-    // store clones the position).
+    // the character is already in, heading included (handoffHeading:
+    // the velocity's own direction, so the canopy opens straight down
+    // the line, never off to the side of it; no height offset, no
+    // snap; the store clones the position).
     const pressed = !!keys.glide;
     if (pressed && !glidePressed.current && !standing) {
-      const euler = new THREE.Euler().setFromQuaternion(handle.currQuat);
       useGameStore
         .getState()
-        .deployGlide(handle.currPos, euler.y, handle.currLinVel.y);
+        .deployGlide(
+          handle.currPos,
+          handoffHeading(handle),
+          handle.currLinVel.y,
+        );
     }
     glidePressed.current = pressed;
   });
@@ -294,6 +358,16 @@ export function Character() {
     <Ecctrl
       ref={ecctrl}
       position={[landingPoint.x, landingPoint.y, landingPoint.z]}
+      // The mount carries the flight's heading (store.land wrote it):
+      // the component returns null unless grounded, so every landing
+      // builds a FRESH rigid body — and a fresh body mounts at
+      // identity, facing world +z, up to 180° off the line the camera
+      // still looks along. That reset both popped the pilot's facing
+      // at touchdown and left handoffHeading's standing fallback (the
+      // body yaw) pointing sideways for a quick jump+F redeploy — the
+      // canopy then opened off at an angle instead of straight down
+      // the line.
+      rotation={[0, landingHeading, 0]}
       maxWalkVel={4.5}
       maxRunVel={8}
       jumpVel={JUMP.vel}

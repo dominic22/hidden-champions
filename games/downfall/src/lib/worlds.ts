@@ -96,23 +96,17 @@ export interface WorldDef {
   palette: WorldPalette;
 }
 
-/** The Cloud-Ring portal (design `.opencode/design/downfall-worlds/`):
- *  the colossal stone-and-gold ring standing in every world's low sea
- *  basin, aperture facing the island — dive through it to fall into
- *  the next world. Terrain keeps a disk of open sea around it in
- *  every world (lib/terrain.ts's PORTAL_LANE); the visual
- *  (components/game/portal.tsx) and the jump trigger
- *  (airborne.tsx's plane-crossing check) both read this — one
- *  constant, no drift. */
+/** The Horizontal Abyss Portal Well at the very bottom of the 3 km
+ *  mountain's central chasm basin (shared with lib/tunnels.ts
+ *  BOTTOM_PORTAL). Diving or dropping down across `y = RING.y` within
+ *  `aperture` metres of `(RING.x, RING.z)` triggers the world jump! */
 export const RING = {
-  /** Ring centre, world space (z faces the island: the dive crosses
-   *  the z plane heading south). */
-  x: 46,
-  y: 34,
-  z: 306,
-  /** The flyable aperture radius in metres — crossing the z plane
-   *  within this disk of the ring centre begins the world jump. */
-  aperture: 24,
+  /** Well centre in world space — lowest central canyon floor, NOT in the air. */
+  x: 0,
+  y: 3.4,
+  z: 48,
+  /** Horizontal circular well aperture radius in metres. */
+  aperture: 22,
 } as const;
 
 export const WORLDS: readonly WorldDef[] = [
@@ -127,7 +121,7 @@ export const WORLDS: readonly WorldDef[] = [
       ridge: 1,
       canyon: 1,
       summit: 1,
-      snowLine: 127,
+      snowLine: 2350,
     },
     palette: {
       terrain: {
@@ -186,7 +180,7 @@ export const WORLDS: readonly WorldDef[] = [
       ridge: 0.8,
       canyon: 1.25,
       summit: 0.7,
-      snowLine: 200,
+      snowLine: 4500,
     },
     palette: {
       terrain: {
@@ -245,7 +239,7 @@ export const WORLDS: readonly WorldDef[] = [
       ridge: 1.6,
       canyon: 1.3,
       summit: 1.2,
-      snowLine: 200,
+      snowLine: 4500,
     },
     palette: {
       terrain: {
@@ -305,7 +299,7 @@ export const WORLDS: readonly WorldDef[] = [
       ridge: 1.3,
       canyon: 1.1,
       summit: 1.1,
-      snowLine: 24,
+      snowLine: 950,
     },
     palette: {
       terrain: {
@@ -365,7 +359,7 @@ export const WORLDS: readonly WorldDef[] = [
       ridge: 1.1,
       canyon: 1.0,
       summit: 0.9,
-      snowLine: 200,
+      snowLine: 4500,
     },
     palette: {
       terrain: {

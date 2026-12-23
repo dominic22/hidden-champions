@@ -18,10 +18,11 @@ import { CameraRig } from "./camera-rig";
 import { Water } from "./water";
 import { Props } from "./props";
 import { Pois } from "./pois";
+import { Tunnels } from "./tunnels";
 import { Portal } from "./portal";
 import { WorldJump } from "./world-jump";
 
-const DOME_RADIUS = 2800;
+const DOME_RADIUS = 7500;
 
 /** Elevation-banded dome gradient (§2.1) — the stops are the active
  *  world's sky, so every world hangs its own sky. */
@@ -71,7 +72,7 @@ function SkyDome({ world }: { world: ResolvedWorld }) {
   }, [world]);
 
   return (
-    <mesh geometry={geometry} renderOrder={-1}>
+    <mesh position={[0, 850, 0]} geometry={geometry} renderOrder={-1}>
       <meshBasicMaterial
         vertexColors
         side={THREE.BackSide}
@@ -82,7 +83,9 @@ function SkyDome({ world }: { world: ResolvedWorld }) {
   );
 }
 
-const SUN_OFFSET = new THREE.Vector3(-210, 106, -135).normalize().multiplyScalar(320);
+const SUN_OFFSET = new THREE.Vector3(-210, 118, -135)
+  .normalize()
+  .multiplyScalar(540);
 const SUN_RIGHT = new THREE.Vector3();
 const SUN_UP = new THREE.Vector3();
 const SUN_FWD = new THREE.Vector3();
@@ -121,10 +124,10 @@ function SunRig({
     const light = lightRef.current;
     if (!light) return;
     light.shadow.mapSize.set(4096, 4096);
-    light.shadow.camera.near = 15;
-    light.shadow.camera.far = 620;
+    light.shadow.camera.near = 20;
+    light.shadow.camera.far = 1280;
     light.shadow.radius = 2.35;
-    light.shadow.bias = -0.00008;
+    light.shadow.bias = -0.0001;
   }, []);
 
   useFrame(() => {
@@ -132,15 +135,16 @@ function SunRig({
     if (!light) return;
 
     const p = playerTracking.pos;
-    // Tight 60 m frustum (~2.9 cm texels!) up close on the ground so buildings,
-    // bridges, and character cast razor-clean shadows; expands smoothly aloft.
-    const altFactor = THREE.MathUtils.clamp((p.y - 40) / 260, 0, 1);
-    const half = THREE.MathUtils.lerp(60, 215, altFactor);
-    const qHalf = Math.round(half / 20) * 20;
+    // Tight 75 m frustum when walking/gliding slowly so buildings, tunnel
+    // collars, bridges, and character cast razor-clean shadows; expands
+    // smoothly up to 220 m during high-speed 3 km canyon skydives.
+    const speedFactor = THREE.MathUtils.clamp((playerTracking.moveSpeed - 9) / 36, 0, 1);
+    const half = THREE.MathUtils.lerp(75, 220, speedFactor);
+    const qHalf = Math.round(half / 25) * 25;
     const texel = (qHalf * 2) / 4096;
 
-    // Track player altitude up to y=220 m so high Sky Islands stay centered in frustum!
-    const anchorY = THREE.MathUtils.clamp(p.y * 0.72, 0, 220);
+    // Follow player across the entire 0 m .. 3,000 m vertical mountain!
+    const anchorY = THREE.MathUtils.clamp(p.y, 0, 3150);
     const u = p.x * SUN_RIGHT.x + anchorY * SUN_RIGHT.y + p.z * SUN_RIGHT.z;
     const v = p.x * SUN_UP.x + anchorY * SUN_UP.y + p.z * SUN_UP.z;
     const w = p.x * SUN_FWD.x + anchorY * SUN_FWD.y + p.z * SUN_FWD.z;
@@ -215,12 +219,12 @@ export default function Scene() {
       }}
       camera={{
         fov: 55,
-        near: 0.5,
-        far: 4000,
-        position: [0, 140, 220],
+        near: 0.6,
+        far: 10500,
+        position: [0, 3014, -138],
       }}
     >
-      <fog attach="fog" args={[world.palette.sky.haze, 780, 2550]} />
+      <fog attach="fog" args={[world.palette.sky.haze, 3450, 9200]} />
       <SkyDome world={world} />
       <SunRig
         sunColor={L.sun}
@@ -230,10 +234,10 @@ export default function Scene() {
       />
       <Physics>
         <KeyboardControls map={keymap}>
-          {/* The endless archipelago: chunk-streamed terrain builds
-              around the player (tiered LOD + colliders on the
-              near ring, see chunks.tsx). */}
+          {/* The 3 km colossal mountain & archipelago: chunk-streamed
+              terrain + 3D bored rock tunnels + guided airway rings. */}
           <Chunks />
+          <Tunnels />
           <SkyIslands />
           <Props />
           <Pois />

@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { useGameStore } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
 import { SEA_LEVEL } from "@/lib/terrain";
+import { findTunnelAt } from "@/lib/tunnels";
 import {
   CAMERA_CLEARANCE,
   cameraFloorAt,
@@ -174,6 +175,31 @@ export function CameraRig() {
         sea,
       ) + CAMERA_CLEARANCE;
     if (camera.position.y < floorY) camera.position.y = floorY;
+
+    // Hard ceiling & radial clamp when inside a 3D rock tunnel so fast follow
+    // lerps never poke outside the vaulted stone cave roof!
+    const playerTunnel = findTunnelAt(
+      playerTracking.pos.x,
+      playerTracking.pos.y,
+      playerTracking.pos.z,
+      1.0,
+    );
+    if (playerTunnel) {
+      const camTunnel =
+        findTunnelAt(camera.position.x, camera.position.y, camera.position.z, 6.0) ??
+        playerTunnel;
+      const maxR = camTunnel.tunnel.radius - 1.3;
+      const rx = camera.position.x - camTunnel.cx;
+      const rz = camera.position.z - camTunnel.cz;
+      const rDist = Math.hypot(rx, rz);
+      if (rDist > maxR && rDist > 1e-4) {
+        camera.position.x = camTunnel.cx + (rx * maxR) / rDist;
+        camera.position.z = camTunnel.cz + (rz * maxR) / rDist;
+      }
+      if (camera.position.y > camTunnel.ceilingY - 1.3) {
+        camera.position.y = camTunnel.ceilingY - 1.3;
+      }
+    }
 
     // §3.2 look bias + FOV, eased toward the phase's home. The bias
     // projects on the camera's live horizontal view direction, so it

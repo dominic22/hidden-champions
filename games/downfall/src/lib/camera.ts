@@ -2,6 +2,8 @@ import * as THREE from "three";
 
 import { SEA_LEVEL } from "@/lib/terrain";
 import { surfaceHeight } from "@/lib/sky-islands";
+import { findTunnelAt } from "@/lib/tunnels";
+import { RING } from "@/lib/worlds";
 
 // §3.2 per-state camera framing (design
 // .opencode/design/downfall-world/design.md): each phase owns an
@@ -203,23 +205,35 @@ export function cameraFloorAt(
   sea: boolean,
 ): number {
   const h = surfaceHeight(x, z, refY);
-  return sea ? Math.max(h, SEA_LEVEL) : h;
+  const inPortalWell = Math.hypot(x - RING.x, z - RING.z) < RING.aperture + 2;
+  return sea && !inPortalWell ? Math.max(h, SEA_LEVEL) : h;
 }
 
-/** Is the boom point at fraction `t` of anchor→dir under the floor?
- *  The deck reference is the anchor's height (see cameraFloorAt). */
+/** Is the boom point at fraction `t` of anchor→dir under the floor or outside
+ *  the active 3D rock tunnel bore? */
 function boomBlocked(
   anchor: THREE.Vector3,
   dir: THREE.Vector3,
   t: number,
   sea: boolean,
 ): boolean {
-  const y = anchor.y + dir.y * t;
-  return (
-    y <
-    cameraFloorAt(anchor.x + dir.x * t, anchor.z + dir.z * t, anchor.y, sea) +
-      CAMERA_CLEARANCE
-  );
+  const bx = anchor.x + dir.x * t;
+  const by = anchor.y + dir.y * t;
+  const bz = anchor.z + dir.z * t;
+
+  // Keep camera strictly inside the arched cavern ceiling & walls when inside a tunnel!
+  const anchorTunnel = findTunnelAt(anchor.x, anchor.y, anchor.z, 1.5);
+  if (anchorTunnel) {
+    const tunAtBoom = findTunnelAt(bx, by, bz, 1.5);
+    if (!tunAtBoom) return true;
+    const hDist = Math.hypot(bx - tunAtBoom.cx, bz - tunAtBoom.cz);
+    if (hDist > tunAtBoom.tunnel.radius - 1.4) return true;
+    if (by > tunAtBoom.ceilingY - 1.3) return true;
+    if (by < tunAtBoom.floorY + 1.4) return true;
+    return false;
+  }
+
+  return by < cameraFloorAt(bx, bz, anchor.y, sea) + CAMERA_CLEARANCE;
 }
 
 /** Pull the boom in against the world (writes into `out`, no per-frame

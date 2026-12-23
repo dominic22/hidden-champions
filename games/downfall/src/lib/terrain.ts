@@ -32,6 +32,11 @@
 import * as THREE from "three";
 
 import {
+  applyGuidedChutes,
+  BOTTOM_PORTAL,
+  SUMMIT,
+} from "@/lib/tunnels";
+import {
   getActiveIndex,
   resolveWorld,
   setActiveIndex,
@@ -41,13 +46,11 @@ import {
 } from "@/lib/worlds";
 
 export const WORLD = {
-  /** The authored Windcrag island's extent in metres (x and z).
-   *  The chunk streamer has no bound; this is the world-0 scatter
-   *  bound (lib/props.ts) and the spawn column's home. */
+  /** The authored mainland extent in metres (x and z). */
   size: 640,
-  /** Rev-2 spawn: freefall off the Sanctum launch plank. Every world
-   *  spawns here — the Cloud-Ring jump respawns at the same column. */
-  spawnPos: [0, 342, -10] as const,
+  /** 3,000 m (3 km) spawn: step off the Summit Sanctum launch plank into
+   *  the Grand Sun Chute! Every world jump respawns here. */
+  spawnPos: SUMMIT.spawnPos,
 } as const;
 
 /** The endless seabed (metres). Wading depth under the 2.4 m sea —
@@ -243,6 +246,82 @@ function polyhedralWindcragMassif(x: number, z: number): number {
   return m;
 }
 
+/** Colossal 3,160 m (`> 3 km`) Matterhorn Spire Massif rising directly out of
+ *  the compact mainland footprint (`|x| <= 425, z ∈ [-560, +240]`), sculpted
+ *  with radial rock spurs over all 5 tunnels (`TUNNELS`) and carved by the 3
+ *  branching Guided Chutes (`applyGuidedChutes`) down to the Bottom Portal
+ *  Sanctuary Basin at `(0, 48)`! */
+function colossalSpireMassif(x: number, z: number, seedShift = 0): number {
+  if (Math.abs(x) > 455 || z < -595 || z > 245) return 0;
+
+  // Central 3,090 m citadel spire + twin 3,165 m summit horns + forward +Z Cathedral Gatehouse Spires
+  // towering on both sides of the Grand Sun Chute right in front of the 3,000 m launch plank!
+  let m = Math.max(
+    polyhedralPeak(x, z, 0, -164, 395, 3090, 5, 0.32 + seedShift, 0.96, 0.98),
+    polyhedralPeak(x, z, -58, -186, 175, 3165, 5, 1.15 + seedShift, 0.92, 1.06),
+    polyhedralPeak(x, z, 58, -186, 175, 3165, 5, 2.45 + seedShift, 0.92, 1.06),
+    polyhedralPeak(x, z, -98, -66, 165, 3145, 5, 0.64 + seedShift, 0.9, 1.12),
+    polyhedralPeak(x, z, 102, -60, 165, 3120, 5, 1.88 + seedShift, 0.9, 1.12),
+    // Five massive rock spurs explicitly roofing Tunnels 1..5 so every tunnel bores deep inside solid stone!
+    polyhedralPeak(x, z, -118, -128, 215, 2860, 5, 0.82 + seedShift),
+    polyhedralPeak(x, z, 118, -102, 220, 2680, 5, 1.92 + seedShift),
+    polyhedralPeak(x, z, -122, -18, 195, 2320, 5, 2.72 + seedShift),
+    polyhedralPeak(x, z, 138, 14, 185, 1940, 5, 0.52 + seedShift),
+    polyhedralPeak(x, z, -96, 26, 118, 1120, 5, 1.42 + seedShift),
+    // Outer canyon-wall gendarmes framing West Glacial Ravine (Way B) & East Sunspire Gorge (Way C)
+    polyhedralPeak(x, z, -268, -88, 145, 1720, 5, 2.15 + seedShift),
+    polyhedralPeak(x, z, 270, -58, 145, 1560, 5, 0.95 + seedShift),
+    polyhedralPeak(x, z, -212, 68, 118, 860, 5, 1.65 + seedShift),
+    polyhedralPeak(x, z, 206, 76, 118, 820, 5, 2.85 + seedShift),
+    polyhedralPeak(x, z, 0, -370, 195, 2180, 5, 0.65 + seedShift),
+  );
+
+  if (m <= 8) return 0;
+
+  // Multi-scale chiseled Voronoi stone cleavage facets (`68 m`, `26 m`, `10.5 m`)
+  // across the entire 3 km vertical face (`low-poly-3.png`)!
+  const rockScale = smoothstep(m, 16, 85);
+  const c68 = chiseledRock(x * 0.015 + 3.7, z * 0.015 - 6.2) - 0.32;
+  const c26 = chiseledRock(x * 0.038 - 11.4, z * 0.038 + 8.3) - 0.32;
+  const c10 = chiseledRock(x * 0.095 + 19.1, z * 0.095 - 14.7) - 0.32;
+  m += (c68 * 38.0 + c26 * 15.5 + c10 * 5.2) * rockScale;
+
+  // Keep the 3,000 m Summit Sanctuary courtyard & launch pier (`[0, 3000, -148..-122]`)
+  // seated in a crisp saddle notch between the twin 3,165 m horns!
+  const sx = Math.abs(x) / 18;
+  const sz = Math.abs(z + 138) / 24;
+  const saddle = Math.max(sx, sz);
+  if (saddle < 1.35) {
+    const cap = 2994 + smoothstep(saddle, 0.75, 1.35) * 190;
+    if (m > cap) m = cap;
+  }
+
+  // Outer coastal falloff on the northern/east/west sea cliffs of the colossal massif
+  const rMassif = Math.hypot(x, z + 150);
+  if (rMassif > 385) {
+    const seaDrop = smoothstep(rMassif, 385, 442);
+    m += (SEA_FLOOR - m) * seaDrop;
+  }
+
+  return m;
+}
+
+/** Carves the circular Bottom Horizontal Portal Sanctuary Basin at `(0, 48)`:
+ *  a flat stone plaza (`y = 4.6 m`) around the aperture, dropping cleanly
+ *  into a `-24 m` abyss well inside `r < aperture` under `y = 3.4 m`! */
+function applyBottomPortalBasin(x: number, z: number, h: number): number {
+  const r = Math.hypot(x - BOTTOM_PORTAL.x, z - BOTTOM_PORTAL.z);
+  if (r >= 52) return h;
+  const plazaBlend = smoothstep(r, 25, 52);
+  let out = 4.6 + (h - 4.6) * plazaBlend;
+  if (r < BOTTOM_PORTAL.aperture + 0.6) {
+    const pitT =
+      1 - linearRamp(r, BOTTOM_PORTAL.aperture - 3.2, BOTTOM_PORTAL.aperture + 0.6);
+    out += (-24 - out) * pitT;
+  }
+  return out;
+}
+
 /** 2-octave FBM in [-1, 1] for botanical / soil / strata organic drift. */
 function fbm2(x: number, z: number): number {
   return (
@@ -392,6 +471,22 @@ function windcragHeight(x: number, z: number): number {
   // turquoise sea — merging into the archipelago's shared seabed.
   const t = smoothstep(r, 257, 279);
   h += (SEA_FLOOR - h) * t;
+
+  // Compose with the 3,165 m Colossal Spire Massif (north/central mainland),
+  // carve the 3 Guided Chutes & 10 Tunnel Mouth thresholds (protecting World 0
+  // landmarks via `mask`), and sculpt the Bottom Portal Basin at `(0, 48)`!
+  const colossal = colossalSpireMassif(x, z, 0);
+  if (colossal > h) {
+    // Smoothly protect World 0 Southern Chasm landmarks (Bridge, Bastion, Outpost, Cove)
+    const southLandmarkGuard =
+      z > 64 ? 1 - (1 - mask) * smoothstep(z, 64, 82) : 1;
+    const target = h + (colossal - h) * southLandmarkGuard;
+    if (target > h) h = target;
+  }
+
+  const chuteH = applyGuidedChutes(x, z, h);
+  h = chuteH + (h - chuteH) * (1 - mask) * (z > 68 ? 1 : 0);
+  h = applyBottomPortalBasin(x, z, h);
   return h;
 }
 
@@ -590,12 +685,13 @@ function originIslandParams(): IslandParams {
 export function terrainHeight(x: number, z: number): number {
   let h = seabedHeight(x, z);
 
-  // Origin island: authored Windcrag on world 0, generic on later
-  // worlds (fresh every cycle — the seed rides the world index).
+  // Origin mainland: 3 km Colossal Mountain with Guided Chutes, 5 Tunnels,
+  // and the Bottom Portal Basin on EVERY world in the cycle!
   if (getActiveIndex() === 0) {
     const w = windcragHeight(x, z);
     if (w > h) h = w;
   } else {
+    const world = resolveWorld(getActiveIndex());
     const o = originIslandParams();
     const d = Math.hypot(x - o.cx, z - o.cz);
     if (d < o.radius) {
@@ -604,10 +700,14 @@ export function terrainHeight(x: number, z: number): number {
         z - o.cz,
         o.radius,
         o.seed,
-        resolveWorld(getActiveIndex()).terrain,
+        world.terrain,
       );
       if (g > h) h = g;
     }
+    const colossal = colossalSpireMassif(x, z, (world.seed % 19) * 0.17);
+    if (colossal > h) h = colossal;
+    h = applyGuidedChutes(x, z, h);
+    h = applyBottomPortalBasin(x, z, h);
   }
 
   // Lattice neighbourhood (the origin cell is the origin island).
@@ -820,25 +920,25 @@ export function faceColor(
     }
 
     // 2) Clean, uniform architectural alabaster-limestone (`low-poly-3.png`):
-    //    no blotchy noise maps inside rock planes — 100% of facet contrast
-    //    comes from crisp 4:1 golden-hour sun vs cool slate-blue sky shadow!
+    //    grades smoothly across the full 3,000 m mountain column!
     const rockCol = scratchRockColor;
-    const elevRock = smoothstep(h, 18, 138);
-    rockCol.lerpColors(C.cliffSlate, C.cliffHigh, elevRock * 0.92);
+    const elevRock = smoothstep(h, 22, 1850);
+    rockCol.lerpColors(C.cliffSlate, C.cliffHigh, elevRock * 0.94);
 
     // 3) Clean diagonal-invariant biome boundary: uses `macroNY` computed
     //    directly from the pre-sampled chunk height grid (zero extra
     //    `terrainHeight` calls and 100% independent of quad diagonal flip!)
     const rockT = Math.max(
       1 - smoothstep(macroNY, 0.72, 0.79),
-      smoothstep(h, 66, 73),
+      smoothstep(h, 95, 118),
     );
     scratchColor.lerpColors(groundCol, rockCol, rockT);
 
-    // 4) Subtle high-summit frost above `SNOWLINE + 22` so pointed limestone
-    //    spires stay continuous alabaster needles without blocky snow bands
-    if (h > SNOWLINE + 18) {
-      const frost = smoothstep(h, SNOWLINE + 18, SNOWLINE + 42) * smoothstep(normalY, 0.32, 0.55);
+    // 4) Crisp glacial snow shelves on the upper stratospheric peaks (> SNOWLINE)
+    if (h > SNOWLINE) {
+      const frost =
+        smoothstep(h, SNOWLINE, SNOWLINE + 280) *
+        smoothstep(normalY, 0.28, 0.56);
       scratchColor.lerp(C.snow, frost);
     }
   }

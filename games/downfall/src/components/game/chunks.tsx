@@ -33,8 +33,8 @@ import { useFrame } from "@react-three/fiber";
 import {
   CuboidCollider,
   CylinderCollider,
-  HeightfieldCollider,
   RigidBody,
+  TrimeshCollider,
 } from "@react-three/rapier";
 import * as THREE from "three";
 
@@ -45,7 +45,6 @@ import { WORLD } from "@/lib/terrain";
 import {
   CHUNK,
   CHUNK_RADIUS,
-  COLLIDER_SEGMENTS,
   STREAM_GEOMETRY,
   TILE,
   TILE_RADIUS,
@@ -251,14 +250,11 @@ function FullPatch({ build }: { build: PatchBuild }) {
       {boulders.length > 0 && <StreamBoulders instances={boulders} />}
       {crags.length > 0 && <StreamCrags instances={crags} />}
       <RigidBody type="fixed" colliders={false} position={[midX, 0, midZ]}>
-        <HeightfieldCollider
-          args={[
-            COLLIDER_SEGMENTS,
-            COLLIDER_SEGMENTS,
-            build.heights!,
-            { x: build.size, y: 1, z: build.size },
-          ]}
-        />
+        {build.colliderIndices && build.colliderIndices.length > 0 && (
+          <TrimeshCollider
+            args={[build.colliderVertices!, build.colliderIndices]}
+          />
+        )}
         {trees.map((t, i) => (
           <CylinderCollider
             key={`t${i}`}

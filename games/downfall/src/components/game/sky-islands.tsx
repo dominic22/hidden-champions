@@ -417,8 +417,8 @@ function buildIslands(): {
   SKY_ISLANDS.forEach(({ center: [cx, top, cz], size, depth }, idx) => {
     buildMonolithBase(toon, glow, cx, top, cz, size, depth, idx * 1.17 + 0.3);
 
-    if (cx === 0 && cz === -26) {
-      // --- 1 · Sky-Arch Sanctum (Spawn Island, `01-world.png` / `05-freefall.png`) ---
+    if (idx === 0) {
+      // --- 1 · Sky-Arch Sanctum (3,000 m Summit Launch Sanctuary) ---
       const archZ = cz - 4.8;
       const archR = 3.2;
       const pierH = 4.6;
@@ -495,48 +495,48 @@ function buildIslands(): {
         cz + 3.2,
       ], [0.12, 0.4, -0.08]);
 
-      // 18-plank cantilevered timber launch pier to (0, 344, -13)
-      buildPlankRamp(toon, 0, top, cz, cz + 13, 3.0, 18);
+      // 24-plank cantilevered timber launch pier to (0, 3000, -126)
+      buildPlankRamp(toon, 0, top, cz, cz + 22, 3.2, 24);
       // Heavy diagonal under-deck timber A-struts
-      beam(toon, [-1.15, top - 3.6, cz + 5.5], [-1.15, top - 0.3, cz + 11.2], 0.16, C.timberDark);
-      beam(toon, [1.15, top - 3.6, cz + 5.5], [1.15, top - 0.3, cz + 11.2], 0.16, C.timberDark);
+      beam(toon, [-1.2, top - 4.4, cz + 8.5], [-1.2, top - 0.3, cz + 19.5], 0.18, C.timberDark);
+      beam(toon, [1.2, top - 4.4, cz + 8.5], [1.2, top - 0.3, cz + 19.5], 0.18, C.timberDark);
       // Rope side-railings & twin tall wind-banner standards at the plank tip
       for (const side of [-1, 1]) {
-        for (let p = 0; p < 4; p++) {
-          const pz = cz + 3.5 + p * 3.1;
+        for (let p = 0; p < 5; p++) {
+          const pz = cz + 5.0 + p * 4.1;
           part(toon, new THREE.CylinderGeometry(0.07, 0.08, 1.05, 6), C.timber, [
-            side * 1.45,
+            side * 1.5,
             top + 0.52,
             pz,
           ]);
         }
-        beam(toon, [side * 1.45, top + 0.92, cz + 3.5], [side * 1.45, top + 0.92, cz + 12.8], 0.028, C.rope);
+        beam(toon, [side * 1.5, top + 0.92, cz + 5.0], [side * 1.5, top + 0.92, cz + 21.6], 0.028, C.rope);
 
         // Tall tip banner pole + crossbar + layered rust/gold swallowtail banner
         part(toon, new THREE.CylinderGeometry(0.065, 0.085, 3.4, 7), C.timberDark, [
-          side * 1.62,
+          side * 1.68,
           top + 1.7,
-          cz + 12.8,
+          cz + 21.6,
         ]);
         part(toon, new THREE.SphereGeometry(0.11, 8, 6), C.brass, [
-          side * 1.62,
+          side * 1.68,
           top + 3.45,
-          cz + 12.8,
+          cz + 21.6,
         ]);
         part(toon, new THREE.BoxGeometry(0.95, 0.09, 0.09), C.timber, [
-          side * 1.62,
+          side * 1.68,
           top + 3.15,
-          cz + 12.8,
+          cz + 21.6,
         ]);
         part(toon, new THREE.BoxGeometry(0.82, 1.75, 0.045), C.rust, [
-          side * 1.62,
+          side * 1.68,
           top + 2.22,
-          cz + 12.8,
+          cz + 21.6,
         ]);
         part(toon, new THREE.BoxGeometry(0.84, 0.18, 0.052), C.brass, [
-          side * 1.62,
+          side * 1.68,
           top + 1.48,
-          cz + 12.8,
+          cz + 21.6,
         ]);
       }
     }
@@ -856,7 +856,7 @@ export function SkyIslands() {
       <mesh geometry={geo.toon} material={toonMat} castShadow receiveShadow />
       <mesh geometry={geo.glow} material={glowMat} />
       <mesh geometry={geo.sheer} material={sheerMat} />
-      <group ref={sails} position={[-50.5, 269.9, 46.95]}>
+      <group ref={sails} position={[-50.5, SKY_ISLANDS[1].center[1] + 3.9, 46.95]}>
         <mesh geometry={geo.blades} material={toonMat} castShadow />
       </group>
       <RigidBody type="fixed" colliders={false}>

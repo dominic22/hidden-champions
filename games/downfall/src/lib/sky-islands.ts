@@ -7,6 +7,7 @@
 
 import { POI_RECTS } from "@/lib/poi-surfaces";
 import { terrainSurface } from "@/lib/terrain";
+import { findTunnelAt, SUMMIT } from "@/lib/tunnels";
 import { getActiveIndex } from "@/lib/worlds";
 
 export interface SkyIsland {
@@ -19,10 +20,15 @@ export interface SkyIsland {
   depth: number;
 }
 
-/** §4.2 island table. */
+/** 3 km vertical sanctuary table. */
 export const SKY_ISLANDS: readonly SkyIsland[] = [
-  { name: "Sky-Arch Sanctum", center: [0, 344, -26], size: 18, depth: 22 },
-  { name: "West Cloud Spire", center: [-54, 266, 42], size: 14, depth: 17 },
+  {
+    name: "Sky-Arch Sanctum",
+    center: SUMMIT.deckCenter,
+    size: SUMMIT.deckSize,
+    depth: 26,
+  },
+  { name: "West Cloud Spire", center: [-54, 780, 42], size: 14, depth: 17 },
   { name: "Bridge Overlook Isle", center: [50, 212, 108], size: 15, depth: 18 },
   { name: "Cove Leap Crag", center: [-28, 166, 174], size: 12, depth: 14 },
 ];
@@ -37,16 +43,17 @@ export interface DeckRect {
   top: number;
 }
 
-// Launch planks / jump ramps (§4.2): flat timber extensions at deck
-// height, overlapping their deck by ~1 m so the walkable area is
-// contiguous. The Sanctum plank reaches (0, 344, -13) — the rev-2 spawn
-// at (0, 342, -10) steps off its tip into freefall (Task: spawn).
 const PLANKS: readonly DeckRect[] = [
-  // Sky-Arch Sanctum launch plank: 3 m wide, deck centre → past the
-  // north edge.
-  { x0: -1.5, x1: 1.5, z0: -26, z1: -13, top: 344 },
-  // West Cloud Spire jump ramp off the south edge.
-  { x0: -55.25, x1: -52.75, z0: 48, z1: 54, top: 266 },
+  // Sky-Arch Sanctum 3,000 m launch plank: 3.2 m wide, extending south over Way A.
+  {
+    x0: -1.6,
+    x1: 1.6,
+    z0: SUMMIT.plankZ0,
+    z1: SUMMIT.plankZ1,
+    top: SUMMIT.deckCenter[1],
+  },
+  // West Cloud Spire jump ramp off the south edge (y = 780 m).
+  { x0: -55.25, x1: -52.75, z0: 48, z1: 54, top: 780 },
   // Bridge Overlook launch plank, aimed south down the river canyon.
   { x0: 48.75, x1: 51.25, z0: 114.5, z1: 123, top: 212 },
   // Sailor's Tinker Cove harbor piers (dry-foot landing onto the wooden docks).
@@ -103,6 +110,9 @@ function consider(
  *  the terrain (or a lower deck) as the landing surface, so nothing snaps
  *  landings up through the structure. */
 export function surfaceHeight(x: number, z: number, playerY: number): number {
+  const tunnel = findTunnelAt(x, playerY, z, 1.5);
+  if (tunnel) return tunnel.floorY;
+
   let h = terrainSurface(x, z);
   for (const r of WALKABLE_RECTS) {
     h = consider(r, x, z, playerY, h);

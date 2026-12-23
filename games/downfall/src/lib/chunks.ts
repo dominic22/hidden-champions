@@ -33,23 +33,22 @@ import {
   unregisterSurface,
   type SurfaceGrid,
 } from "@/lib/terrain";
-import { getActiveIndex, resolveWorld } from "@/lib/worlds";
+import { findTunnelAt, isInsideTunnelCutout } from "@/lib/tunnels";
+import { getActiveIndex, resolveWorld, RING } from "@/lib/worlds";
 
 /** Chunk edge in metres (tiers 0 and 1). */
 export const CHUNK = 160;
 /** Tier-2 tile edge (2×2 chunk groups). */
 export const TILE = 320;
-/** Segments per tier (index = tier) — crisp architectural low-poly
- *  (`low-poly-3.png`, `low-poly-2.png`):
- *  - Tier 0 (160 m, d ≤ 3 -> ±480 m): 80 segs = 2.0 m crisp arêtes & planar cliffs
- *  - Tier 1 (160 m, d ≤ 5 -> ±800 m): 40 segs = 4.0 m sharp neighboring mountain islands
- *  - Tier 2 (320 m tiles out to 2 km): 40 segs = 8.0 m crisp horizon spires (20 per 160 m)
- *  80 : 40 : 20 divide by exact powers of 2 so LOD borders stay aligned. */
-export const TIER_SEGMENTS = [96, 48, 48] as const;
-/** Physics HeightfieldCollider + analytic SurfaceGrid resolution on Tier-0. */
+/** Segments per tier (index = tier):
+ *  - Tier 0 (160 m, d ≤ 3 -> ±560 m): 64 segs = 2.5 m crisp facets across the entire 3 km massif
+ *  - Tier 1 (160 m, d ≤ 4 -> ±720 m): 32 segs = 5.0 m mid-range islands
+ *  - Tier 2 (320 m tiles): 32 segs = 10.0 m horizon spires (16 per 160 m) */
+export const TIER_SEGMENTS = [64, 32, 32] as const;
+/** Physics collider + analytic SurfaceGrid resolution on Tier-0. */
 export const COLLIDER_SEGMENTS = 64;
 /** Chebyshev CHUNK radius for tier 0 and 1. */
-export const CHUNK_RADIUS = [2, 4] as const;
+export const CHUNK_RADIUS = [3, 4] as const;
 /** Chebyshev TILE radius for tier 2 (covers chunks out to ~2 km —
  * pop-in lands at ≥ 89% fog, invisible under the 2100 m haze). */
 export const TILE_RADIUS = 6;
@@ -94,12 +93,12 @@ export interface PatchBuild {
   tier: Tier;
   /** Flat-faceted, vertex-colored terrain geometry (local space). */
   geometry: THREE.BufferGeometry;
-  /** Tier 0 only: the exact chord grid — Rapier's matrix source and
-   *  the analytic landing registry share it. */
+  /** Tier 0 only: the exact chord grid for the analytic landing registry. */
   grid: SurfaceGrid | null;
-  /** Tier 0 only: the same grid as a plain array for Rapier's
-   *  HeightfieldArgs. */
-  heights: number[] | null;
+  /** Tier 0 only: local-space vertex & index buffers for Rapier's
+   *  `TrimeshCollider` (with tunnel entrance/exit portals cut out!). */
+  colliderVertices: Float32Array | null;
+  colliderIndices: Uint32Array | null;
   /** Tier 0 only: deterministic scatter instances. */
   trees: TreeInstance[] | null;
   boulders: BoulderInstance[] | null;
@@ -251,7 +250,9 @@ export function buildPatch(
   };
 
   const indices = new Uint32Array(seg * seg * 6);
+  const quadMap = new Uint32Array(seg * seg);
   let ptr = 0;
+  let qOut = 0;
   for (let j = 0; j < seg; j++) {
     for (let i = 0; i < seg; i++) {
       const v00 = j * n + i;
@@ -263,6 +264,15 @@ export function buildPatch(
       const y01 = vPos[v01 * 3 + 1];
       const y10 = vPos[v10 * 3 + 1];
       const y11 = vPos[v11 * 3 + 1];
+
+      // Cut open tunnel entrance & exit portals cleanly in both visual mesh
+      // and physics trimesh collider so players can fly & walk into caves!
+      const qx = x0 + (j + 0.5) * cell;
+      const qy = (y00 + y01 + y10 + y11) * 0.25;
+      const qz = z0 + (i + 0.5) * cell;
+      if (isInsideTunnelCutout(qx, qy, qz)) continue;
+
+      quadMap[qOut++] = j * seg + i;
 
       const bendA = Math.abs(
         (y00 + y11) - (yAt(j - 1, i - 1) + yAt(j + 2, i + 2)) * 0.5,
@@ -298,9 +308,10 @@ export function buildPatch(
     }
   }
 
+  const trimmedIndices = ptr === indices.length ? indices : indices.slice(0, ptr);
   const indexed = new THREE.BufferGeometry();
   indexed.setAttribute("position", new THREE.BufferAttribute(vPos, 3));
-  indexed.setIndex(new THREE.BufferAttribute(indices, 1));
+  indexed.setIndex(new THREE.BufferAttribute(trimmedIndices, 1));
 
   // Non-indexed so every triangle owns crisp flat normals & colors.
   const flat = indexed.toNonIndexed();
@@ -314,9 +325,9 @@ export function buildPatch(
   const midZ = z0 + size / 2;
   const inv2Cell = 1 / (2 * cell);
   for (let v = 0; v < pos.count; v += 3) {
-    const qIdx = (v / 6) | 0;
-    const qj = (qIdx / seg) | 0;
-    const qi = qIdx - qj * seg;
+    const qOrig = quadMap[(v / 6) | 0];
+    const qj = (qOrig / seg) | 0;
+    const qi = qOrig - qj * seg;
     const j0 = qj > 0 ? qj - 1 : 0;
     const j1 = qj + 1 <= seg ? qj + 1 : seg;
     const i0 = qi > 0 ? qi - 1 : 0;
@@ -346,7 +357,8 @@ export function buildPatch(
       tier,
       geometry: flat,
       grid: null,
-      heights: null,
+      colliderVertices: null,
+      colliderIndices: null,
       trees: null,
       boulders: null,
       crags: null,
@@ -362,7 +374,8 @@ export function buildPatch(
       tier,
       geometry: flat,
       grid: null,
-      heights: null,
+      colliderVertices: null,
+      colliderIndices: null,
       trees: null,
       boulders: null,
       crags: scatterChunkCrags(x0, z0),
@@ -386,7 +399,8 @@ export function buildPatch(
     tier,
     geometry: flat,
     grid: surface,
-    heights: Array.from(physGrid!),
+    colliderVertices: vPos,
+    colliderIndices: trimmedIndices,
     trees,
     boulders,
     crags: scatterChunkCrags(x0, z0),
@@ -551,7 +565,7 @@ export const STREAM_GEOMETRY = {
 // The Cloud-Ring portal's lane — scatter keeps clear of it (the ring
 // must always read against open water; terrain already does, see
 // lib/terrain.ts PORTAL_LANE).
-const PORTAL_LANE = { x: 46, z: 306, clearance: 34 } as const;
+const PORTAL_LANE = { x: RING.x, z: RING.z, clearance: 38 } as const;
 
 /** Deterministic per-chunk rng (mulberry32 — the props.ts pattern). */
 function chunkRng(a: number, b: number, c: number): () => number {
@@ -621,8 +635,9 @@ function scatterChunkProps(
     if (Math.hypot(x - PORTAL_LANE.x, z - PORTAL_LANE.z) < PORTAL_LANE.clearance)
       continue;
     const h = terrainHeight(x, z);
-    if (h < 6 || h > Math.min(snowLine - 8, 120)) continue;
+    if (h < 6 || h > Math.min(snowLine - 8, 220)) continue;
     if (groundNormalY(x, z) <= 0.72) continue;
+    if (findTunnelAt(x, h + 2, z, 10)) continue;
     trees.push({
       x,
       y: h - 0.06,
@@ -689,7 +704,8 @@ function scatterChunkCrags(x0: number, z0: number): BoulderInstance[] {
     if (Math.hypot(x - PORTAL_LANE.x, z - PORTAL_LANE.z) < PORTAL_LANE.clearance)
       continue;
     const h = terrainHeight(x, z);
-    if (h < 16 || h > 118) continue;
+    if (h < 16 || h > 2400) continue;
+    if (findTunnelAt(x, h + 2, z, 14)) continue;
     const e = 1.5;
     const gx = (terrainHeight(x + e, z) - terrainHeight(x - e, z)) / (2 * e);
     const gz = (terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e);

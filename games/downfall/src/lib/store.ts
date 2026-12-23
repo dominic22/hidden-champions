@@ -32,6 +32,11 @@ interface GameState {
   speed: number;
   /** Where the character stands after a landing. */
   landingPoint: THREE.Vector3;
+  /** The flight's heading at touchdown (radians) — the facing the
+   *  grounded Ecctrl mounts with, so the walk continues the line the
+   *  glide ended on (a fresh rigid body mounts at identity, world +z,
+   *  which is up to 180° off the line the camera still looks along). */
+  landingHeading: number;
   /** Where the flight starts (initial sky spawn or redeploy). */
   glideStart: THREE.Vector3;
   /** Heading (radians) the flight starts with, for phase continuity. */
@@ -41,7 +46,7 @@ interface GameState {
   glideVelY: number;
   /** Esc pause menu: also the game's pause flag. */
   menuOpen: boolean;
-  land: (pos: THREE.Vector3) => void;
+  land: (pos: THREE.Vector3, heading: number) => void;
   deployGlide: (pos: THREE.Vector3, heading: number, velY: number) => void;
   /** Grounded → air hand-off into any aerial phase (F deploy,
    *  Shift-jump into the jumpsuit, auto-fall off a ledge): writes the
@@ -84,14 +89,16 @@ export const useGameStore = create<GameState>()((set, get) => ({
   altitude: WORLD.spawnPos[1],
   speed: 0,
   landingPoint: new THREE.Vector3(0, 0, 0),
+  landingHeading: 0,
   glideStart: new THREE.Vector3(...WORLD.spawnPos),
   glideHeading: 0,
   glideVelY: 0,
   menuOpen: false,
-  land: (pos) =>
+  land: (pos, heading) =>
     set({
       phase: "grounded",
       landingPoint: pos.clone(),
+      landingHeading: heading,
       altitude: Math.round(pos.y),
       speed: 0,
     }),

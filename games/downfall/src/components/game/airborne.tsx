@@ -7,9 +7,10 @@ import * as THREE from "three";
 
 import { useGameStore, type AerialPhase } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
-import { WORLD } from "@/lib/terrain";
+import { terrainHeight, WORLD } from "@/lib/terrain";
 import { RING } from "@/lib/worlds";
 import { surfaceHeight } from "@/lib/sky-islands";
+import { constrainFlightInTunnel, isInsideTunnelCutout } from "@/lib/tunnels";
 import { Pilot } from "./pilot";
 import { Canopy } from "./canopy";
 import { Wingsuit } from "./wingsuit";
@@ -56,51 +57,37 @@ const FLIGHT: Record<
   }
 > = {
   falling: {
-    forward: 10,
-    sink: -22,
-    forwardEase: 0.8,
+    forward: 18,
+    sink: -46,
+    forwardEase: 1.3,
     sinkEase: 3.0,
-    turnRate: 1.3,
+    turnRate: 1.4,
     bank: 0,
     pitch: 1.2,
   },
   gliding: {
-    forward: 8,
-    sink: -3.5,
+    forward: 16,
+    sink: -5.5,
     forwardEase: 3.0,
     sinkEase: 4.5,
-    turnRate: 0.9,
-    bank: 0.1,
+    turnRate: 1.05,
+    bank: 0.12,
     pitch: 0.12,
   },
   jumpsuit: {
-    forward: 36,
-    sink: -13,
+    forward: 52,
+    sink: -38,
     forwardEase: 2.5,
     sinkEase: 2.5,
-    turnRate: 1.45,
+    turnRate: 1.55,
     bank: 0,
     pitch: 1.34,
   },
 };
 
-// The canopy-open catch flare (BotW's opening beat): for FLARE.time
-// after the canopy opens, the sink target rides a half-sine lift bump
-// — the craft decelerates hard and visits ≈ −3.1 m/s (from a −22
-// freefall entry; ≈ −2.6 from a dive) before relaxing to the −3.5
-// cruise. Sized against the rev-2 sink and the sinkEase: lift 2 peaks
-// the composed target at −1.5 (≥ 1.5 m/s below zero — the identical
-// peak the shipped lift-5 flare held, now over the shallower cruise;
-// the sizing rule is lift = |sink| − 1.5, so any future sink retune resizes the
-// flare with it), the ease chases the moving target from below so the
-// live velY stays under it, and velY stays below 0 from every aerial
-// entry — altitude never ticks up (worst case, a rapid F double-tap
-// re-entering mid-flare at ≈ −4, dips only to ≈ −2.1, and even a
-// pathological F-hammer chain converges ≈ −1.9 — the margin never
-// thins past 1.9 m/s). A half-sine on the target keeps the
-// authored-math style: exact control, no oscillation-prone spring
-// state.
-const FLARE = { lift: 2, time: 0.7 };
+// The canopy-open catch flare (BotW's opening beat): lift = |sink| - 1.5 = 4.0
+// peaks the composed target at -1.5 m/s so altitude never ticks upward.
+const FLARE = { lift: 4, time: 0.7 };
 
 // The wing's steering tilt: the visible carve amplitude, driven by
 // turn input and chased by the canopy sway spring (k 42 / d 8 — the
@@ -142,16 +129,15 @@ const DEPLOY_GRACE = 0.3;
 // 1 at touchdown), so there is no step at the boundary; the band
 // crossing takes ≈ 2.3 s at the BotW cruise. Freefall and the dive
 // keep their committed lines — no float outside gliding.
-const FLOAT = { altitude: 9, sink: -2.2, forward: 5 };
+const FLOAT = { altitude: 11, sink: -2.6, forward: 6.5 };
 
 // Touch down when this close to the ground (all three states land the
 // same way — falling is travel, never punishment).
-const LANDING_CLEARANCE = 2;
+const LANDING_CLEARANCE = 2.6;
 
 // The flight fence (dome safety): the chunk streamer follows the
-// player anywhere, but the sky dome and the sea skirt end at ±2800 —
-// 2400 keeps flight inside both (plan Task 5).
-const BOUND = 2400;
+// player anywhere, and the sky dome / sea skirt extend to ±7500 / ±6800.
+const BOUND = 5400;
 
 // The airborne controller (glider, wingsuit, freefall) is deliberately
 // NOT a physics body: pure transform math per frame, landed via analytic
@@ -385,33 +371,74 @@ export function Airborne() {
     s.velY +=
       (sinkTarget + flare - s.velY) * Math.min(1, tune.sinkEase * dt);
 
+    const prevX = s.pos.x;
+    const prevY = s.pos.y;
     const prevZ = s.pos.z;
     s.pos.x += Math.sin(s.heading) * s.forward * dt;
     s.pos.z += Math.cos(s.heading) * s.forward * dt;
     s.pos.y += s.velY * dt;
 
-    // The Cloud-Ring gate: crossing the ring's z plane inside the
-    // aperture — either direction, it is a fly-through gate — begins
-    // the world jump. The step at the dt clamp is ≤ 1.1 m, so the
-    // post-integration position settles the crossing sample; gated on
-    // !jump.active so the beat never re-triggers (the respawn column
-    // is 300+ m clear of the plane).
+    // 1) Horizontal Bottom Portal Well at the lowest central chasm floor:
+    //    diving or gliding down into the horizontal vortex (`y <= RING.y + 2.2`
+    //    within `RING.aperture`) triggers the world jump!
     let jumpActive = store.jump.active;
     if (!jumpActive) {
-      const crossed =
-        (prevZ < RING.z && s.pos.z >= RING.z) ||
-        (prevZ >= RING.z && s.pos.z < RING.z);
+      const distWell = Math.hypot(s.pos.x - RING.x, s.pos.z - RING.z);
       if (
-        crossed &&
-        Math.hypot(s.pos.x - RING.x, s.pos.y - RING.y) < RING.aperture
+        distWell < RING.aperture &&
+        s.pos.y <= RING.y + 2.2 &&
+        prevY >= RING.y - 12
       ) {
         store.beginWorldJump();
         jumpActive = true;
       }
     }
 
-    // Stay inside the rendered world (dome safety — the streamer
-    // follows the player, but the dome and sea skirt end at ±2800).
+    // 2) 3D Rock Tunnel wall & ceiling containment + sheer canyon cliff deflection:
+    if (!jumpActive) {
+      const inTunnel = constrainFlightInTunnel(s.pos, s, dt);
+      if (!inTunnel && !isInsideTunnelCutout(s.pos.x, s.pos.y, s.pos.z)) {
+        const th = terrainHeight(s.pos.x, s.pos.z);
+        // If horizontal motion drove sideways into a sheer mountain cliff face
+        // (> 3.2 m below the cliff crest with steep >62° rock wall), slide cleanly
+        // along the canyon wall instead of clipping into rock or snapping upward!
+        if (s.pos.y < th - 3.2) {
+          const eps = 2.0;
+          const dhx =
+            (terrainHeight(s.pos.x + eps, s.pos.z) -
+              terrainHeight(s.pos.x - eps, s.pos.z)) /
+            (2 * eps);
+          const dhz =
+            (terrainHeight(s.pos.x, s.pos.z + eps) -
+              terrainHeight(s.pos.x, s.pos.z - eps)) /
+            (2 * eps);
+          const slopeLen = Math.hypot(dhx, dhz);
+          if (slopeLen > 1.85) {
+            // Outward horizontal normal pointing away from the rock face
+            const nx = -dhx / slopeLen;
+            const nz = -dhz / slopeLen;
+            s.pos.x = prevX + nx * 1.4;
+            s.pos.z = prevZ + nz * 1.4;
+            const hx = Math.sin(s.heading);
+            const hz = Math.cos(s.heading);
+            const intoWall = hx * nx + hz * nz;
+            if (intoWall < 0) {
+              const tx = hx - intoWall * nx;
+              const tz = hz - intoWall * nz;
+              if (Math.hypot(tx, tz) > 1e-3) {
+                const targetHeading = Math.atan2(tx, tz);
+                let diff = targetHeading - s.heading;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                s.heading += diff * Math.min(1, 5.5 * dt);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Stay inside the rendered world (dome safety).
     // Skipped during a world jump: the veil owns the frame.
     if (!jumpActive) {
       s.pos.x = THREE.MathUtils.clamp(s.pos.x, -BOUND, BOUND);
@@ -421,24 +448,25 @@ export function Airborne() {
     // Deploy grace countdown (see DEPLOY_GRACE).
     if (s.graceT > 0) s.graceT -= dt;
 
-    // Analytic landing: exact surface query (terrain, sky-island
-    // deck, or world-0 landmark top — the suspension bridge deck and
-    // the bastion towers now catch flights instead of dropping the
-    // character through to the terrain beneath), no tunneling
-    // through slopes — at the dt clamp even a −22 m/s freefall steps
-    // ≤ 1.1 m,
-    // inside the 2 m clearance. Skipped while the grace is live and
-    // the craft is still rising (a jump's ascent is not a landing),
-    // and during a world jump (the veil owns the frame; landing
-    // resumes when the beat ends).
+    // Analytic landing: exact surface query (terrain, 3D tunnel floor,
+    // sky-island deck, or world-0 landmark top). Inside the horizontal
+    // Bottom Portal Well aperture (`dist < RING.aperture`), skip ground
+    // touchdown so the pilot drops straight into the vortex!
     if (!jumpActive) {
-      const ground = surfaceHeight(s.pos.x, s.pos.z, s.pos.y);
-      if (
-        s.pos.y - ground < LANDING_CLEARANCE &&
-        !(s.graceT > 0 && s.velY > 0)
-      ) {
-        store.land(new THREE.Vector3(s.pos.x, ground + 1, s.pos.z));
-        return;
+      const overPortalWell =
+        Math.hypot(s.pos.x - RING.x, s.pos.z - RING.z) < RING.aperture;
+      if (!overPortalWell) {
+        const ground = surfaceHeight(s.pos.x, s.pos.z, s.pos.y);
+        if (
+          s.pos.y - ground < LANDING_CLEARANCE &&
+          !(s.graceT > 0 && s.velY > 0)
+        ) {
+          store.land(
+            new THREE.Vector3(s.pos.x, ground + 1, s.pos.z),
+            s.heading,
+          );
+          return;
+        }
       }
     }
 

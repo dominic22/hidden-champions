@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SUMMIT } from "./tunnels";
 
 // Per-frame player tracking, shared between the active controller (ecctrl or
 // glider) and the camera rig. Kept outside React state: the position changes
@@ -9,7 +10,7 @@ export const playerTracking = {
    * interpolation between the fixed 1/60 physics steps — so the
    * camera follows at full frame rate (raw body positions stair-step
    * at 60 Hz). Airborne writes the authored per-frame position. */
-  pos: new THREE.Vector3(0, 0, 0),
+  pos: new THREE.Vector3(...SUMMIT.spawnPos),
   /** Horizontal speed in m/s, written by the active controller (grounded
    * ecctrl or the airborne flight states) and read by the pilot's stride
    * and the camera's speed-scaled smoothing — still outside React state. */
