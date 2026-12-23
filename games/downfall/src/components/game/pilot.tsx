@@ -7,40 +7,23 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 import { useGameStore, type GamePhase } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
-import { gradientMap, PALETTE } from "@/lib/palette";
+import { createLowPolyMaterial, PALETTE } from "@/lib/palette";
 
-// The Skyfarer — high-detail procedural character rig (1.25 m tall, faces +z,
-// grounded in .opencode/design/downfall-visuals/02-character.png):
-// - Smooth stylized head with expressive eyes, catchlights, eyebrows, ears,
-//   nose, and layered swept hair tufts under the hood brow
-// - Draped 16-segment peaked adventurer hood with folded brim & shoulder cowl
-// - Dual-barrel brass aviator goggles with knurled bezels, rivets & cyan lenses
-// - Layered flared tunic with embroidered gold/cream hem, X-harness straps,
-//   buckled utility belt, glowing cyan altimeter buckle & twin leather pouches
-// - Sculpted rigger's flight pack: buckled leather flap, strapped bedroll,
-//   brass-capped map scroll tubes, multi-coil hemp rope, crossed wooden spars,
-//   spinning 4-blade brass wind-vane, and a caged glowing ember lantern
-// - Articulated stylized gait: knee/ankle/elbow joints, heel-toe roll,
-//   counter-rotating pelvis & chest, and a cadence calibrated so the stance
-//   foot plants instead of skating.
-// - Tapered sleeves, buckled forearm gauntlets with 3-feather brass wing clasps,
-//   diamond knee-pad trousers, criss-cross puttee shin wraps & laced boots.
+// The Skyfarer — high-detail low-poly procedural character rig (1.25 m tall,
+// faces +z, grounded in .opencode/design/downfall-visuals/02-character.png
+// and cohesive with `low-poly-2.png` / `low-poly-3.png` matte flat-shaded PBR):
 
-// Cel-shaded character material with a subtle BotW-style Fresnel rim-light
-// so every hood fold, strap, and silhouette edge pops against shaded cliffs.
-const toon = (hex: string) => {
-  const mat = new THREE.MeshToonMaterial({ color: hex, gradientMap });
+const toon = (hex: string, roughness = 0.84, metalness = 0.02) => {
+  const mat = createLowPolyMaterial({ color: hex, roughness, metalness });
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <dithering_fragment>",
-      `vec3 nDir = normalize(vNormal);
-      vec3 vDir = normalize(vViewPosition);
-      float rim = pow(1.0 - clamp(dot(nDir, vDir), 0.0, 1.0), 3.0);
-      gl_FragColor.rgb += vec3(0.92, 0.96, 1.0) * rim * 0.18;
-      #include <dithering_fragment>`,
+      "#include <opaque_fragment>",
+      `float rim = pow(1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), 3.0);
+      outgoingLight += vec3(1.0, 0.95, 0.86) * rim * 0.14;
+      #include <opaque_fragment>`,
     );
   };
-  mat.customProgramCacheKey = () => "skyfarer-rim-toon-v2";
+  mat.customProgramCacheKey = () => `skyfarer-lowpoly-v2-${roughness}-${metalness}`;
   return mat;
 };
 
@@ -48,22 +31,23 @@ const mats = {
   tunic: toon(PALETTE.character.tunic),
   tunicTrim: toon("#1b5768"),
   pants: toon(PALETTE.character.pants),
-  boots: toon(PALETTE.character.boots),
-  skin: toon(PALETTE.character.skin),
+  boots: toon(PALETTE.character.boots, 0.76, 0.04),
+  skin: toon(PALETTE.character.skin, 0.88, 0.01),
   hood: toon(PALETTE.character.hood),
   hoodDark: toon("#9e3627"),
   canvas: toon(PALETTE.character.canvas),
-  brass: toon(PALETTE.character.brass),
-  sparWood: toon(PALETTE.character.sparWood),
+  brass: toon(PALETTE.character.brass, 0.45, 0.35),
+  sparWood: toon(PALETTE.character.sparWood, 0.86, 0.02),
   hair: toon("#563622"),
-  rope: toon(PALETTE.character.rope),
-  eyeDark: toon("#1b2434"),
+  rope: toon(PALETTE.character.rope, 0.9, 0.01),
+  eyeDark: toon("#1b2434", 0.5, 0.05),
   eyeWhite: new THREE.MeshBasicMaterial({ color: "#ffffff" }),
-  goggleLens: new THREE.MeshToonMaterial({
+  goggleLens: createLowPolyMaterial({
     color: PALETTE.character.goggleLens,
     emissive: new THREE.Color("#1c7b88"),
-    emissiveIntensity: 0.35,
-    gradientMap,
+    emissiveIntensity: 0.42,
+    roughness: 0.25,
+    metalness: 0.15,
   }),
   ember: new THREE.MeshBasicMaterial({ color: PALETTE.landmarks.ember }),
 };

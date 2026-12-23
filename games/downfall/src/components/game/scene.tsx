@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
-import { Canvas } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { KeyboardControls } from "@react-three/drei";
 import { Physics } from "@react-three/rapier";
 import * as THREE from "three";
 
 import { keymap } from "./keymap";
+import { playerTracking } from "@/lib/player";
 import { useGameStore } from "@/lib/store";
 import { resolveWorld, type ResolvedWorld } from "@/lib/worlds";
 import { Chunks } from "./chunks";
@@ -81,6 +82,118 @@ function SkyDome({ world }: { world: ResolvedWorld }) {
   );
 }
 
+const SUN_OFFSET = new THREE.Vector3(-210, 106, -135).normalize().multiplyScalar(320);
+const SUN_RIGHT = new THREE.Vector3();
+const SUN_UP = new THREE.Vector3();
+const SUN_FWD = new THREE.Vector3();
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+
+// Build stable orthonormal basis for light-space texel snapping so moving
+// the shadow camera with the player never causes shadow edges to shimmer.
+SUN_FWD.copy(SUN_OFFSET).normalize().negate();
+SUN_RIGHT.crossVectors(SUN_FWD, WORLD_UP).normalize();
+SUN_UP.crossVectors(SUN_RIGHT, SUN_FWD).normalize();
+
+function SunRig({
+  sunColor,
+  hemiSky,
+  hemiGround,
+  bounceColor,
+}: {
+  sunColor: string;
+  hemiSky: string;
+  hemiGround: string;
+  bounceColor: string;
+}) {
+  const lightRef = useRef<THREE.DirectionalLight>(null);
+  const targetObj = useMemo(() => new THREE.Object3D(), []);
+  // Warm golden-hour key + soft pastel rose-lavender shadow ground (`low-poly-2.png`)
+  const warmSun = useMemo(
+    () => new THREE.Color(sunColor).lerp(new THREE.Color("#ffe0ad"), 0.42),
+    [sunColor],
+  );
+  const pastelGround = useMemo(
+    () => new THREE.Color(hemiGround).lerp(new THREE.Color("#a88fb8"), 0.45),
+    [hemiGround],
+  );
+
+  useLayoutEffect(() => {
+    const light = lightRef.current;
+    if (!light) return;
+    light.shadow.mapSize.set(4096, 4096);
+    light.shadow.camera.near = 15;
+    light.shadow.camera.far = 620;
+    light.shadow.radius = 2.35;
+    light.shadow.bias = -0.00008;
+  }, []);
+
+  useFrame(() => {
+    const light = lightRef.current;
+    if (!light) return;
+
+    const p = playerTracking.pos;
+    // Tight 60 m frustum (~2.9 cm texels!) up close on the ground so buildings,
+    // bridges, and character cast razor-clean shadows; expands smoothly aloft.
+    const altFactor = THREE.MathUtils.clamp((p.y - 40) / 260, 0, 1);
+    const half = THREE.MathUtils.lerp(60, 215, altFactor);
+    const qHalf = Math.round(half / 20) * 20;
+    const texel = (qHalf * 2) / 4096;
+
+    // Track player altitude up to y=220 m so high Sky Islands stay centered in frustum!
+    const anchorY = THREE.MathUtils.clamp(p.y * 0.72, 0, 220);
+    const u = p.x * SUN_RIGHT.x + anchorY * SUN_RIGHT.y + p.z * SUN_RIGHT.z;
+    const v = p.x * SUN_UP.x + anchorY * SUN_UP.y + p.z * SUN_UP.z;
+    const w = p.x * SUN_FWD.x + anchorY * SUN_FWD.y + p.z * SUN_FWD.z;
+    const su = Math.round(u / texel) * texel;
+    const sv = Math.round(v / texel) * texel;
+
+    const tx = SUN_RIGHT.x * su + SUN_UP.x * sv + SUN_FWD.x * w;
+    const ty = SUN_RIGHT.y * su + SUN_UP.y * sv + SUN_FWD.y * w;
+    const tz = SUN_RIGHT.z * su + SUN_UP.z * sv + SUN_FWD.z * w;
+
+    targetObj.position.set(tx, ty, tz);
+    targetObj.updateMatrixWorld();
+    light.position.set(
+      tx + SUN_OFFSET.x,
+      ty + SUN_OFFSET.y,
+      tz + SUN_OFFSET.z,
+    );
+
+    const cam = light.shadow.camera;
+    if (cam.right !== qHalf) {
+      cam.left = -qHalf;
+      cam.right = qHalf;
+      cam.top = qHalf;
+      cam.bottom = -qHalf;
+      cam.updateProjectionMatrix();
+    }
+    // Generous normalBias eliminates grazing-angle rock & wall self-shadow acne at all altitudes!
+    light.shadow.normalBias = 0.14 * (qHalf / 60);
+  });
+
+  return (
+    <>
+      <primitive object={targetObj} />
+      <ambientLight color={hemiSky} intensity={0.08} />
+      <hemisphereLight args={[hemiSky, pastelGround, 0.62]} />
+      <directionalLight
+        ref={lightRef}
+        target={targetObj}
+        castShadow
+        color={warmSun}
+        intensity={3.45}
+        position={[-210, 106, -135]}
+      />
+      {/* Subtle cool sky shadow rim fill opposite the golden-hour sun (`low-poly-3.png`) */}
+      <directionalLight
+        color={bounceColor}
+        intensity={0.18}
+        position={[155, 56, 110]}
+      />
+    </>
+  );
+}
+
 export default function Scene() {
   // The active world's palette drives everything world-colored here
   // (plan Task 5): the dome stops, the fog, and the light colors all
@@ -92,8 +205,14 @@ export default function Scene() {
 
   return (
     <Canvas
-      shadows="soft"
-      dpr={[1, 2]}
+      shadows
+      dpr={[1.5, 2]}
+      gl={{
+        antialias: true,
+        powerPreference: "high-performance",
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.04,
+      }}
       camera={{
         fov: 55,
         near: 0.5,
@@ -101,31 +220,13 @@ export default function Scene() {
         position: [0, 140, 220],
       }}
     >
-      <fog attach="fog" args={[world.palette.sky.haze, 380, 2100]} />
+      <fog attach="fog" args={[world.palette.sky.haze, 780, 2550]} />
       <SkyDome world={world} />
-      {/* §2.3 two-tone sunlight + crisp PCF-soft shadow map across Windcrag */}
-      <hemisphereLight args={[L.hemiSky, L.hemiGround, 0.98]} />
-      <directionalLight
-        castShadow
-        color={L.sun}
-        intensity={1.68}
-        position={[-160, 145, 75]}
-        shadow-mapSize={[4096, 4096]}
-        shadow-radius={3}
-        shadow-camera-left={-265}
-        shadow-camera-right={265}
-        shadow-camera-top={265}
-        shadow-camera-bottom={-265}
-        shadow-camera-near={10}
-        shadow-camera-far={720}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.05}
-      />
-      {/* Cove rim bounce (§2.3): turquoise water lift on undersides */}
-      <directionalLight
-        color={L.bounce}
-        intensity={0.32}
-        position={[80, 30, 180]}
+      <SunRig
+        sunColor={L.sun}
+        hemiSky={L.hemiSky}
+        hemiGround={L.hemiGround}
+        bounceColor={L.bounce}
       />
       <Physics>
         <KeyboardControls map={keymap}>

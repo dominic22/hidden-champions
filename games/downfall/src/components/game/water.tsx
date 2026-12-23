@@ -4,224 +4,200 @@ import { useLayoutEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-import { gradientMap, PALETTE } from "@/lib/palette";
+import { createLowPolyMaterial, PALETTE } from "@/lib/palette";
 import { useGameStore } from "@/lib/store";
-import { terrainHeight } from "@/lib/terrain";
+import { SEA_LEVEL, terrainHeight } from "@/lib/terrain";
 import { resolveWorld, type ResolvedWorld } from "@/lib/worlds";
 
-// Two-tier stylized cel-shaded water (§2.1 / §4.1):
-// 1) A 900 × 900 m inner faceted mesh (300 × 300 cells) storing smooth
-//    per-vertex `aDepth = SEA_LEVEL - terrainHeight(x, z)` so the fragment
-//    shader resolves razor-sharp, organic, animated double-band shoreline
-//    surf (zero blocky triangle stair-steps!), cellular turquoise lagoon
-//    caustics, and sunlit wave-crest sparkles.
-// 2) A stitched outer horizon skirt (±450 m → ±2800 m) with subtle ocean
-//    swell glints that melts cleanly into the horizon fog.
+// True Low-Poly Crystalline Faceted Water (`low-poly-2.png`):
+// - Zero noisy fragment-shader caustics; every water polygon is a crisp,
+//   irregular flat-shaded triangle (`flatShading: true`) catching warm
+//   sunlight & sky sheen cleanly.
+// - Crisp geometric white foam facets hug shallow shorelines & riverbanks,
+//   with scattered white low-poly wave-crest triangles (`low-poly-2.png`).
+// - Outer 110 m of the inner grid blends 100% identically in color, y=0,
+//   and roughness/metalness into the outer horizon skirt -> zero seam!
 
-export const SEA_LEVEL = 2.4;
-const INNER_HALF = 450;
+const INNER_HALF = 460;
 const INNER_SIZE = INNER_HALF * 2;
-const INNER_SEGMENTS = 300;
+const INNER_SEGMENTS = 148;
 const OUTER_HALF = 2800;
-const OUTER_RINGS = 30;
+const OUTER_RINGS = 28;
 const OUTER_SPOKES = 96;
 
-const FOAM_HEX = "#f2fcff";
-const uTime = { value: 0 };
-const uFoamColor = { value: new THREE.Color(FOAM_HEX) };
+const FOAM_COLOR = new THREE.Color("#f4fcff");
+const CREST_COLOR = new THREE.Color("#dff8fb");
+const uWaterTime = { value: 0 };
+
+function waterHash(a: number, b: number, salt: number): number {
+  let h =
+    (Math.imul(a | 0, 374761393) ^
+      Math.imul(b | 0, 668265263) ^
+      Math.imul(salt | 0, 1274126177)) >>>
+    0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
 
 const innerWaterMaterial = (() => {
-  const mat = new THREE.MeshToonMaterial({
+  const mat = createLowPolyMaterial({
     vertexColors: true,
-    gradientMap,
+    roughness: 0.64,
+    metalness: 0.04,
   });
   mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = uTime;
-    shader.uniforms.uFoam = uFoamColor;
+    shader.uniforms.uTime = uWaterTime;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
         `#include <common>
-        attribute float aDepth;
-        uniform float uTime;
-        varying vec3 vWorldPos;
-        varying float vDepth;`,
+        uniform float uTime;`,
       )
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-        vec3 wp = position;
-        float edgeMask = 1.0 - smoothstep(${(INNER_HALF - 28).toFixed(1)}, ${INNER_HALF.toFixed(1)}, max(abs(wp.x), abs(wp.z)));
-        float waveA = sin(wp.x * 0.14 + uTime * 1.65) * cos(wp.z * 0.12 - uTime * 1.3) * 0.085;
-        float waveB = sin(wp.x * 0.31 - wp.z * 0.27 + uTime * 2.35) * 0.038;
-        transformed.y += (waveA + waveB) * edgeMask;
-        vWorldPos = wp;
-        vDepth = aDepth;`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-        uniform float uTime;
-        uniform vec3 uFoam;
-        varying vec3 vWorldPos;
-        varying float vDepth;
-
-        // 2D rotated 3-axis cellular wave interference (Wind Waker / BotW style
-        // organic water foam network — zero parallel 1D stripe artifacts!).
-        float causticNet(vec2 p, float t) {
-          vec2 p1 = p * 0.24 + vec2(t * 0.18, -t * 0.14);
-          vec2 p2 = vec2(p.x * 0.866 - p.y * 0.5, p.x * 0.5 + p.y * 0.866) * 0.27 + vec2(-t * 0.15, t * 0.19);
-          vec2 p3 = vec2(p.x * 0.5 + p.y * 0.866, -p.x * 0.866 + p.y * 0.5) * 0.23 + vec2(t * 0.12, t * 0.16);
-          float v = (sin(p1.x) * cos(p1.y) + sin(p2.x) * cos(p2.y) + sin(p3.x) * cos(p3.y)) / 3.0;
-          return v;
-        }`,
-      )
-      .replace(
-        "#include <opaque_fragment>",
-        `float distFade = 1.0 - smoothstep(220.0, 445.0, length(vWorldPos.xz));
-        float cellA = causticNet(vWorldPos.xz, uTime);
-        float cellB = causticNet(vWorldPos.xz * 1.9 + 7.3, -uTime * 1.25);
-
-        // Sub-pixel cel-shaded double shoreline surf rings where water meets land!
-        float shoreWarp = cellA * 0.16 + cellB * 0.08;
-        float d = vDepth + shoreWarp;
-        float lipFoam = (1.0 - smoothstep(0.06, 0.34, d)) * step(-0.35, vDepth);
-        float wavePhase = fract(uTime * 0.26 + cellA * 0.22);
-        float ringCenter = 0.42 + wavePhase * 0.88;
-        float ringFoam = (1.0 - smoothstep(0.0, 0.11, abs(d - ringCenter))) * (1.0 - wavePhase) * step(0.05, d) * (1.0 - smoothstep(0.9, 1.55, d));
-
-        // Stylized cellular lagoon caustics & sunlit wave sparkles
-        float shallowMask = (1.0 - smoothstep(0.4, 5.2, vDepth)) * step(0.0, vDepth);
-        float causticWeb = smoothstep(0.42, 0.58, abs(cellA + cellB * 0.55)) * shallowMask * distFade * 0.22;
-        float sparkle = smoothstep(0.68, 0.78, cellA * 0.65 + cellB * 0.5) * distFade * 0.16;
-
-        float totalFoam = clamp(lipFoam * 0.95 + ringFoam * 0.78, 0.0, 1.0) * distFade;
-        outgoingLight += vec3(causticWeb * 0.75, causticWeb * 0.96, causticWeb) + vec3(sparkle);
-        outgoingLight = mix(outgoingLight, uFoam, totalFoam);
-        #include <opaque_fragment>`,
+        float edgeMask = 1.0 - smoothstep(${(INNER_HALF - 115).toFixed(1)}, ${(INNER_HALF - 4).toFixed(1)}, max(abs(position.x), abs(position.z)));
+        float swell = sin(position.x * 0.09 + uTime * 1.35) * cos(position.z * 0.08 - uTime * 1.1) * 0.11;
+        transformed.y += swell * edgeMask;`,
       );
   };
-  mat.customProgramCacheKey = () => "windcrag-inner-water-v4";
+  mat.customProgramCacheKey = () => "downfall-lowpoly-inner-water-v5";
   return mat;
 })();
 
-const outerWaterMaterial = (() => {
-  const mat = new THREE.MeshToonMaterial({
-    color: PALETTE.waterDeep,
-    gradientMap,
-  });
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = uTime;
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vOuterPos;`,
-      )
-      .replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
-        vOuterPos = position;`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-        uniform float uTime;
-        varying vec3 vOuterPos;`,
-      )
-      .replace(
-        "#include <opaque_fragment>",
-        `float farFade = 1.0 - smoothstep(480.0, 1650.0, length(vOuterPos.xz));
-        float swell = sin(vOuterPos.x * 0.055 + uTime * 0.9) * cos(vOuterPos.z * 0.048 - uTime * 0.75);
-        float crest = smoothstep(0.76, 0.94, swell) * farFade * 0.09;
-        outgoingLight += vec3(crest * 0.8, crest * 0.95, crest);
-        #include <opaque_fragment>`,
-      );
-  };
-  mat.customProgramCacheKey = () => "windcrag-outer-water-v4";
-  return mat;
-})();
+const outerWaterMaterial = createLowPolyMaterial({
+  color: PALETTE.waterDeep,
+  roughness: 0.64,
+  metalness: 0.04,
+});
 
 function buildInnerWater(world: ResolvedWorld): THREE.BufferGeometry {
   const DEEP = new THREE.Color(world.palette.water.deep);
   const MID = new THREE.Color(world.palette.water.mid);
   const SHALLOW = new THREE.Color(world.palette.water.shallow);
 
-  const geo = new THREE.PlaneGeometry(
-    INNER_SIZE,
-    INNER_SIZE,
-    INNER_SEGMENTS,
-    INNER_SEGMENTS,
-  );
-  geo.rotateX(-Math.PI / 2);
+  const seg = INNER_SEGMENTS;
+  const n = seg + 1;
+  const cell = INNER_SIZE / seg;
 
-  // Sample exact depth per grid vertex BEFORE toNonIndexed() so `aDepth`
-  // interpolates smoothly across every triangle for razor-sharp surf lines!
-  const pos = geo.attributes.position;
-  const vertDepth = new Float32Array(pos.count);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
-    const edgeFade =
-      1 -
-      Math.max(
-        0,
-        (Math.max(Math.abs(x), Math.abs(z)) - (INNER_HALF - 24)) / 24,
-      );
-    const ripple =
-      (Math.sin(x * 0.11) * Math.sin(z * 0.095) * 0.11 +
-        Math.sin(x * 0.045 + z * 0.038) * 0.06) *
-      edgeFade;
-    pos.setY(i, ripple);
-    vertDepth[i] = SEA_LEVEL - terrainHeight(x, z);
+  // Irregular jittered low-poly triangle grid (border locked so outer skirt
+  // stitches with 0.000 mm crack).
+  const vPos = new Float32Array(n * n * 3);
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const border = j === 0 || j === seg || i === 0 || i === seg;
+      const jx = border ? 0 : (waterHash(j, i, 5) - 0.5) * 0.74;
+      const jz = border ? 0 : (waterHash(j, i, 19) - 0.5) * 0.74;
+      const x = -INNER_HALF + (j + jx) * cell;
+      const z = -INNER_HALF + (i + jz) * cell;
+
+      const radDist = Math.hypot(x, z);
+      const edgeDist = Math.max(Math.abs(x), Math.abs(z));
+      const edgeFade =
+        (1 - Math.max(0, Math.min(1, (radDist - 290) / 155))) *
+        (1 - Math.max(0, Math.min(1, (edgeDist - (INNER_HALF - 70)) / 68)));
+      const facetTilt =
+        ((waterHash(j, i, 41) - 0.5) * 0.16 +
+          Math.sin(x * 0.08) * Math.cos(z * 0.075) * 0.08) *
+        edgeFade;
+
+      const idx = (j * n + i) * 3;
+      vPos[idx] = x;
+      vPos[idx + 1] = border ? 0 : facetTilt;
+      vPos[idx + 2] = z;
+    }
   }
-  geo.setAttribute("aDepth", new THREE.BufferAttribute(vertDepth, 1));
 
-  // Non-indexed so sunlit wave facets still catch crisp low-poly normals,
-  // while `aDepth` preserves smooth continuous shoreline interpolation!
-  const flat = geo.toNonIndexed();
-  geo.dispose();
+  const indices = new Uint32Array(seg * seg * 6);
+  let ptr = 0;
+  for (let j = 0; j < seg; j++) {
+    for (let i = 0; i < seg; i++) {
+      const v00 = j * n + i;
+      const v01 = j * n + (i + 1);
+      const v10 = (j + 1) * n + i;
+      const v11 = (j + 1) * n + (i + 1);
+      if (waterHash(j, i, 67) > 0.5) {
+        indices[ptr++] = v00;
+        indices[ptr++] = v01;
+        indices[ptr++] = v11;
+        indices[ptr++] = v00;
+        indices[ptr++] = v11;
+        indices[ptr++] = v10;
+      } else {
+        indices[ptr++] = v00;
+        indices[ptr++] = v01;
+        indices[ptr++] = v10;
+        indices[ptr++] = v10;
+        indices[ptr++] = v01;
+        indices[ptr++] = v11;
+      }
+    }
+  }
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute("position", new THREE.BufferAttribute(vPos, 3));
+  indexed.setIndex(new THREE.BufferAttribute(indices, 1));
+  const flat = indexed.toNonIndexed();
+  indexed.dispose();
   flat.computeVertexNormals();
 
   const fPos = flat.attributes.position;
-  const fDepth = flat.attributes.aDepth;
   const colors = new Float32Array(fPos.count * 3);
   const tint = new THREE.Color();
 
   for (let v = 0; v < fPos.count; v += 3) {
     const cx = (fPos.getX(v) + fPos.getX(v + 1) + fPos.getX(v + 2)) / 3;
     const cz = (fPos.getZ(v) + fPos.getZ(v + 1) + fPos.getZ(v + 2)) / 3;
-    const depth =
-      (fDepth.getX(v) + fDepth.getX(v + 1) + fDepth.getX(v + 2)) / 3;
+    const radDist = Math.hypot(cx, cz);
+    const edgeDist = Math.max(Math.abs(cx), Math.abs(cz));
+    const outerBlend = Math.max(
+      Math.max(0, Math.min(1, (radDist - 295) / 155)),
+      Math.max(0, Math.min(1, (edgeDist - (INNER_HALF - 75)) / 72)),
+    );
 
-    if (depth <= 1.35) {
-      const u = Math.max(0, Math.min(1, depth / 1.35));
-      tint.lerpColors(SHALLOW, MID, u * 0.65);
-    } else if (depth <= 3.2) {
-      const u = (depth - 1.35) / (3.2 - 1.35);
-      tint.lerpColors(SHALLOW, MID, 0.65 + u * 0.35);
-    } else {
-      const u = Math.min(1, (depth - 3.2) / 3.4);
+    const d0 = SEA_LEVEL - terrainHeight(fPos.getX(v), fPos.getZ(v));
+    const d1 = SEA_LEVEL - terrainHeight(fPos.getX(v + 1), fPos.getZ(v + 1));
+    const d2 = SEA_LEVEL - terrainHeight(fPos.getX(v + 2), fPos.getZ(v + 2));
+    const minD = Math.min(d0, d1, d2);
+    const avgD = (d0 + d1 + d2) / 3;
+    const triRand = waterHash(Math.round(cx * 2), Math.round(cz * 2), 97);
+
+    // Crisp low-poly white shoreline foam triangles (`low-poly-2.png`)
+    if (outerBlend < 0.7 && minD <= 0.42 && Math.max(d0, d1, d2) >= -0.35) {
+      tint.copy(FOAM_COLOR);
+    } else if (avgD <= 1.5) {
+      const u = Math.max(0, Math.min(1, avgD / 1.5));
+      tint.lerpColors(SHALLOW, MID, u * 0.75);
+      if (triRand > 0.94 && outerBlend < 0.4) {
+        tint.lerp(CREST_COLOR, 0.7);
+      }
+    } else if (avgD <= 3.5) {
+      const u = (avgD - 1.5) / 2.0;
       tint.lerpColors(MID, DEEP, u);
+      if (triRand > 0.968 && outerBlend < 0.35) {
+        tint.lerp(CREST_COLOR, 0.5);
+      }
+    } else {
+      tint.copy(DEEP);
     }
 
-    const shimmer = 1 + Math.sin(cx * 0.37 + cz * 0.29) * 0.026;
-    const r = tint.r * shimmer;
-    const g = tint.g * shimmer;
-    const b = tint.b * shimmer;
+    // Subtle per-triangle facet contrast that fades smoothly radially
+    const facetGain = 1 + (triRand - 0.5) * 0.04 * (1 - outerBlend);
+    tint.multiplyScalar(facetGain);
+    tint.lerp(DEEP, outerBlend);
+
     for (let k = 0; k < 3; k++) {
-      colors[(v + k) * 3] = r;
-      colors[(v + k) * 3 + 1] = g;
-      colors[(v + k) * 3 + 2] = b;
+      colors[(v + k) * 3] = tint.r;
+      colors[(v + k) * 3 + 1] = tint.g;
+      colors[(v + k) * 3 + 2] = tint.b;
     }
   }
   flat.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   return flat;
 }
 
-/** Square-hole outer sea skirt from ±INNER_HALF to ±OUTER_HALF. */
+/** Square-hole outer sea skirt from ±INNER_HALF to ±OUTER_HALF (flat y=0
+ *  with upward normal so it joins innerGeo seamlessly). */
 function buildOuterSkirt(): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
@@ -239,9 +215,7 @@ function buildOuterSkirt(): THREE.BufferGeometry {
     for (let s = 0; s <= OUTER_SPOKES; s++) {
       const theta = (s / OUTER_SPOKES) * Math.PI * 2;
       const [x, z] = squarePoint(theta, half);
-      const y =
-        r === 0 ? 0 : Math.sin(x * 0.03) * Math.sin(z * 0.027) * 0.22;
-      positions.push(x, y, z);
+      positions.push(x, 0, z);
     }
   }
 
@@ -252,15 +226,17 @@ function buildOuterSkirt(): THREE.BufferGeometry {
       const b = a + 1;
       const c = a + stride;
       const d = c + 1;
-      indices.push(a, c, b, b, c, d);
+      indices.push(a, b, c, b, d, c);
     }
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
+  const flat = geo.toNonIndexed();
+  geo.dispose();
+  flat.computeVertexNormals();
+  return flat;
 }
 
 export function Water() {
@@ -274,7 +250,7 @@ export function Water() {
   }, [world]);
 
   useFrame((_, delta) => {
-    uTime.value += Math.min(delta, 1 / 20);
+    uWaterTime.value += Math.min(delta, 1 / 20);
   });
 
   return (

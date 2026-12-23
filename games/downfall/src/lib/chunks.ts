@@ -24,7 +24,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-import { gradientMap } from "@/lib/palette";
+import { createLowPolyMaterial } from "@/lib/palette";
 import {
   faceColor,
   registerSurface,
@@ -39,10 +39,15 @@ import { getActiveIndex, resolveWorld } from "@/lib/worlds";
 export const CHUNK = 160;
 /** Tier-2 tile edge (2×2 chunk groups). */
 export const TILE = 320;
-/** Segments per tier (index = tier) — tier 2 segments span a TILE.
- *  96 segs on 160 m = 1.67 m cells (2.25x denser facets); 96 = 4*24
- *  and 2*24 = 4*12 keep tier boundaries vertex-aligned. */
-export const TIER_SEGMENTS = [96, 24, 12] as const;
+/** Segments per tier (index = tier) — crisp architectural low-poly
+ *  (`low-poly-3.png`, `low-poly-2.png`):
+ *  - Tier 0 (160 m, d ≤ 3 -> ±480 m): 80 segs = 2.0 m crisp arêtes & planar cliffs
+ *  - Tier 1 (160 m, d ≤ 5 -> ±800 m): 40 segs = 4.0 m sharp neighboring mountain islands
+ *  - Tier 2 (320 m tiles out to 2 km): 40 segs = 8.0 m crisp horizon spires (20 per 160 m)
+ *  80 : 40 : 20 divide by exact powers of 2 so LOD borders stay aligned. */
+export const TIER_SEGMENTS = [96, 48, 48] as const;
+/** Physics HeightfieldCollider + analytic SurfaceGrid resolution on Tier-0. */
+export const COLLIDER_SEGMENTS = 64;
 /** Chebyshev CHUNK radius for tier 0 and 1. */
 export const CHUNK_RADIUS = [2, 4] as const;
 /** Chebyshev TILE radius for tier 2 (covers chunks out to ~2 km —
@@ -98,11 +103,47 @@ export interface PatchBuild {
   /** Tier 0 only: deterministic scatter instances. */
   trees: TreeInstance[] | null;
   boulders: BoulderInstance[] | null;
+  /** Tier 0 & Tier 1: sculpted 3D `low-poly-3.png` cliff crag monoliths. */
+  crags: BoulderInstance[] | null;
 }
 
-/** Build one patch of any tier: displaced, flat-faceted, per-face
- *  colored terrain (+ tier-0 collider matrix, registry grid, and
- *  scatter). */
+function vtxHash(a: number, b: number, salt: number): number {
+  let h =
+    (Math.imul(a | 0, 374761393) ^
+      Math.imul(b | 0, 668265263) ^
+      Math.imul(salt | 0, 1274126177)) >>>
+    0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function sampleChordGrid(
+  grid: Float64Array,
+  n: number,
+  u: number,
+  v: number,
+): number {
+  const seg = n - 1;
+  const cu = Math.max(0, Math.min(seg - 1e-6, u));
+  const cv = Math.max(0, Math.min(seg - 1e-6, v));
+  const j0 = Math.floor(cu);
+  const i0 = Math.floor(cv);
+  const fu = cu - j0;
+  const fv = cv - i0;
+  const h00 = grid[j0 * n + i0];
+  const h10 = grid[(j0 + 1) * n + i0];
+  const h01 = grid[j0 * n + (i0 + 1)];
+  const h11 = grid[(j0 + 1) * n + (i0 + 1)];
+  const h0 = h00 + (h10 - h00) * fu;
+  const h1 = h01 + (h11 - h01) * fu;
+  return h0 + (h1 - h0) * fv;
+}
+
+/** Build one patch of any tier: high-craft low-poly terrain (`low-poly-3.png`,
+ *  `low-poly-2.png`) with COLLIDER_SEGMENTS physics chords on Tier 0,
+ *  high-resolution visual vertices (96 / 48 / 48), subtle tangential jitter,
+ *  and crease/ridge-aligned quad triangulation so mountain arêtes & planar
+ *  Voronoi rock creases read razor-sharp without sawtooth grid artifacts! */
 export function buildPatch(
   key: string,
   x0: number,
@@ -114,9 +155,21 @@ export function buildPatch(
   const n = seg + 1;
   const cell = size / seg;
 
-  // Sample the chord grid once — mesh displacement, Rapier's matrix,
-  // and the landing registry all reuse it (exact agreement; the mesh
-  // reads grid nodes back by local index, never re-samples).
+  // Tier 0 builds the exact COLLIDER_SEGMENTS=64 chord grid shared by Rapier's
+  // HeightfieldCollider and the analytic-landing SurfaceGrid.
+  let physGrid: Float64Array | null = null;
+  const physN = COLLIDER_SEGMENTS + 1;
+  const physCell = size / COLLIDER_SEGMENTS;
+  if (tier === 0) {
+    physGrid = new Float64Array(physN * physN);
+    for (let j = 0; j < physN; j++) {
+      for (let i = 0; i < physN; i++) {
+        physGrid[j * physN + i] = terrainHeight(x0 + j * physCell, z0 + i * physCell);
+      }
+    }
+  }
+
+  // Regular visual height sample + discrete Laplacian |∇²h| for crease snapping
   const grid = new Float64Array(n * n);
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
@@ -124,19 +177,134 @@ export function buildPatch(
     }
   }
 
-  const geo = new THREE.PlaneGeometry(size, size, seg, seg);
-  geo.rotateX(-Math.PI / 2);
-  const position = geo.attributes.position;
-  for (let i = 0; i < position.count; i++) {
-    const a = Math.round((position.getX(i) + size / 2) / cell);
-    const b = Math.round((position.getZ(i) + size / 2) / cell);
-    position.setY(i, grid[a * n + b]);
+  const curv = new Float32Array(n * n);
+  for (let j = 1; j < seg; j++) {
+    for (let i = 1; i < seg; i++) {
+      const h0 = grid[j * n + i];
+      const lap =
+        grid[(j + 1) * n + i] +
+        grid[(j - 1) * n + i] +
+        grid[j * n + (i + 1)] +
+        grid[j * n + (i - 1)] -
+        4 * h0;
+      curv[j * n + i] = Math.abs(lap);
+    }
   }
 
-  // Non-indexed so every cell owns crisp per-face normals and colors
-  // (the shipped terrain look, patch-local).
-  const flat = geo.toNonIndexed();
-  geo.dispose();
+  // Smooth organic topology warp + ridge/crease snapping (`low-poly-3.png`):
+  // unlike random per-vertex hash jitter (which creates sliver triangles with
+  // chaotic normals!), smooth sinusoidal flow + gentle crease pull keeps every
+  // facet well-proportioned with consistent normals while breaking X/Z grid lines!
+  const vPos = new Float32Array(n * n * 3);
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const border = j === 0 || j === seg || i === 0 || i === seg;
+      let u = j;
+      let v = i;
+      if (!border) {
+        const wx0 = x0 + j * cell;
+        const wz0 = z0 + i * cell;
+        const dcx = curv[Math.min(seg, j + 1) * n + i] - curv[Math.max(0, j - 1) * n + i];
+        const dcz = curv[j * n + Math.min(seg, i + 1)] - curv[j * n + Math.max(0, i - 1)];
+        const cMag = Math.hypot(dcx, dcz);
+        // Strong crease snapping pulls vertices directly onto straight polyhedral
+        // arête ridges & base seams; sinusoidal flow fades to 0 on creases/slopes!
+        const snapAmt = cMag > 0.06 ? Math.min(0.35, (cMag - 0.06) * 0.28) / cMag : 0;
+        const flowFade = Math.max(0, 1 - cMag * 3.0);
+        const flowX = Math.sin(wz0 * 0.085 + wx0 * 0.045) * 0.14 * flowFade;
+        const flowZ = Math.cos(wx0 * 0.082 - wz0 * 0.048) * 0.14 * flowFade;
+
+        u = j + Math.max(-0.36, Math.min(0.36, dcx * snapAmt + flowX));
+        v = i + Math.max(-0.36, Math.min(0.36, dcz * snapAmt + flowZ));
+      }
+
+      const wx = x0 + u * cell;
+      const wz = z0 + v * cell;
+      let vy = border ? grid[j * n + i] : terrainHeight(wx, wz);
+
+      // Only lock gently-sloped walkable turf (`curv < 0.04`) to `physGrid`
+      // — NEVER snap mountain ridges or cliff creases onto coarse 64×64 chords!
+      if (physGrid && !border && curv[j * n + i] < 0.04) {
+        const pu = (wx - x0) / physCell;
+        const pv = (wz - z0) / physCell;
+        const chordY = sampleChordGrid(physGrid, physN, pu, pv);
+        if (Math.abs(vy - chordY) < 0.12) {
+          vy = chordY;
+        }
+      }
+
+      const idx = (j * n + i) * 3;
+      vPos[idx] = -size / 2 + u * cell;
+      vPos[idx + 1] = vy;
+      vPos[idx + 2] = -size / 2 + v * cell;
+    }
+  }
+
+  // Crease / ridge-aligned quad diagonal split (`low-poly-3.png`):
+  // compare collinear linearity error along diagonal A (00->11) vs diagonal B
+  // (01->10) so mountain arêtes, couloirs, and Voronoi rock seams form
+  // continuous straight ridge lines instead of sawtooth zigzags!
+  const yAt = (jj: number, ii: number): number => {
+    const cj = jj < 0 ? 0 : jj > seg ? seg : jj;
+    const ci = ii < 0 ? 0 : ii > seg ? seg : ii;
+    return vPos[(cj * n + ci) * 3 + 1];
+  };
+
+  const indices = new Uint32Array(seg * seg * 6);
+  let ptr = 0;
+  for (let j = 0; j < seg; j++) {
+    for (let i = 0; i < seg; i++) {
+      const v00 = j * n + i;
+      const v01 = j * n + (i + 1);
+      const v10 = (j + 1) * n + i;
+      const v11 = (j + 1) * n + (i + 1);
+
+      const y00 = vPos[v00 * 3 + 1];
+      const y01 = vPos[v01 * 3 + 1];
+      const y10 = vPos[v10 * 3 + 1];
+      const y11 = vPos[v11 * 3 + 1];
+
+      const bendA = Math.abs(
+        (y00 + y11) - (yAt(j - 1, i - 1) + yAt(j + 2, i + 2)) * 0.5,
+      );
+      const bendB = Math.abs(
+        (y01 + y10) - (yAt(j - 1, i + 2) + yAt(j + 2, i - 1)) * 0.5,
+      );
+
+      let flip: boolean;
+      if (Math.abs(bendA - bendB) > 0.035) {
+        flip = bendA < bendB;
+      } else {
+        const wxKey = Math.round((x0 + j * cell) * 2);
+        const wzKey = Math.round((z0 + i * cell) * 2);
+        flip = vtxHash(wxKey, wzKey, 73) > 0.5;
+      }
+
+      if (flip) {
+        indices[ptr++] = v00;
+        indices[ptr++] = v01;
+        indices[ptr++] = v11;
+        indices[ptr++] = v00;
+        indices[ptr++] = v11;
+        indices[ptr++] = v10;
+      } else {
+        indices[ptr++] = v00;
+        indices[ptr++] = v01;
+        indices[ptr++] = v10;
+        indices[ptr++] = v10;
+        indices[ptr++] = v01;
+        indices[ptr++] = v11;
+      }
+    }
+  }
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute("position", new THREE.BufferAttribute(vPos, 3));
+  indexed.setIndex(new THREE.BufferAttribute(indices, 1));
+
+  // Non-indexed so every triangle owns crisp flat normals & colors.
+  const flat = indexed.toNonIndexed();
+  indexed.dispose();
   flat.computeVertexNormals();
 
   const pos = flat.attributes.position;
@@ -144,11 +312,23 @@ export function buildPatch(
   const colors = new Float32Array(pos.count * 3);
   const midX = x0 + size / 2;
   const midZ = z0 + size / 2;
+  const inv2Cell = 1 / (2 * cell);
   for (let v = 0; v < pos.count; v += 3) {
+    const qIdx = (v / 6) | 0;
+    const qj = (qIdx / seg) | 0;
+    const qi = qIdx - qj * seg;
+    const j0 = qj > 0 ? qj - 1 : 0;
+    const j1 = qj + 1 <= seg ? qj + 1 : seg;
+    const i0 = qi > 0 ? qi - 1 : 0;
+    const i1 = qi + 1 <= seg ? qi + 1 : seg;
+    const gx = (grid[j1 * n + qi] - grid[j0 * n + qi]) * inv2Cell;
+    const gz = (grid[qj * n + i1] - grid[qj * n + i0]) * inv2Cell;
+    const macroNY = 1 / Math.hypot(gx, gz, 1);
+
     const x = midX + (pos.getX(v) + pos.getX(v + 1) + pos.getX(v + 2)) / 3;
     const y = (pos.getY(v) + pos.getY(v + 1) + pos.getY(v + 2)) / 3;
     const z = midZ + (pos.getZ(v) + pos.getZ(v + 1) + pos.getZ(v + 2)) / 3;
-    const [r, g, b] = faceColor(x, y, z, nor.getY(v), trailDistance(x, z));
+    const [r, g, b] = faceColor(x, y, z, nor.getY(v), trailDistance(x, z), macroNY);
     for (let k = 0; k < 3; k++) {
       colors[(v + k) * 3] = r;
       colors[(v + k) * 3 + 1] = g;
@@ -157,7 +337,7 @@ export function buildPatch(
   }
   flat.setAttribute("color", new THREE.BufferAttribute(colors, 3));
 
-  if (tier !== 0) {
+  if (tier === 2) {
     return {
       key,
       x0,
@@ -169,10 +349,33 @@ export function buildPatch(
       heights: null,
       trees: null,
       boulders: null,
+      crags: null,
     };
   }
 
-  const surface: SurfaceGrid = { x0, z0, cell, n, heights: grid };
+  if (tier === 1) {
+    return {
+      key,
+      x0,
+      z0,
+      size,
+      tier,
+      geometry: flat,
+      grid: null,
+      heights: null,
+      trees: null,
+      boulders: null,
+      crags: scatterChunkCrags(x0, z0),
+    };
+  }
+
+  const surface: SurfaceGrid = {
+    x0,
+    z0,
+    cell: physCell,
+    n: physN,
+    heights: physGrid!,
+  };
   registerSurface(key, surface);
   const { trees, boulders } = scatterChunkProps(x0, z0);
   return {
@@ -183,9 +386,10 @@ export function buildPatch(
     tier,
     geometry: flat,
     grid: surface,
-    heights: Array.from(grid),
+    heights: Array.from(physGrid!),
     trees,
     boulders,
+    crags: scatterChunkCrags(x0, z0),
   };
 }
 
@@ -197,9 +401,8 @@ export function disposePatch(build: PatchBuild): void {
 }
 
 // ---------------------------------------------------------------------------
-// Streamed prop geometry — the clump-tree / boulder pattern from
-// props.tsx, rebuilt locally so this module never fights the authored
-// world-0 scatter files (parallel-work ground rule).
+// Streamed prop geometry — sculpted `low-poly-2.png` geodesic icosphere trees
+// & angular crystalline boulders.
 // ---------------------------------------------------------------------------
 
 function flatFacet(geo: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -228,60 +431,121 @@ function mergedOrThrow(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return merged;
 }
 
-/** Clump canopy tree — multi-shaded canopy lobes (#d6d6d6..#ffffff) so
- *  per-instance world tint rides instanceColor with natural inner AO;
- *  flared roots, trunk, and forked limbs keep dark bark. Origin at base. */
+/** `low-poly-2.png` Geodesic Icosphere Tree: leaning faceted trunk + 2 angled
+ *  branch stubs + 4 bold, cleanly separated `IcosahedronGeometry(1, 1)` puffs
+ *  so every triangle facet catches warm golden light & cool lavender shade. */
 const streamTreeGeometry = mergedOrThrow([
-  paint(flatFacet(new THREE.ConeGeometry(0.42, 0.55, 6)), "#58402d")
-    .translate(0, 0.22, 0),
-  paint(flatFacet(new THREE.CylinderGeometry(0.15, 0.27, 2.05, 7)), "#5a4634")
-    .translate(0, 1.0, 0)
-    .rotateZ(0.08),
-  paint(flatFacet(new THREE.CylinderGeometry(0.08, 0.14, 1.05, 5)), "#5a4634")
-    .rotateZ(-0.55)
-    .translate(0.3, 1.9, 0.08),
-  paint(flatFacet(new THREE.CylinderGeometry(0.07, 0.12, 0.95, 5)), "#5a4634")
-    .rotateZ(0.5)
-    .rotateY(0.9)
-    .translate(-0.24, 2.05, -0.14),
-  paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#dcdcdc")
-    .scale(1.22, 0.88, 1.15)
-    .translate(0, 2.25, 0),
-  paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#f2f2f2")
-    .scale(0.95, 0.78, 0.98)
-    .translate(0.56, 2.68, 0.24),
+  paint(flatFacet(new THREE.CylinderGeometry(0.14, 0.28, 2.25, 6)), "#7a5842")
+    .translate(0, 1.08, 0)
+    .rotateZ(0.09),
+  paint(flatFacet(new THREE.CylinderGeometry(0.06, 0.12, 0.9, 5)), "#7a5842")
+    .rotateZ(-0.62)
+    .translate(0.28, 1.65, 0.05),
+  paint(flatFacet(new THREE.CylinderGeometry(0.055, 0.1, 0.8, 5)), "#7a5842")
+    .rotateZ(0.56)
+    .rotateY(0.8)
+    .translate(-0.22, 1.85, -0.1),
   paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#eaeaea")
-    .scale(0.9, 0.74, 0.92)
-    .translate(-0.52, 2.62, -0.22),
-  paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#f7f7f7")
-    .scale(0.82, 0.72, 0.85)
-    .translate(0.16, 2.95, -0.46),
+    .scale(1.18, 1.05, 1.15)
+    .translate(-0.38, 2.72, 0.14),
+  paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#f4f4f4")
+    .scale(1.06, 0.98, 1.04)
+    .translate(0.56, 2.66, -0.18),
+  paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#ededed")
+    .scale(0.94, 0.9, 0.96)
+    .translate(0.08, 2.58, 0.56),
   paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#ffffff")
-    .scale(0.86, 0.74, 0.86)
-    .translate(-0.12, 3.38, 0.08),
+    .scale(1.12, 1.04, 1.1)
+    .translate(0.06, 3.46, -0.06),
 ]);
 
-/** 3-shard angular boulder cluster — per-instance slate/sand tint. */
+/** 3-shard angular crystalline boulder cluster (`low-poly-3.png`). */
 const streamBoulderGeometry = mergedOrThrow([
-  paint(flatFacet(new THREE.IcosahedronGeometry(1.05, 0)), "#ffffff")
-    .scale(1.12, 0.88, 1.0),
-  paint(flatFacet(new THREE.DodecahedronGeometry(0.72, 0)), "#e4e4e4")
+  paint(flatFacet(new THREE.IcosahedronGeometry(1.08, 0)), "#ffffff")
+    .scale(1.15, 0.92, 1.02),
+  paint(flatFacet(new THREE.DodecahedronGeometry(0.74, 0)), "#e8e8e8")
     .rotateY(0.8)
-    .translate(0.55, -0.14, 0.28),
-  paint(flatFacet(new THREE.OctahedronGeometry(0.62, 0)), "#ededed")
+    .translate(0.56, -0.14, 0.28),
+  paint(flatFacet(new THREE.IcosahedronGeometry(0.64, 0)), "#f0f0f0")
     .rotateZ(0.45)
     .translate(-0.48, -0.18, -0.24),
 ]);
 
-/** One shared toon material for every streamed prop instance. */
-export const streamPropMaterial = new THREE.MeshToonMaterial({
+/** Clean, architectural `low-poly-3.png` 3D Angular Rock Monolith:
+ *  a 5-sided sheared flat-plane rock block + 1 angled flanking wedge
+ *  (only 28 large, crisp planar triangles — zero jagged micro-crumple!). */
+export function buildChiseledCragGeometry(seed = 1): THREE.BufferGeometry {
+  const buildCleanBlock = (
+    sides: number,
+    wScale: number,
+    hScale: number,
+    shearX: number,
+    shearZ: number,
+    salt: number,
+    hex: string,
+  ): THREE.BufferGeometry => {
+    const verts: number[] = [];
+    const idx: number[] = [];
+    // Single clean base-to-crest wall ring (`rings = 1`) -> large flat rock faces!
+    for (let r = 0; r <= 1; r++) {
+      const v = r;
+      const taper = 1.08 - v * 0.28;
+      const yBase = (v - 0.36) * hScale;
+      for (let s = 0; s < sides; s++) {
+        const ang =
+          (s / sides) * Math.PI * 2 +
+          salt * 0.5 +
+          (vtxHash(0, s, salt + 3) - 0.5) * 0.22;
+        const rad = wScale * taper * (0.82 + 0.34 * vtxHash(0, s, salt + 17));
+        const x = Math.cos(ang) * rad + v * shearX;
+        const z = Math.sin(ang) * rad + v * shearZ;
+        // Clean tilted top bevel plane (`low-poly-3.png` sheared slab top)
+        const y = yBase + (r === 1 ? x * 0.22 - z * 0.16 : 0);
+        verts.push(x, y, z);
+      }
+    }
+    const topCenter = 2 * sides;
+    verts.push(shearX * 0.9, 0.72 * hScale, shearZ * 0.9);
+    const botCenter = topCenter + 1;
+    verts.push(0, -0.4 * hScale, 0);
+
+    for (let s = 0; s < sides; s++) {
+      const sn = (s + 1) % sides;
+      const a = s;
+      const b = sn;
+      const c = sides + s;
+      const d = sides + sn;
+      idx.push(a, c, b, b, c, d);
+      idx.push(topCenter, d, c);
+      idx.push(botCenter, a, b);
+    }
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+    g.setIndex(idx);
+    return paint(flatFacet(g), hex);
+  };
+
+  return mergedOrThrow([
+    buildCleanBlock(5, 1.0, 2.1, 0.18, 0.24, seed * 13 + 1, "#ffffff"),
+    buildCleanBlock(4, 0.68, 1.42, -0.12, 0.18, seed * 13 + 7, "#f2f1f8")
+      .translate(0.58, -0.26, 0.2),
+  ]);
+}
+
+const streamCragGeometry = buildChiseledCragGeometry(3);
+
+/** Velvety matte flat-shaded PBR material for streamed props. */
+export const streamPropMaterial = createLowPolyMaterial({
   vertexColors: true,
-  gradientMap,
+  roughness: 0.88,
+  metalness: 0.01,
 });
 /** Shared prop geometries (module scope — one upload, every chunk). */
 export const STREAM_GEOMETRY = {
   tree: streamTreeGeometry,
   boulder: streamBoulderGeometry,
+  crag: streamCragGeometry,
 } as const;
 
 // The Cloud-Ring portal's lane — scatter keeps clear of it (the ring
@@ -405,4 +669,51 @@ function scatterChunkProps(
     });
   }
   return { trees, boulders };
+}
+
+/** Deterministic 3D `low-poly-3.png` cliff-crag massif scatter on steep
+ *  mountain flanks & alpine ridges for streamed archipelago islands
+ *  (Tier 0 & Tier 1; World 0's origin island uses authored CLIFF_OUTCROPS). */
+function scatterChunkCrags(x0: number, z0: number): BoulderInstance[] {
+  const crags: BoulderInstance[] = [];
+  const world = resolveWorld(getActiveIndex());
+  const originIsland = getActiveIndex() === 0;
+  const cliffSlate = new THREE.Color(world.palette.terrain.cliffSlate);
+  const cliffHigh = new THREE.Color(world.palette.terrain.cliffHigh);
+  const rng = chunkRng(world.seed ^ 0x51f3, x0 | 0, z0 | 0);
+
+  for (let k = 0; k < 56 && crags.length < 9; k++) {
+    const x = x0 + rng() * CHUNK;
+    const z = z0 + rng() * CHUNK;
+    if (originIsland && x * x + z * z < 340 * 340) continue;
+    if (Math.hypot(x - PORTAL_LANE.x, z - PORTAL_LANE.z) < PORTAL_LANE.clearance)
+      continue;
+    const h = terrainHeight(x, z);
+    if (h < 16 || h > 118) continue;
+    const e = 1.5;
+    const gx = (terrainHeight(x + e, z) - terrainHeight(x - e, z)) / (2 * e);
+    const gz = (terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e);
+    const len = Math.hypot(gx, gz, 1);
+    const ny = 1 / len;
+    if (ny > 0.48) continue;
+
+    const nx = -gx / len;
+    const nz = -gz / len;
+    const outwardYaw = Math.atan2(nx, nz) + (rng() - 0.5) * 0.3;
+    const sx = 3.8 + rng() * 3.6;
+    const sy = 4.4 + rng() * 5.2;
+    const sz = 3.2 + rng() * 3.0;
+    const base = h > 62 ? cliffHigh : cliffSlate;
+    crags.push({
+      x: x - nx * (sz * 0.56),
+      y: h - sy * 0.32,
+      z: z - nz * (sz * 0.56),
+      rotY: outwardYaw,
+      sx,
+      sy,
+      sz,
+      tint: jitterTint(rng, base),
+    });
+  }
+  return crags;
 }

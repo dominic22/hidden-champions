@@ -131,10 +131,10 @@ export const WORLDS: readonly WorldDef[] = [
     },
     palette: {
       terrain: {
-        cliffSlate: "#8e8ca6",
-        cliffHigh: "#b6b4c7",
-        cliffDeep: "#73718d",
-        cliffWarm: "#9e94a8",
+        cliffSlate: "#d2cfe0",
+        cliffHigh: "#efedf6",
+        cliffDeep: "#a4a0ba",
+        cliffWarm: "#e8dfd6",
         trail: "#b86443",
         trailEdge: "#9c5336",
         riverBed: "#7ea398",
@@ -145,8 +145,8 @@ export const WORLDS: readonly WorldDef[] = [
         meadowSun: "#86c657",
         terrace: "#a4b856",
         ochreShelf: "#cab06a",
-        scree: "#b8b3c2",
-        snow: "#f4f6fb",
+        scree: "#d6d3e0",
+        snow: "#fafbff",
       },
       sky: {
         zenith: "#1b5ca8",

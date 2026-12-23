@@ -6,14 +6,14 @@ import * as THREE from "three";
 export const PALETTE = {
   /** Terrain (§2.2 — slope + elevation rules, per flat face). */
   terrain: {
-    cliffSlate: "#8e8ca6",
-    cliffHigh: "#b6b4c7",
+    cliffSlate: "#d2cfe0",
+    cliffHigh: "#efedf6",
     trail: "#b86443",
     sand: "#ead5a7",
     meadow: "#72b650",
     terrace: "#a4b856",
     ochreShelf: "#cab06a",
-    snow: "#f4f6fb",
+    snow: "#fafbff",
   },
   /** Sky & water (§2.1). `haze` is the fog color — the HUD's backdrop. */
   skyZenith: "#1b5ca8",
@@ -66,14 +66,56 @@ export const PALETTE = {
   },
 } as const;
 
-// Shared 4-step cel/toon ramp across world, water, character, gear, and POIs.
+// Shared smooth ramp fallback (legacy compatibility) + primary low-poly
+// diorama PBR material factory (`low-poly-2.png`, `low-poly-3.png`):
+// velvety matte flat-shaded polygons (`flatShading: true`, high roughness,
+// zero 4-band NearestFilter cel-stepping).
 const ramp = new THREE.DataTexture(
   new Uint8Array([112, 168, 218, 255]),
   4,
   1,
   THREE.RedFormat,
 );
-ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+ramp.minFilter = ramp.magFilter = THREE.LinearFilter;
 ramp.colorSpace = THREE.NoColorSpace;
 ramp.needsUpdate = true;
 export const gradientMap = ramp;
+
+// Three.js 0.186+ `PCFShadowMap` (`three.module.js` strips comments & blank
+// lines) rotates 5 Vogel taps per pixel via `interleavedGradientNoise(gl_FragCoord.xy)`,
+// causing screen-space pixelated stipple on walls & low-poly facets. Patch
+// `ShaderChunk.shadowmap_pars_fragment` once via whitespace-agnostic regex to a
+// deterministic, zero-noise 3x3 Tent B-spline hardware-PCF kernel (36 bilinear
+// comparisons, zero `gl_FragCoord` noise -> smooth studio shadows).
+const PCF_SMOOTH_BSPLINE = `float dx = radius;
+float dy = radius;
+vec2 uv = shadowCoord.xy;
+float zRef = shadowCoord.z;
+shadow = (
+	texture( shadowMap, vec3( uv + vec2( -dx, -dy ), zRef ) ) +
+	texture( shadowMap, vec3( uv + vec2( 0.0, -dy ), zRef ) ) * 2.0 +
+	texture( shadowMap, vec3( uv + vec2(  dx, -dy ), zRef ) ) +
+	texture( shadowMap, vec3( uv + vec2( -dx, 0.0 ), zRef ) ) * 2.0 +
+	texture( shadowMap, vec3( uv,                    zRef ) ) * 4.0 +
+	texture( shadowMap, vec3( uv + vec2(  dx, 0.0 ), zRef ) ) * 2.0 +
+	texture( shadowMap, vec3( uv + vec2( -dx,  dy ), zRef ) ) +
+	texture( shadowMap, vec3( uv + vec2( 0.0,  dy ), zRef ) ) * 2.0 +
+	texture( shadowMap, vec3( uv + vec2(  dx,  dy ), zRef ) )
+) * 0.0625;`;
+
+THREE.ShaderChunk.shadowmap_pars_fragment =
+  THREE.ShaderChunk.shadowmap_pars_fragment.replace(
+    /float\s+phi\s*=\s*interleavedGradientNoise\s*\([\s\S]*?\)\s*\*\s*0\.2\s*;/,
+    PCF_SMOOTH_BSPLINE,
+  );
+
+export function createLowPolyMaterial(
+  params: THREE.MeshStandardMaterialParameters = {},
+): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    flatShading: true,
+    roughness: 0.88,
+    metalness: 0.02,
+    ...params,
+  });
+}

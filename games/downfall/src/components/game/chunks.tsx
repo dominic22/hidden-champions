@@ -38,17 +38,17 @@ import {
 } from "@react-three/rapier";
 import * as THREE from "three";
 
-import { gradientMap } from "@/lib/palette";
+import { createLowPolyMaterial } from "@/lib/palette";
 import { playerTracking } from "@/lib/player";
 import { useGameStore } from "@/lib/store";
 import { WORLD } from "@/lib/terrain";
 import {
   CHUNK,
   CHUNK_RADIUS,
+  COLLIDER_SEGMENTS,
   STREAM_GEOMETRY,
   TILE,
   TILE_RADIUS,
-  TIER_SEGMENTS,
   buildPatch,
   chunkCoords,
   disposePatch,
@@ -65,75 +65,15 @@ const BUILD_BUDGET_MS = 6;
 
 const CHUNKS_PER_TILE = TILE / CHUNK;
 
-/** One shared terrain material for every streamed patch: vertex colors
- * carry the per-face palette, while a world-space procedural micro-detail
- * shader adds crisp rock fissures/strata on steep cliffs, grass-blade
- * stipple on meadows, pebble grain on trails, and snow-crust sparkle. */
-const terrainMaterial = (() => {
-  const mat = new THREE.MeshToonMaterial({
-    vertexColors: true,
-    gradientMap,
-  });
-  mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vTerrainWorldPos;
-        varying float vTerrainUp;`,
-      )
-      .replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
-        vTerrainWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-        vTerrainUp = normalize(mat3(modelMatrix) * objectNormal).y;`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vTerrainWorldPos;
-        varying float vTerrainUp;
-
-        float terrainHash(vec2 p) {
-          p = fract(p * vec2(123.34, 456.21));
-          p += dot(p, p + 45.32);
-          return fract(p.x * p.y);
-        }
-        float terrainNoise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          vec2 u = f * f * (3.0 - 2.0 * f);
-          return mix(
-            mix(terrainHash(i), terrainHash(i + vec2(1.0, 0.0)), u.x),
-            mix(terrainHash(i + vec2(0.0, 1.0)), terrainHash(i + vec2(1.0, 1.0)), u.x),
-            u.y
-          );
-        }`,
-      )
-      .replace(
-        "#include <opaque_fragment>",
-        `float steepMask = 1.0 - smoothstep(0.56, 0.72, vTerrainUp);
-        // Steep cliffs: horizontal sedimentary bedding + vertical rock fissures + mossy waterline
-        float nWarp = terrainNoise(vTerrainWorldPos.xz * 0.22);
-        float strataLine = sin(vTerrainWorldPos.y * 2.35 + nWarp * 4.2);
-        float fissure = smoothstep(0.78, 0.96, abs(sin((vTerrainWorldPos.x * 0.72 - vTerrainWorldPos.z * 0.68) + nWarp * 3.1)));
-        float rockDetail = strataLine * 0.055 - fissure * 0.095;
-        float dampMoss = steepMask * (1.0 - smoothstep(2.4, 7.2, vTerrainWorldPos.y)) * terrainNoise(vTerrainWorldPos.xz * 0.65);
-
-        // Flat ground: multi-scale grass blade / gravel / snow-crystal stipple
-        float fineGrain = terrainNoise(vTerrainWorldPos.xz * 1.85) - 0.5;
-        float patchGrain = terrainNoise(vTerrainWorldPos.xz * 0.42 + 11.7) - 0.5;
-        float groundDetail = (fineGrain * 0.075 + patchGrain * 0.05) * (1.0 - steepMask);
-
-        outgoingLight *= (1.0 + rockDetail * steepMask + groundDetail);
-        outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.68, 0.86, 0.70), dampMoss * 0.48);
-        #include <opaque_fragment>`,
-      );
-  };
-  mat.customProgramCacheKey = () => "downfall-terrain-microdetail-v3";
-  return mat;
-})();
+/** Velvety matte flat-shaded PBR terrain material (`low-poly-2.png`,
+ * `low-poly-3.png`): zero cel-band quantization, zero pixel-grain noise —
+ * every irregular polygon catches continuous warm sunlight & cool lavender
+ * sky fill cleanly. */
+const terrainMaterial = createLowPolyMaterial({
+  vertexColors: true,
+  roughness: 0.92,
+  metalness: 0.01,
+});
 
 // Instanced-scatter scratch (the props.tsx pattern — zero per-frame
 // allocation).
@@ -267,6 +207,32 @@ function StreamBoulders({ instances }: { instances: BoulderInstance[] }) {
   );
 }
 
+function StreamCrags({ instances }: { instances: BoulderInstance[] }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const im = mesh.current;
+    if (!im) return;
+    instances.forEach((b, i) => {
+      scratch.p.set(b.x, b.y, b.z);
+      scratch.q.setFromAxisAngle(UP, b.rotY);
+      scratch.s.set(b.sx, b.sy, b.sz);
+      scratch.m.compose(scratch.p, scratch.q, scratch.s);
+      im.setMatrixAt(i, scratch.m);
+      im.setColorAt(i, b.tint);
+    });
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  }, [instances]);
+  return (
+    <instancedMesh
+      ref={mesh}
+      args={[STREAM_GEOMETRY.crag, streamPropMaterial, instances.length]}
+      castShadow
+      receiveShadow
+    />
+  );
+}
+
 /** A full-detail chunk: mesh + streamed scatter + the one fixed body
  * per chunk (chord-exact heightfield + trunk/boulder colliders).
  * The heightfield matrix, the rendered mesh and the analytic landing
@@ -277,16 +243,18 @@ function FullPatch({ build }: { build: PatchBuild }) {
   const midZ = build.z0 + build.size / 2;
   const trees = build.trees ?? [];
   const boulders = build.boulders ?? [];
+  const crags = build.crags ?? [];
   return (
     <group>
       <PatchMesh build={build} />
       {trees.length > 0 && <StreamTrees instances={trees} />}
       {boulders.length > 0 && <StreamBoulders instances={boulders} />}
+      {crags.length > 0 && <StreamCrags instances={crags} />}
       <RigidBody type="fixed" colliders={false} position={[midX, 0, midZ]}>
         <HeightfieldCollider
           args={[
-            TIER_SEGMENTS[0],
-            TIER_SEGMENTS[0],
+            COLLIDER_SEGMENTS,
+            COLLIDER_SEGMENTS,
             build.heights!,
             { x: build.size, y: 1, z: build.size },
           ]}
@@ -436,7 +404,12 @@ export function Chunks() {
         build.tier === 0 ? (
           <FullPatch key={build.key} build={build} />
         ) : (
-          <PatchMesh key={build.key} build={build} />
+          <group key={build.key}>
+            <PatchMesh build={build} />
+            {build.crags && build.crags.length > 0 && (
+              <StreamCrags instances={build.crags} />
+            )}
+          </group>
         ),
       )}
     </group>

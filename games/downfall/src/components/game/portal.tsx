@@ -20,7 +20,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-import { gradientMap, PALETTE } from "@/lib/palette";
+import { createLowPolyMaterial, PALETTE } from "@/lib/palette";
 import { SEA_FLOOR } from "@/lib/terrain";
 import { RING } from "@/lib/worlds";
 
@@ -217,9 +217,10 @@ function buildPortal(): {
   };
 }
 
-const toonMat = new THREE.MeshToonMaterial({
+const toonMat = createLowPolyMaterial({
   vertexColors: true,
-  gradientMap,
+  roughness: 0.86,
+  metalness: 0.04,
 });
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 const discMat = new THREE.MeshBasicMaterial({

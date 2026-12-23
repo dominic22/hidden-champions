@@ -6,8 +6,12 @@ import * as THREE from "three";
 
 import { useGameStore } from "@/lib/store";
 import { playerTracking } from "@/lib/player";
+import { SEA_LEVEL } from "@/lib/terrain";
 import {
+  CAMERA_CLEARANCE,
+  cameraFloorAt,
   cameraOrbit,
+  occludeBoom,
   orbitOffset,
   MOUSE_SENS,
   PITCH_MIN,
@@ -37,12 +41,17 @@ const viewDir = new THREE.Vector3();
 // Smoothed follow camera for the active controller (character or
 // flight). The mouse orbits it around the player (state and math in
 // lib/camera.ts): yaw swings the view around, pitch tilts it from a
-// horizon read to near top-down; the follow smoothing is the shipped
-// one, and an untouched mouse keeps each phase's §3.2 home framing.
-// Movement input is camera-relative (ecctrl reads the camera's world
-// direction), so the orbit yaw re-frames grounded WASD by itself; the
-// flight controller (airborne.tsx) banks the craft's own left/right
-// instead, so no orbit angle can invert a held turn.
+// skyward below-the-horizon read to near top-down; the follow
+// smoothing is the shipped one, and an untouched mouse keeps each
+// phase's §3.2 home framing. The boom collides with the world
+// (lib/camera.ts occludeBoom + the per-frame cameraFloorAt clamp
+// below): orbiting next to a hill rides its wall instead of showing
+// the hollow inside, and pitching skyward while low parks just above
+// the surface. Movement input is camera-relative (ecctrl reads the
+// camera's world direction), so the orbit yaw re-frames grounded
+// WASD by itself; the flight controller (airborne.tsx) banks the
+// craft's own left/right instead, so no orbit angle can invert a
+// held turn.
 export function CameraRig() {
   const gl = useThree((s) => s.gl);
   const phase = useGameStore((s) => s.phase);
@@ -140,8 +149,31 @@ export function CameraRig() {
     const k =
       SMOOTHING *
       THREE.MathUtils.clamp(playerTracking.moveSpeed / 24, 1, SMOOTHING_MAX);
+    // The boom: the phase's home offset, pulled in against the world
+    // before the smoothing (lib/camera.ts occludeBoom) — the camera
+    // never enters a hill, and terrain rising behind it keeps the
+    // §3.2 framing on the player. `sea`: the one-sided sea plane
+    // joins the floor only while the player rides above it — a
+    // submerged camera keeps the shipped see-through wading read.
+    const sea = playerTracking.pos.y >= SEA_LEVEL;
     orbitOffset(target).add(playerTracking.pos);
+    occludeBoom(playerTracking.pos, target, target, sea);
     camera.position.lerp(target, 1 - Math.exp(-k * delta));
+    // The hard floor: the follow lerp's chord can cut through a hill
+    // between two clear targets (a fast yaw swing) — this catches it
+    // every frame, and lifts the floor-crowded boom points (pitching
+    // skyward while standing) to just above the surface. The deck
+    // reference is the player's height (cameraFloorAt): the clamp
+    // holds above the deck the player stands on, whatever the
+    // smoothed camera's own height.
+    const floorY =
+      cameraFloorAt(
+        camera.position.x,
+        camera.position.z,
+        playerTracking.pos.y,
+        sea,
+      ) + CAMERA_CLEARANCE;
+    if (camera.position.y < floorY) camera.position.y = floorY;
 
     // §3.2 look bias + FOV, eased toward the phase's home. The bias
     // projects on the camera's live horizontal view direction, so it

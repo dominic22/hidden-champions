@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-import { gradientMap, PALETTE } from "@/lib/palette";
+import { createLowPolyMaterial, PALETTE } from "@/lib/palette";
 
 // Iteration-2 Multi-Row Feathered Falcon Wingsuit (`04-jumpsuit.png`, `wingsuite.png`):
 // - Anchored directly along the Skyfarer's settled dive-pose sleeve & flank
@@ -25,9 +25,10 @@ const suitColors = {
   rust: new THREE.Color(PALETTE.character.featherRust),
 };
 
-const suitMaterial = new THREE.MeshToonMaterial({
+const suitMaterial = createLowPolyMaterial({
   vertexColors: true,
-  gradientMap,
+  roughness: 0.85,
+  metalness: 0.02,
   side: THREE.DoubleSide,
 });
 

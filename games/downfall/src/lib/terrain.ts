@@ -53,6 +53,11 @@ export const WORLD = {
 /** The endless seabed (metres). Wading depth under the 2.4 m sea —
  *  the "no fail state" rule extends to open water. */
 export const SEA_FLOOR = -2.5;
+/** The sea's surface (m) — the water planes (components/game/water.tsx),
+ *  the shore-hugging props (components/game/pois.tsx), and the camera's
+ *  splash floor (lib/camera.ts) all share the one level. Lives here
+ *  beside SEA_FLOOR: the lib owns the world's vertical truths. */
+export const SEA_LEVEL = 2.4;
 /** Lattice cell pitch (m) — guarantees open sea between islands:
  *  min centre distance 562 m > origin 255 + island 270 + gap. */
 const ISLAND_CELL = 1220;
@@ -65,6 +70,12 @@ const PORTAL_LANE = { x: RING.x, z: RING.z, clearance: 26 } as const;
 function smoothstep(x: number, lo: number, hi: number): number {
   const t = Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
   return t * t * (3 - 2 * t);
+}
+
+/** Crisp linear ramp in [0, 1] — produces sharp geometric cliff rims & toes
+ *  (`low-poly-2.png`, `low-poly-3.png`) instead of rounded S-curve domes! */
+function linearRamp(x: number, lo: number, hi: number): number {
+  return Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
 }
 
 /** Deterministic 2D hash in [0, 1) — zero state, fast sin-free integer mix. */
@@ -90,12 +101,146 @@ function valueNoise(x: number, z: number): number {
   return v * 2 - 1;
 }
 
-/** Ridged multifractal 2D noise in [0, 1] — carves sharp rock ribs & crags. */
-function ridgedNoise(x: number, z: number): number {
-  const r1 = 1 - Math.abs(valueNoise(x, z));
-  const r2 = 1 - Math.abs(valueNoise(x * 2.13 + 17.3, z * 2.13 - 9.1));
-  const r3 = 1 - Math.abs(valueNoise(x * 4.37 - 5.7, z * 4.37 + 23.4));
-  return r1 * r1 * 0.58 + r2 * r2 * 0.29 + r3 * 0.13;
+// Precomputed 16-direction rotation LUT for zero-trig `chiseledRock` &
+// 5-plane asymmetric polyhedral normal table for `polyhedralPeak`!
+const COS16 = new Float64Array(16);
+const SIN16 = new Float64Array(16);
+for (let i = 0; i < 16; i++) {
+  const a = (i * Math.PI * 2) / 16 + 0.19;
+  COS16[i] = Math.cos(a);
+  SIN16[i] = Math.sin(a);
+}
+const POLY5_ANGLES = [0.0, 1.19, 2.46, 3.79, 5.08];
+const POLY5_INVR = [1.18, 0.94, 1.12, 0.91, 1.06];
+const POLY5_X = POLY5_ANGLES.map((a, i) => Math.cos(a) * POLY5_INVR[i]);
+const POLY5_Z = POLY5_ANGLES.map((a, i) => Math.sin(a) * POLY5_INVR[i]);
+
+/** Piecewise-planar Voronoi rock-wedge field (`low-poly-3.png`):
+ *  each jittered cell defines an asymmetric, rotated 4-face angular rock
+ *  pyramid; taking the maximum over the 3x3 cell neighborhood produces
+ *  100% C0-continuous interlocking flat rock slabs meeting along razor-sharp
+ *  straight diagonal creases! Zero runtime trig calls via `COS16`/`SIN16`. */
+function chiseledRock(x: number, z: number): number {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  let best = -1;
+  for (let dz = -1; dz <= 1; dz++) {
+    const cz = iz + dz;
+    for (let dx = -1; dx <= 1; dx++) {
+      const cxCell = ix + dx;
+      const jx = cxCell + 0.22 + hash2(cxCell * 3 + 1, cz * 5 - 3) * 0.56;
+      const jz = cz + 0.22 + hash2(cxCell * 7 - 5, cz * 3 + 7) * 0.56;
+      const rx = x - jx;
+      const rz = z - jz;
+
+      const dir = ((Math.imul(cxCell, 73856093) ^ Math.imul(cz, 19349663)) >>> 0) & 15;
+      const ca = COS16[dir];
+      const sa = SIN16[dir];
+      const ux = rx * ca + rz * sa;
+      const uz = -rx * sa + rz * ca;
+
+      const peakH = 0.72 + hash2(cxCell * 17 - 3, cz * 19 + 5) * 0.28;
+      const ax = ux >= 0 ? ux * 0.86 : -ux * 1.08;
+      const az = uz >= 0 ? uz * 1.04 : -uz * 0.84;
+      const prism =
+        peakH - ((ax > az ? ax : az) + 0.16 * (Math.abs(ux) + Math.abs(uz)));
+      if (prism > best) best = prism;
+    }
+  }
+  return best;
+}
+
+/** Concave-cirque polyhedral alpine horn (`low-poly-3.png`):
+ *  Intersection of 5 asymmetric planes around `(px, pz)` sculpted with a
+ *  hollow-ground Matterhorn profile (`(1 - maxPlane)^1.36`) so adjacent
+ *  cirque faces pinch inward along razor-sharp arête ridges! */
+function polyhedralPeak(
+  x: number,
+  z: number,
+  px: number,
+  pz: number,
+  radius: number,
+  height: number,
+  _sides: number,
+  phase: number,
+  elongX = 1,
+  elongZ = 1,
+): number {
+  const dx = (x - px) / elongX;
+  const dz = (z - pz) / elongZ;
+  if (Math.abs(dx) > radius * 1.15 || Math.abs(dz) > radius * 1.15) return 0;
+
+  const dir = ((phase * 2.546479) | 0) & 15;
+  const ca = COS16[dir];
+  const sa = SIN16[dir];
+  const rx = (dx * ca + dz * sa) / radius;
+  const rz = (-dx * sa + dz * ca) / radius;
+
+  let maxPlane = rx * POLY5_X[0] + rz * POLY5_Z[0];
+  const p1 = rx * POLY5_X[1] + rz * POLY5_Z[1];
+  if (p1 > maxPlane) maxPlane = p1;
+  const p2 = rx * POLY5_X[2] + rz * POLY5_Z[2];
+  if (p2 > maxPlane) maxPlane = p2;
+  const p3 = rx * POLY5_X[3] + rz * POLY5_Z[3];
+  if (p3 > maxPlane) maxPlane = p3;
+  const p4 = rx * POLY5_X[4] + rz * POLY5_Z[4];
+  if (p4 > maxPlane) maxPlane = p4;
+
+  if (maxPlane >= 1) return 0;
+  const t = 1 - maxPlane;
+  return height * t * Math.sqrt(t);
+}
+
+/** Interlocking CSG union (`Math.max`) of steep, spiky flat-planed limestone
+ *  pyramids, needle gendarmes, and canyon-wall spires along Windcrag's
+ *  West & East Chasm Ranges (`low-poly-3.png`) — zero flat wedding-cake tops! */
+function polyhedralWindcragMassif(x: number, z: number): number {
+  let m = 0;
+  if (x < -22) {
+    // West Chasm Range: towering pointed spires & canyon-rim pyramidal crags
+    m = Math.max(
+      m,
+      // Primary high alpine horns
+      polyhedralPeak(x, z, -142, -108, 78, 184, 5, 0.35, 0.92, 1.12),
+      polyhedralPeak(x, z, -154, -36, 74, 174, 5, 1.18, 0.88, 1.14),
+      polyhedralPeak(x, z, -138, 34, 72, 188, 5, 2.05, 0.9, 1.1),
+      polyhedralPeak(x, z, -146, 96, 66, 166, 5, 0.85, 0.9, 1.06),
+      polyhedralPeak(x, z, -134, 158, 58, 138, 5, 1.65, 0.92, 1.04),
+      // Inner canyon-rim spiky gendarmes (flanking the chasm & rope bridge!)
+      polyhedralPeak(x, z, -88, -78, 46, 138, 5, 1.75),
+      polyhedralPeak(x, z, -84, -14, 44, 132, 5, 2.65),
+      polyhedralPeak(x, z, -92, 54, 42, 128, 5, 0.52),
+      polyhedralPeak(x, z, -118, 134, 46, 126, 5, 2.25),
+      // Outer sea-cliff pyramidal buttresses
+      polyhedralPeak(x, z, -186, -68, 52, 124, 5, 0.95),
+      polyhedralPeak(x, z, -188, 16, 54, 128, 5, 0.55),
+      polyhedralPeak(x, z, -182, 82, 48, 114, 5, 1.95),
+      polyhedralPeak(x, z, -118, -156, 56, 136, 5, 2.35),
+    );
+  }
+  if (x > 22) {
+    // East Chasm Range: towering pointed horns & canyon-rim pyramidal crags
+    m = Math.max(
+      m,
+      // Primary high alpine horns
+      polyhedralPeak(x, z, 144, -102, 80, 188, 5, 0.95, 0.92, 1.12),
+      polyhedralPeak(x, z, 156, -28, 76, 178, 5, 1.85, 0.88, 1.14),
+      polyhedralPeak(x, z, 142, 42, 74, 192, 5, 2.75, 0.9, 1.1),
+      polyhedralPeak(x, z, 148, 106, 66, 162, 5, 0.45, 0.9, 1.06),
+      polyhedralPeak(x, z, 132, 156, 52, 124, 5, 2.15, 0.92, 1.02),
+      // Inner canyon-rim spiky gendarmes (flanking the chasm & trader outpost!)
+      polyhedralPeak(x, z, 92, -70, 46, 140, 5, 2.15),
+      polyhedralPeak(x, z, 88, -6, 44, 136, 5, 1.25),
+      polyhedralPeak(x, z, 94, 58, 42, 130, 5, 0.38),
+      polyhedralPeak(x, z, 122, 132, 44, 122, 5, 1.72),
+      // Outer sea-cliff pyramidal buttresses
+      polyhedralPeak(x, z, 188, -62, 52, 126, 5, 1.35),
+      polyhedralPeak(x, z, 190, 12, 54, 130, 5, 1.55),
+      polyhedralPeak(x, z, 184, 78, 48, 116, 5, 2.55),
+      polyhedralPeak(x, z, 122, -150, 56, 140, 5, 0.65),
+    );
+  }
+  return m;
 }
 
 /** 2-octave FBM in [-1, 1] for botanical / soil / strata organic drift. */
@@ -127,32 +272,34 @@ function landmarkCragMask(x: number, z: number): number {
   return m;
 }
 
-/** Upland silhouette (meadow base + twin canyon ridges + northern headwall
- *  spurs + cove headland − the z-gated lagoon bowl). */
+/** Compact upland benches supporting Windcrag's authored landmarks
+ *  (Bastion, Trader Outpost, Rope Bridge abutments, Tinker Cove headland) —
+ *  kept low (`~54–62 m`) and localized so spiky polyhedral mountain crags
+ *  dominate the skyline instead of flat-topped horizontal wedding cakes! */
 function uplandAt(x: number, z: number): number {
-  const base = 12 * (1 - smoothstep(Math.hypot(x, z), 235, 258));
-
-  const envW = 1 - smoothstep(Math.abs(z - 46), 78, 108);
-  const envE = 1 - smoothstep(Math.abs(z - 38), 68, 102);
-  const west = 126 * envW * Math.exp(-(((x + 118) / 74) ** 4));
-  const east = 143 * envE * Math.exp(-(((x - 122) / 75) ** 4));
-
-  // Secondary flanking alpine crags in the northern highland (-180 < z < -30)
-  // so looking north/east/west frames dramatic mountain silhouettes.
-  const northW =
-    68 *
-    Math.exp(-(((x + 105) ** 2 + (z + 115) ** 2) / (2 * 52 ** 2)));
-  const northE =
-    76 *
-    Math.exp(-(((x - 112) ** 2 + (z + 105) ** 2) / (2 * 54 ** 2)));
+  const base = 13 * (1 - smoothstep(Math.hypot(x, z), 232, 256));
+  // Localized green shelves around Bastion/Bridge-West and Outpost/Bridge-East
+  const westBench =
+    54 *
+    Math.exp(-(((x + 78) / 46) ** 4)) *
+    Math.exp(-(((z - 108) / 48) ** 4));
+  const eastBench =
+    58 *
+    Math.exp(-(((x - 78) / 46) ** 4)) *
+    Math.exp(-(((z - 102) / 46) ** 4));
+  // Low coastal foothills along the outer meadow ring
+  const foothill =
+    22 *
+    (1 - smoothstep(Math.abs(z - 20), 115, 165)) *
+    (Math.exp(-(((x + 108) / 66) ** 2)) + Math.exp(-(((x - 110) / 66) ** 2)));
 
   const head =
-    42 * Math.exp(-(((x - 58) ** 2 + (z - 205) ** 2) / (2 * 22 ** 2)));
+    40 * Math.exp(-(((x - 58) ** 2 + (z - 205) ** 2) / (2 * 22 ** 2)));
   const cove =
     40 *
     smoothstep(z, 140, 165) *
     Math.exp(-(((x - 35) ** 2 + (z - 205) ** 2) / (2 * 52 ** 2)));
-  return base + west + east + northW + northE + head - cove;
+  return base + westBench + eastBench + foothill + head - cove;
 }
 
 /** The authored Windcrag island (world 0's origin island, design §4.1
@@ -169,68 +316,76 @@ function windcragHeight(x: number, z: number): number {
   const d = x - cx(z);
   const edgeW =
     41 +
-    4 * Math.sin(z * 0.008 - 1.05) +
-    2.2 * valueNoise(x * 0.02, z * 0.035);
+    4.5 * Math.sin(z * 0.008 - 1.05) +
+    2.4 * Math.sin(z * 0.016 + 0.7);
   const edgeE =
     20 +
     9 * Math.sin(z * 0.006 + 1.95) -
     8 * Math.exp(-(((z - 205) / 14) ** 2)) +
     10 * smoothstep(z, 208, 226) +
-    2.0 * valueNoise(x * 0.02 + 9.4, z * 0.035);
+    2.2 * Math.sin(z * 0.015 + 2.1);
   const edge = d >= 0 ? edgeE : edgeW;
-  const sgn = d >= 0 ? 1 : -1;
   const dAbs = Math.abs(d);
   const bed = 1.05 + 0.65 * Math.sin(z * 0.021 + 0.6);
   const budget = uplandAt(x, z) - bed;
 
-  const probe = uplandAt(cx(z) + sgn * (edge + 65), z) - bed;
+  // Clean single linear canyon wall rise to the emerald landmark benches —
+  // NO multi-step horizontal wedding-cake layers!
+  const wall = budget * linearRamp(dAbs, edge, edge + 16);
+  let h = bed + wall + rolling * 0.45 * smoothstep(dAbs, edge, edge + 14);
 
-  // Terraced canyon walls: sheer rises to shelves at 38 / 76 / 114 m.
-  let wall = 0;
-  let stackTop = 0;
-  let off = 0;
-  for (const level of [38, 76, 114]) {
-    const g = smoothstep(probe - (level - bed), 4, 14);
-    if (g <= 0) break;
-    const rise = level - bed - stackTop;
-    stackTop += rise * g;
-    wall += rise * g * smoothstep(dAbs, edge + off, edge + off + 10);
-    off += 18;
-  }
-  wall += (budget - stackTop) * smoothstep(dAbs, edge + off, edge + off + 11);
-
-  let h = bed + wall + rolling * smoothstep(dAbs, edge, edge + 11);
-
-  // Stepped terraces: quantize 32% towards 38 m benches above 14 m.
-  const ramp = smoothstep(h, 14, 30);
-  if (ramp > 0) {
-    const q = Math.round(h / 38) * 38;
-    h += (q - h) * 0.32 * ramp;
-  }
-
-  // Craggy rock buttresses on cliff zones + sharp alpine summit ridges
-  // (masked out of riverbed, beaches, and landmark foundations).
+  // Planar Voronoi cliff bevels on lower canyon walls (`low-poly-3.png`)
+  const mask = landmarkCragMask(x, z);
   const cragGate =
-    smoothstep(h, 14, 28) *
-    smoothstep(dAbs, edge - 2, edge + 6) *
-    landmarkCragMask(x, z);
+    smoothstep(h, 10, 22) *
+    linearRamp(dAbs, edge, edge + 8) *
+    mask;
   if (cragGate > 0) {
-    const ridge = ridgedNoise(x * 0.045, z * 0.045);
-    const fineRib = ridgedNoise(x * 0.115 + 8.7, z * 0.115 - 6.3);
-    // Vertical cliff-spur ribs + fine rock flutings + jagged alpine peaks.
-    const spur = (ridge - 0.42) * 5.6 + (fineRib - 0.48) * 2.35;
-    const alpinePeak =
-      smoothstep(h, 104, 134) * (ridge * 9.8 + fineRib * 3.2);
-    h += (spur + alpinePeak) * cragGate;
+    const td = trailDistance(x, z);
+    const trailDamp = td < 6.5 ? smoothstep(td, 2.8, 6.5) : 1;
+    const macroSlab = chiseledRock(x * 0.03 + 3.1, z * 0.03 - 5.7);
+    h += (macroSlab - 0.34) * 8.5 * cragGate * trailDamp;
   }
 
-  // Coastal sea stacks & rocky shore outcrops near the outer island rim.
+  // Pure CSG union (`Math.max`) with interlocking concave-cirque Matterhorn
+  // spires + 3-scale chiseled Voronoi stone cleavage facets (`28 m`, `12 m`,
+  // `6.2 m`) so every crag face has rich, high-resolution chiseled stone
+  // facets (`low-poly-3.png`) instead of giant blank triangles or wavy curves!
+  const canyonClear = linearRamp(dAbs, edge + 2, edge + 15) * mask;
+  if (canyonClear > 0) {
+    const td = trailDistance(x, z);
+    const trailClear = td < 5.5 ? linearRamp(td, 2.8, 5.5) : 1;
+    const gate = canyonClear * trailClear;
+    if (gate > 0) {
+      let massif = polyhedralWindcragMassif(x, z);
+      if (massif > 16) {
+        const rockScale = smoothstep(massif, 16, 48);
+        const c28 = chiseledRock(x * 0.036 + 5.3, z * 0.036 - 8.1) - 0.32;
+        const c12 = chiseledRock(x * 0.082 - 13.7, z * 0.082 + 6.4) - 0.32;
+        const c06 = chiseledRock(x * 0.158 + 21.1, z * 0.158 - 17.3) - 0.32;
+        massif += (c28 * 14.5 + c12 * 6.8 + c06 * 2.9) * rockScale;
+      }
+      const blended = h + (massif - h) * gate;
+      if (blended > h) h = blended;
+    }
+  }
+
+  // Gently recessed flat mountain path shelf (`low-poly-3.png` trail cut).
+  if (h > 8 && h < 118) {
+    const td = trailDistance(x, z);
+    if (td < 3.4) {
+      const cut = 1 - smoothstep(td, 1.5, 3.4);
+      h -= 0.36 * cut;
+    }
+  }
+
+  // Coastal sea stacks & chiseled rocky shore outcrops near the outer island rim.
   const r = Math.hypot(x, z);
   const rimRock =
-    smoothstep(r, 215, 245) *
-    (1 - smoothstep(r, 255, 272)) *
-    Math.max(0, ridgedNoise(x * 0.06 + 4.2, z * 0.06 - 3.1) - 0.52) *
-    16;
+    smoothstep(r, 212, 242) *
+    (1 - smoothstep(r, 254, 272)) *
+    Math.max(0, chiseledRock(x * 0.042 + 4.2, z * 0.042 - 3.1) - 0.38) *
+    20;
   h += rimRock;
 
   // Island falloff (§4.1.3): drops cleanly beneath the endless
@@ -308,47 +463,106 @@ function genericIslandHeight(
   const ox = seed * 13.73 + 31.4;
   const oz = seed * 7.31 - 17.9;
 
-  // Massif dome + central summit spike (0.74 + ≤0.29 of the peak).
-  let h = p.peak * 0.74 * (1 - smoothstep(q, 0.14, 0.8));
-  h += p.peak * 0.26 * p.summit * Math.exp(-((r / (radius * 0.16)) ** 2));
-  // Organic rolling drift — meadow undulation, seeded per island.
-  h +=
-    3 * valueNoise((lx + ox) * 0.016, (lz + oz) * 0.016) +
-    1.4 * valueNoise((lx + ox) * 0.045, (lz + oz) * 0.045);
+  // 1) Crisp emerald coastal meadow platform (`low-poly-2.png`) around the
+  //    outer island ring (`h ≈ 10..24 m`) so steep limestone pyramids erupt
+  //    cleanly out of vibrant flat turf shelves instead of shallow cones!
+  const coastalShelf =
+    (15 + 9 * p.plateau) *
+    (1 - linearRamp(q, 0.66, 0.86)) +
+    1.8 * valueNoise((lx + ox) * 0.018, (lz + oz) * 0.018) * (1 - q);
 
-  // Plateau terraces: quantize toward benches (Windcrag's §4.1 trick,
-  // scaled by the world's plateau factor — deserts barely, jungles a
-  // lot). Below 6 m the shore bands stay smooth.
-  const bench = Math.max(24, p.peak * 0.3);
-  const quant = Math.round(h / bench) * bench;
-  h += (quant - h) * p.plateau * smoothstep(h, 6, 24);
-
-  // Rim crags on the outer slopes — ridged rock ribs above the
-  // terraces, fading before the shore band.
-  const rim = smoothstep(q, 0.35, 0.6) * (1 - smoothstep(q, 0.75, 0.95));
-  if (rim > 0) {
-    h +=
-      (ridgedNoise((lx + ox) * 0.02, (lz + oz) * 0.02) - 0.42) *
-      p.ridge *
-      26 *
-      rim;
+  // 2) Monumental CSG cluster (`Math.max`) of 7 interlocking flat-planed
+  //    polyhedral limestone spires & jagged flank gendarmes (`low-poly-3.png`)!
+  const ph = (seed % 37) * 0.41;
+  const peakH = p.peak * (1.08 + 0.16 * p.summit);
+  let massif = polyhedralPeak(
+    lx,
+    lz,
+    Math.cos(ph) * radius * 0.08,
+    Math.sin(ph) * radius * 0.08,
+    radius * 0.45,
+    peakH,
+    5,
+    ph,
+    0.92,
+    1.12,
+  );
+  // Twin tall asymmetric sibling horns
+  const a1 = ph + 2.15;
+  const a2 = ph - 1.95;
+  massif = Math.max(
+    massif,
+    polyhedralPeak(
+      lx,
+      lz,
+      Math.cos(a1) * radius * 0.25,
+      Math.sin(a1) * radius * 0.25,
+      radius * 0.38,
+      peakH * 0.84,
+      5,
+      ph + 1.1,
+      1.08,
+      0.94,
+    ),
+    polyhedralPeak(
+      lx,
+      lz,
+      Math.cos(a2) * radius * 0.28,
+      Math.sin(a2) * radius * 0.28,
+      radius * 0.35,
+      peakH * 0.76,
+      6,
+      ph + 2.4,
+      0.94,
+      1.08,
+    ),
+  );
+  // Four sharp peripheral crag buttresses / pyramidal cliff teeth
+  for (let b = 0; b < 4; b++) {
+    const ba = ph + 0.72 + b * 1.57 + Math.sin(seed + b * 3.1) * 0.28;
+    const bd = radius * (0.38 + (b % 2) * 0.07);
+    massif = Math.max(
+      massif,
+      polyhedralPeak(
+        lx,
+        lz,
+        Math.cos(ba) * bd,
+        Math.sin(ba) * bd,
+        radius * 0.25,
+        peakH * (0.48 + (b % 3) * 0.08),
+        5,
+        ph + b * 1.3,
+      ),
+    );
   }
 
-  // Canyon carve: a seeded meandering river slices the massif down to
-  // its bed and exits through the shore — the island's S-canyon, so
-  // every island has a glide line to read from altitude.
-  const riverA = radius * 0.2;
+  // 3) Carve 3-scale chiseled Voronoi rock cleavage planes (`low-poly-3.png`)
+  //    into every island massif so distant & mid-range islands showcase complex
+  //    chiseled crag architecture rather than plain geometric cones!
+  if (massif > 14) {
+    const rockScale = smoothstep(massif, 14, 42) * p.ridge;
+    const c26 = chiseledRock((lx + ox) * 0.038, (lz + oz) * 0.038) - 0.32;
+    const c12 = chiseledRock((lx - ox) * 0.084, (lz + oz) * 0.084) - 0.32;
+    const c06 = chiseledRock((lx + ox) * 0.155, (lz - oz) * 0.155) - 0.32;
+    massif += (c26 * 15.0 + c12 * 7.2 + c06 * 3.0) * rockScale;
+  }
+
+  // 4) Crisp linear-beveled river canyon slicing between the chiseled spires
+  const riverA = radius * 0.18;
   const riverF = 3.2 / radius;
   const rx =
     riverA * Math.sin(lz * riverF + ox * 0.7) +
-    riverA * 0.35 * Math.sin(lz * riverF * 2.4 + oz * 0.9);
+    riverA * 0.3 * Math.sin(lz * riverF * 2.4 + oz * 0.9);
   const d = Math.abs(lx - rx);
-  const w = 11 + radius * 0.03;
-  const carve = (1 - smoothstep(d, w, w * 1.9)) * smoothstep(q, 0, 0.1);
+  const w = 11 + radius * 0.028;
+  const canyonWall = linearRamp(d, w, w + 16 * Math.min(1.2, p.canyon));
+
+  let h = Math.max(coastalShelf, massif * canyonWall);
+  const carve = (1 - linearRamp(d, w * 0.85, w * 1.35)) * smoothstep(q, 0, 0.08);
   if (carve > 0) h -= (h - 1.2) * carve * Math.min(1, p.canyon);
 
-  // Shore falloff: the outer 18% of the disk sinks to the seabed.
-  const t = smoothstep(q, 0.82, 1);
+  // Shore falloff: crisp drop to the seabed
+  const t = linearRamp(q, 0.84, 0.99);
   h += (SEA_FLOOR - h) * t;
   return h;
 }
@@ -518,6 +732,8 @@ export function setActiveWorld(index: number): void {
 }
 
 const scratchColor = new THREE.Color();
+const scratchVegColor = new THREE.Color();
+const scratchRockColor = new THREE.Color();
 
 /** West cliff switchback trail from Chasm Bridge west pylon past the
  *  Cliffside Bastion down toward the river valley. */
@@ -567,84 +783,69 @@ export function trailDistance(x: number, z: number): number {
 }
 
 /** Enriched per-face colour rule: combines elevation, slope `normalY`,
- *  cliff sedimentary strata bands, wet shoreline/riverbed shading, dappled
- *  botanical variation, and crisp facet micro-contrast so every polygon
- *  reads like hand-crafted diorama art (`01-world.png`). */
+ *  cliff sedimentary strata bands, geometric crevice ambient occlusion,
+ *  and crisp per-triangle facet contrast (`low-poly-2.png`, `low-poly-3.png`). */
 export function faceColor(
   x: number,
   h: number,
   z: number,
   normalY: number,
   trailDist: number,
+  macroNY = normalY,
 ): [number, number, number] {
-  const facetJitter =
-    (hash2(Math.floor(x * 0.8), Math.floor(z * 0.8)) - 0.5) * 0.065;
   const patch = fbm2(x * 0.032, z * 0.032); // [-1, 1]
 
-  if (normalY >= 0.6 && trailDist <= 3.1) {
+  if (normalY >= 0.58 && trailDist <= 3.1) {
     scratchColor.lerpColors(
       C.trail,
       C.trailEdge,
       smoothstep(trailDist, 1.4, 3.1),
     );
-  } else if (normalY < 0.67) {
-    if (h < 3.6) {
-      scratchColor.lerpColors(C.riverBed, C.wetSand, smoothstep(h, 1.6, 3.6));
-    } else {
-      // Sedimentary rock strata along cliff walls + overhang crevice AO.
-      const strata = Math.sin(h * 0.44 + patch * 2.2);
-      if (h >= 112) {
-        scratchColor.lerpColors(
-          C.cliffSlate,
-          C.cliffHigh,
-          0.55 + 0.45 * smoothstep(strata, -0.5, 0.6),
-        );
-      } else if (strata > 0.35) {
-        scratchColor.lerpColors(C.cliffSlate, C.cliffWarm, (strata - 0.35) * 0.85);
-      } else if (strata < -0.3) {
-        scratchColor.lerpColors(C.cliffSlate, C.cliffDeep, (-strata - 0.3) * 0.9);
-      } else {
-        scratchColor.copy(C.cliffSlate);
-      }
-      // Subtle crevice darkening on sheer / overhanging faces.
-      const crevice = 0.86 + 0.14 * smoothstep(normalY, 0.15, 0.65);
-      scratchColor.multiplyScalar(crevice);
-    }
   } else if (h < 2.2) {
     scratchColor.copy(C.riverBed);
-  } else if (h < 3.1) {
-    scratchColor.lerpColors(C.wetSand, C.sand, smoothstep(h, 2.2, 3.1));
-  } else if (h < 5.0) {
-    scratchColor.lerpColors(C.sand, C.meadow, smoothstep(h, 4.1, 5.0));
-  } else if (h < 42) {
-    // Dappled meadow grass: lush moss near water/shade, sunlit clover on rises.
-    if (patch >= 0) {
-      scratchColor.lerpColors(C.meadow, C.meadowSun, patch * 0.65);
-    } else {
-      scratchColor.lerpColors(C.meadow, C.meadowLush, -patch * 0.65);
-    }
-  } else if (h < 88) {
-    const blend = smoothstep(h, 40, 50);
-    scratchColor.lerpColors(C.meadow, C.terrace, blend);
-    if (patch > 0.1) {
-      scratchColor.lerp(C.meadowSun, (patch - 0.1) * 0.35);
-    }
-  } else if (h < 128) {
-    const blend = smoothstep(h, 86, 96);
-    scratchColor.lerpColors(C.terrace, C.ochreShelf, blend);
-    if (h > 116) {
-      scratchColor.lerp(C.scree, smoothstep(h, 116, 128) * 0.5);
-    }
+  } else if (h < 3.6 && normalY < 0.72) {
+    scratchColor.lerpColors(C.riverBed, C.wetSand, smoothstep(h, 1.6, 3.6));
   } else {
-    // Snowline with wind-swept rock patches (the active world's band).
-    const snowBlend = smoothstep(h + patch * 4, SNOWLINE, SNOWLINE + 8);
-    scratchColor.lerpColors(C.scree, C.snow, snowBlend);
+    // 1) Vibrant emerald pasture / shoreline ground color (`low-poly-2.png`)
+    //    — zero muddy olive-brown gradient where grass meets limestone cliffs!
+    const groundCol = scratchVegColor;
+    if (h < 3.1) {
+      groundCol.lerpColors(C.wetSand, C.sand, smoothstep(h, 2.2, 3.1));
+    } else if (h < 4.8) {
+      groundCol.lerpColors(C.sand, C.meadow, smoothstep(h, 3.8, 4.8));
+    } else if (patch >= 0) {
+      groundCol.lerpColors(C.meadow, C.meadowSun, patch * 0.42);
+    } else {
+      groundCol.lerpColors(C.meadow, C.meadowLush, -patch * 0.38);
+    }
+
+    // 2) Clean, uniform architectural alabaster-limestone (`low-poly-3.png`):
+    //    no blotchy noise maps inside rock planes — 100% of facet contrast
+    //    comes from crisp 4:1 golden-hour sun vs cool slate-blue sky shadow!
+    const rockCol = scratchRockColor;
+    const elevRock = smoothstep(h, 18, 138);
+    rockCol.lerpColors(C.cliffSlate, C.cliffHigh, elevRock * 0.92);
+
+    // 3) Clean diagonal-invariant biome boundary: uses `macroNY` computed
+    //    directly from the pre-sampled chunk height grid (zero extra
+    //    `terrainHeight` calls and 100% independent of quad diagonal flip!)
+    const rockT = Math.max(
+      1 - smoothstep(macroNY, 0.72, 0.79),
+      smoothstep(h, 66, 73),
+    );
+    scratchColor.lerpColors(groundCol, rockCol, rockT);
+
+    // 4) Subtle high-summit frost above `SNOWLINE + 22` so pointed limestone
+    //    spires stay continuous alabaster needles without blocky snow bands
+    if (h > SNOWLINE + 18) {
+      const frost = smoothstep(h, SNOWLINE + 18, SNOWLINE + 42) * smoothstep(normalY, 0.32, 0.55);
+      scratchColor.lerp(C.snow, frost);
+    }
   }
 
-  const gain = 1 + facetJitter;
   return [
-    Math.max(0, scratchColor.r * gain),
-    Math.max(0, scratchColor.g * gain),
-    Math.max(0, scratchColor.b * gain),
+    Math.max(0, scratchColor.r),
+    Math.max(0, scratchColor.g),
+    Math.max(0, scratchColor.b),
   ];
 }

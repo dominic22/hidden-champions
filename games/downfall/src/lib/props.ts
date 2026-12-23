@@ -13,7 +13,7 @@ import * as THREE from "three";
 
 import { PALETTE } from "@/lib/palette";
 import { SKY_ISLANDS } from "@/lib/sky-islands";
-import { ALL_TRAILS, WORLD, cx, terrainHeight } from "@/lib/terrain";
+import { ALL_TRAILS, WORLD, cx, terrainHeight, trailDistance } from "@/lib/terrain";
 
 const ATTEMPT_CAP = 42000;
 const BOUND = WORLD.size / 2 - 20;
@@ -242,44 +242,44 @@ function scatterBoulders(): BoulderInstance[] {
   return out;
 }
 
-/** 3D Vertical Cliff-Wall Rock Buttresses & Overhanging Slate Ledges
- *  (`01-world.png`) — embedded directly into sheer canyon cliffs where a
- *  single-valued heightfield `y(x, z)` can never produce overhangs! */
+/** 3D Sculpted `low-poly-3.png` Angular Cliff-Wall Rock Massifs & Alpine Crags
+ *  — embedded directly into sheer canyon walls, mountain flanks, and summit
+ *  horns so cliffs feature bold vertical & overhanging planar rock blocks! */
 function scatterCliffOutcrops(): BoulderInstance[] {
   const rand = mulberry32(2031);
   const cliffSlate = new THREE.Color(PALETTE.terrain.cliffSlate);
-  const cliffDeep = new THREE.Color("#777493");
+  const cliffDeep = new THREE.Color("#9894ae");
   const cliffHigh = new THREE.Color(PALETTE.terrain.cliffHigh);
   const out: BoulderInstance[] = [];
   let attempts = 0;
 
-  while (out.length < 250 && attempts < ATTEMPT_CAP) {
+  while (out.length < 85 && attempts < ATTEMPT_CAP) {
     attempts++;
     const x = (rand() * 2 - 1) * (BOUND - 15);
     const z = (rand() * 2 - 1) * (BOUND - 15);
     if (inBridgeClearance(x, z) || inLandmarkClearance(x, z)) continue;
+    if (trailDistance(x, z) < 6.5) continue;
     const h = terrainHeight(x, z);
-    if (h < 9 || h > 126) continue;
+    if (h < 14 || h > 125) continue;
     const slope = groundSlope(x, z);
-    if (slope.ny < 0.18 || slope.ny > 0.61) continue;
+    if (slope.ny < 0.14 || slope.ny > 0.48) continue;
 
-    // Orient +z outward along the cliff face normal so the ledge juts into the chasm!
-    const outwardYaw = Math.atan2(slope.nx, slope.nz) + (rand() - 0.5) * 0.45;
-    const sx = 1.6 + rand() * 2.4;
-    const sy = 2.6 + rand() * 4.6;
-    const sz = 1.5 + rand() * 2.1;
-    const base =
-      h > 96 ? cliffHigh : rand() < 0.55 ? cliffSlate : cliffDeep;
+    // Socket cleanly into sheer canyon & alpine cliffs (`low-poly-3.png`)
+    const outwardYaw = Math.atan2(slope.nx, slope.nz) + (rand() - 0.5) * 0.28;
+    const sx = 3.6 + rand() * 3.8;
+    const sy = 4.2 + rand() * 5.4;
+    const sz = 3.2 + rand() * 3.0;
+    const base = h > 64 ? cliffHigh : rand() < 0.72 ? cliffSlate : cliffDeep;
 
     out.push({
-      x: x - slope.nx * (sz * 0.45),
-      y: h - sy * 0.22,
-      z: z - slope.nz * (sz * 0.45),
+      x: x - slope.nx * (sz * 0.58),
+      y: h - sy * 0.32,
+      z: z - slope.nz * (sz * 0.58),
       rotY: outwardYaw,
       sx,
       sy,
       sz,
-      tint: jitterTint(rand, base, 0.025),
+      tint: jitterTint(rand, base, 0.022),
     });
   }
   return out;
@@ -367,53 +367,54 @@ function scatterFlora(): {
   const bushes: FloraInstance[] = [];
   const reeds: FloraInstance[] = [];
 
-  // 1) Sky-island decks: lush grass, wildflowers, and perimeter shrubs!
+  // 1) Sky-island decks: sparse clean `low-poly-2.png` perimeter grass & shrubs
+  //    so the flat-shaded turf decks stay velvety smooth & uncluttered!
   for (const { center: [ix, iy, iz], size } of SKY_ISLANDS) {
-    const half = size * 0.44;
-    for (let k = 0; k < 38; k++) {
-      const gx = ix + (rand() * 2 - 1) * half;
-      const gz = iz + (rand() * 2 - 1) * half;
-      if (ix === 0 && Math.abs(gx) < 1.8) continue;
+    const half = size * 0.42;
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 + 0.5;
+      const gx = ix + Math.cos(a) * half * 0.85;
+      const gz = iz + Math.sin(a) * half * 0.85;
+      if (ix === 0 && Math.abs(gx) < 2.2) continue;
       grass.push({
         x: gx,
         y: iy - 0.02,
         z: gz,
         rotY: rand() * Math.PI * 2,
-        scale: 0.72 + rand() * 0.58,
-        tint: jitterTint(rand, rand() < 0.6 ? lush : lime, 0.04),
+        scale: 0.85 + rand() * 0.35,
+        tint: jitterTint(rand, rand() < 0.6 ? lush : lime, 0.03),
       });
-      if (k % 3 === 0) {
-        flowers.push({
-          x: gx + (rand() - 0.5) * 0.4,
-          y: iy - 0.02,
-          z: gz + (rand() - 0.5) * 0.4,
-          rotY: rand() * Math.PI * 2,
-          scale: 0.78 + rand() * 0.45,
-          tint: rand() < 0.5 ? flowerGold : flowerWhite,
-        });
-      }
-      if (k % 5 === 0 && Math.max(Math.abs(gx - ix), Math.abs(gz - iz)) > half * 0.55) {
+      if (k % 2 === 0) {
         bushes.push({
-          x: gx,
+          x: gx * 0.98,
           y: iy - 0.05,
-          z: gz,
+          z: gz * 0.98,
           rotY: rand() * Math.PI * 2,
-          scale: 0.68 + rand() * 0.48,
-          tint: jitterTint(rand, bushDeep, 0.035),
+          scale: 0.72 + rand() * 0.38,
+          tint: jitterTint(rand, bushDeep, 0.03),
         });
       }
     }
   }
 
-  // 2) Meadow grass & wildflowers across Windcrag's banks, shelves, and terraces
+  // 2) Sparse `low-poly-2.png` accent grass tufts & wildflowers tucked near
+  //    cliff edges & rocks — zero 1-pixel meadow carpet speckle!
   let attempts = 0;
-  while (grass.length < 2200 && attempts < ATTEMPT_CAP) {
+  while (grass.length < 160 && attempts < ATTEMPT_CAP) {
     attempts++;
     const x = (rand() * 2 - 1) * BOUND;
     const z = (rand() * 2 - 1) * BOUND;
     const h = terrainHeight(x, z);
-    if (h < 4.5 || h >= 108) continue;
-    if (groundNormalY(x, z) <= 0.78) continue;
+    if (h < 4.5 || h >= 104) continue;
+    const ny = groundNormalY(x, z);
+    if (ny <= 0.76) continue;
+    // Tuck tufts near slope breaks / rock bases just like `low-poly-2.png`
+    const nearEdge =
+      groundNormalY(x + 6, z) < 0.74 ||
+      groundNormalY(x - 6, z) < 0.74 ||
+      groundNormalY(x, z + 6) < 0.74 ||
+      groundNormalY(x, z - 6) < 0.74;
+    if (!nearEdge) continue;
     if (inLandmarkClearance(x, z)) continue;
 
     const base = h < 42 ? (rand() < 0.55 ? lush : lime) : highland;
@@ -422,11 +423,11 @@ function scatterFlora(): {
       y: h - 0.04,
       z,
       rotY: rand() * Math.PI * 2,
-      scale: 0.75 + rand() * 0.78,
-      tint: jitterTint(rand, base, 0.04),
+      scale: 0.95 + rand() * 0.55,
+      tint: jitterTint(rand, base, 0.03),
     });
 
-    if (flowers.length < 640 && rand() < 0.3) {
+    if (flowers.length < 55 && rand() < 0.35) {
       const rPick = rand();
       const fCol =
         rPick < 0.35
@@ -441,7 +442,7 @@ function scatterFlora(): {
         y: h - 0.03,
         z: z + (rand() - 0.5) * 0.6,
         rotY: rand() * Math.PI * 2,
-        scale: 0.8 + rand() * 0.58,
+        scale: 0.9 + rand() * 0.45,
         tint: fCol,
       });
     }

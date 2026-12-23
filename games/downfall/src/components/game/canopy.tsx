@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-import { gradientMap, PALETTE } from "@/lib/palette";
+import { createLowPolyMaterial, PALETTE } from "@/lib/palette";
 
 // Iteration-2 Crafted Wooden-Spar & Painted Skyfarer Glider (`03-gliding.png`,
 // design §3.4 State 2):
@@ -361,35 +361,42 @@ const streamerTailSeg = (() => {
   return m;
 })();
 
-const sailMat = new THREE.MeshToonMaterial({
+const sailMat = createLowPolyMaterial({
   vertexColors: true,
-  gradientMap,
+  roughness: 0.86,
+  metalness: 0.01,
   side: THREE.DoubleSide,
 });
-const woodMat = new THREE.MeshToonMaterial({
+const woodMat = createLowPolyMaterial({
   color: PALETTE.character.sparWood,
-  gradientMap,
+  roughness: 0.88,
+  metalness: 0.02,
 });
-const ropeMat = new THREE.MeshToonMaterial({
+const ropeMat = createLowPolyMaterial({
   color: PALETTE.character.rope,
-  gradientMap,
+  roughness: 0.9,
+  metalness: 0.01,
 });
-const brassMat = new THREE.MeshToonMaterial({
+const brassMat = createLowPolyMaterial({
   color: PALETTE.character.brass,
-  gradientMap,
+  roughness: 0.45,
+  metalness: 0.35,
 });
-const leatherMat = new THREE.MeshToonMaterial({
+const leatherMat = createLowPolyMaterial({
   color: PALETTE.character.boots,
-  gradientMap,
+  roughness: 0.78,
+  metalness: 0.03,
 });
-const rustMat = new THREE.MeshToonMaterial({
+const rustMat = createLowPolyMaterial({
   color: PALETTE.character.featherRust,
-  gradientMap,
+  roughness: 0.85,
+  metalness: 0.01,
   side: THREE.DoubleSide,
 });
-const creamMat = new THREE.MeshToonMaterial({
+const creamMat = createLowPolyMaterial({
   color: PALETTE.character.canvas,
-  gradientMap,
+  roughness: 0.86,
+  metalness: 0.01,
   side: THREE.DoubleSide,
 });
 

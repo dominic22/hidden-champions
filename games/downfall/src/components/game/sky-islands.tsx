@@ -6,7 +6,7 @@ import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-import { gradientMap, PALETTE } from "@/lib/palette";
+import { createLowPolyMaterial, PALETTE } from "@/lib/palette";
 import { SKY_ISLANDS, WALKABLE_RECTS } from "@/lib/sky-islands";
 
 // Enriched Floating Sky-Island Sanctuaries (`01-world.png`, `05-freefall.png`,
@@ -178,8 +178,19 @@ function islandTree(
   }
 }
 
-/** Multi-crag fractured rock monolith + mossy stepped turf cap + glowing
- *  ancient sky-crystals & scattered flagstones for one sky-island. */
+function cragHash(a: number, b: number, salt: number): number {
+  let h =
+    (Math.imul(a | 0, 374761393) ^
+      Math.imul(b | 0, 668265263) ^
+      Math.imul(salt | 0, 1274126177)) >>>
+    0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Single watertight sculpted crystalline low-poly cliff monolith
+ *  (`low-poly-2.png`, `low-poly-3.png`): displaced radial rings tapering to
+ *  an asymmetric stalactite tip, zero smooth cylinders or spiky green shards! */
 function buildMonolithBase(
   toon: THREE.BufferGeometry[],
   glow: THREE.BufferGeometry[],
@@ -190,118 +201,145 @@ function buildMonolithBase(
   depth: number,
   seedOffset: number,
 ): void {
-  // Walkable top turf slab (exact top face = `top`)
-  part(toon, new THREE.BoxGeometry(size, 0.9, size), C.turf, [
+  const half = size * 0.5;
+  const seed = Math.round(seedOffset * 100);
+
+  // Clean, velvety matte flat-shaded turf cap (`low-poly-2.png` lawn shelf)
+  part(toon, new THREE.BoxGeometry(size, 0.72, size), C.turf, [
     cx,
-    top - 0.45,
+    top - 0.36,
     cz,
   ]);
-  // Scattered mossy flagstone cobbles inlaid flush across the turf deck
-  const half = size * 0.5;
-  for (let f = 0; f < 14; f++) {
+  // Stepped inner sunny lawn bevels & scattered courtyard flagstones
+  for (let f = 0; f < 10; f++) {
     const fa = f * 2.399 + seedOffset;
-    const fr = half * (0.22 + 0.58 * (((f * 29) % 11) / 11));
+    const fr = half * (0.2 + 0.56 * (((f * 29) % 11) / 11));
     const fx = cx + Math.cos(fa) * fr;
     const fz = cz + Math.sin(fa) * fr;
     part(
       toon,
-      new THREE.CylinderGeometry(0.45 + (f % 3) * 0.16, 0.5 + (f % 3) * 0.16, 0.06, 6),
+      new THREE.CylinderGeometry(0.46 + (f % 3) * 0.16, 0.52 + (f % 3) * 0.16, 0.055, 6),
       f % 2 === 0 ? C.stone : C.stoneWarm,
       [fx, top + 0.015, fz],
       [0, fa, 0],
     );
   }
-  // Chamfered mossy rim ledges around all 4 edges + hanging sod clumps
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2 + seedOffset;
-    const rad = half * (0.86 + 0.16 * Math.sin(i * 2.7 + seedOffset));
-    const px = cx + Math.cos(a) * rad;
-    const pz = cz + Math.sin(a) * rad;
-    part(
-      toon,
-      new THREE.IcosahedronGeometry(size * 0.15, 0),
-      i % 2 === 0 ? C.turfLush : C.turfSun,
-      [px, top - 0.52, pz],
-      [i * 0.5, a, 0],
-      [1.35, 0.52, 1.15],
-    );
+
+  // Sculpted crystalline rock monolith: 5 irregular radial rings -> tip
+  const RADIAL = 10;
+  const RINGS = 5;
+  const verts: number[] = [];
+  const indices: number[] = [];
+
+  for (let r = 0; r <= RINGS; r++) {
+    const v = r / RINGS; // 0 (under turf) -> 1 (near tip)
+    const baseRadius = half * (1.06 * Math.pow(1 - v * 0.84, 0.78));
+    const baseY = top - 0.58 - depth * Math.pow(v, 1.08);
+    for (let s = 0; s < RADIAL; s++) {
+      const baseAng = (s / RADIAL) * Math.PI * 2 + seedOffset * 0.4 + r * 0.24;
+      const angJitter = r === 0 ? 0 : (cragHash(r, s, seed + 7) - 0.5) * 0.34;
+      const radScale =
+        r === 0 ? 0.96 + 0.12 * cragHash(0, s, seed + 13) : 0.72 + 0.56 * cragHash(r, s, seed + 19);
+      const yJitter =
+        r === 0 ? 0 : (cragHash(r, s, seed + 31) - 0.5) * depth * 0.16;
+
+      // Square-ish top collar transitioning to jagged polygonal crag below
+      const ang = baseAng + angJitter;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const sqFactor = 1 / Math.max(Math.abs(ca), Math.abs(sa));
+      const shapeBlend = Math.max(0, 1 - v * 2.1);
+      const rad = baseRadius * radScale * (1 + (sqFactor - 1) * shapeBlend * 0.78);
+
+      verts.push(cx + ca * rad, baseY + yJitter, cz + sa * rad);
+    }
+  }
+  // Asymmetric bottom stalactite apex vertex
+  const tipIdx = (RINGS + 1) * RADIAL;
+  verts.push(
+    cx + (cragHash(9, 1, seed) - 0.5) * size * 0.18,
+    top - 0.9 - depth * 1.16,
+    cz + (cragHash(9, 2, seed) - 0.5) * size * 0.18,
+  );
+
+  for (let r = 0; r < RINGS; r++) {
+    for (let s = 0; s < RADIAL; s++) {
+      const sn = (s + 1) % RADIAL;
+      const a = r * RADIAL + s;
+      const b = r * RADIAL + sn;
+      const c = (r + 1) * RADIAL + s;
+      const d = (r + 1) * RADIAL + sn;
+      if (cragHash(r, s, seed + 53) > 0.5) {
+        indices.push(a, c, b, b, c, d);
+      } else {
+        indices.push(a, c, d, a, d, b);
+      }
+    }
+  }
+  for (let s = 0; s < RADIAL; s++) {
+    const sn = (s + 1) % RADIAL;
+    indices.push(RINGS * RADIAL + s, tipIdx, RINGS * RADIAL + sn);
   }
 
-  // Stone shelf collar under the turf
-  part(
-    toon,
-    new THREE.CylinderGeometry(half * 0.98, half * 0.82, 2.4, 9),
-    C.cragLight,
-    [cx, top - 1.8, cz],
-    [0, seedOffset, 0],
-  );
+  const cragGeo = new THREE.BufferGeometry();
+  cragGeo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+  cragGeo.setIndex(indices);
+  const flatCrag = cragGeo.toNonIndexed();
+  cragGeo.dispose();
+  flatCrag.computeVertexNormals();
 
-  // Central deep inverted crag core
-  part(
-    toon,
-    new THREE.ConeGeometry(size * 0.48, depth, 8),
-    C.crag,
-    [cx, top - 1.2 - depth * 0.5, cz],
-    [Math.PI, seedOffset * 0.7, 0],
-  );
+  const fPos = flatCrag.attributes.position;
+  const fNor = flatCrag.attributes.normal;
+  const fColors = new Float32Array(fPos.count * 3);
+  const cLight = new THREE.Color(C.cragLight);
+  const cMid = new THREE.Color(C.crag);
+  const cDeep = new THREE.Color(C.cragDeep);
+  const cTmp = new THREE.Color();
+  for (let v = 0; v < fPos.count; v += 3) {
+    const ny = fNor.getY(v);
+    const cy = (fPos.getY(v) + fPos.getY(v + 1) + fPos.getY(v + 2)) / 3;
+    const uDepth = Math.max(0, Math.min(1, (top - cy) / (depth * 1.15)));
+    if (ny > -0.15) {
+      cTmp.lerpColors(cLight, cMid, uDepth * 0.7);
+    } else {
+      cTmp.lerpColors(cMid, cDeep, Math.min(1, (-ny) * 0.75 + uDepth * 0.35));
+    }
+    for (let k = 0; k < 3; k++) {
+      fColors[(v + k) * 3] = cTmp.r;
+      fColors[(v + k) * 3 + 1] = cTmp.g;
+      fColors[(v + k) * 3 + 2] = cTmp.b;
+    }
+  }
+  flatCrag.setAttribute("color", new THREE.BufferAttribute(fColors, 3));
+  toon.push(flatCrag);
 
-  // 10 asymmetric jagged rock buttresses, hanging roots & glowing sky-crystals
-  for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * Math.PI * 2 + seedOffset * 1.3;
-    const rOff = size * (0.26 + 0.13 * ((k * 37) % 5) * 0.25);
-    const shardH = depth * (0.52 + 0.36 * (((k * 53) % 7) / 7));
-    const shardR = size * (0.17 + 0.07 * ((k + 1) % 3));
-    const sx = cx + Math.cos(a) * rOff;
-    const sz = cz + Math.sin(a) * rOff;
+  // 4 bold angular side cliff-ledge boulders (`low-poly-2.png` rock shelves)
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + seedOffset * 1.1 + 0.4;
+    const rOff = half * 0.78;
     part(
       toon,
-      new THREE.ConeGeometry(shardR, shardH, 6),
-      k % 3 === 0 ? C.cragDeep : C.crag,
-      [sx, top - 1.5 - shardH * 0.48, sz],
-      [Math.PI + Math.sin(a) * 0.12, a, Math.cos(a) * 0.12],
+      new THREE.DodecahedronGeometry(size * 0.16, 0),
+      k % 2 === 0 ? C.cragLight : C.crag,
+      [cx + Math.cos(a) * rOff, top - 2.1 - k * 0.7, cz + Math.sin(a) * rOff],
+      [0.25 * k, a, 0.18],
+      [1.25, 1.45, 1.05],
     );
-
-    // Glowing cyan levitation crystals embedded in crag crevices
-    if (k % 3 === 1) {
+    if (k % 2 === 1) {
       part(
         glow,
-        new THREE.OctahedronGeometry(0.42, 0),
+        new THREE.OctahedronGeometry(0.38, 0),
         "#74eef7",
         [
-          cx + Math.cos(a) * (rOff + shardR * 0.55),
-          top - 3.2 - (k % 3) * 1.6,
-          cz + Math.sin(a) * (rOff + shardR * 0.55),
+          cx + Math.cos(a) * (rOff + size * 0.11),
+          top - 2.8 - k * 0.7,
+          cz + Math.sin(a) * (rOff + size * 0.11),
         ],
         [0.4, a, 0.35],
         [0.65, 1.85, 0.65],
       );
     }
-
-    // Trailing cliff-vine / moss & gnarled root tendrils
-    if (k % 2 === 0) {
-      const vx = cx + Math.cos(a) * (half * 0.92);
-      const vz = cz + Math.sin(a) * (half * 0.92);
-      for (let v = 0; v < 4; v++) {
-        part(
-          toon,
-          new THREE.IcosahedronGeometry(0.46 - v * 0.08, 0),
-          C.turfLush,
-          [vx, top - 1.25 - v * 0.92, vz],
-          [v, a, 0],
-          [0.7, 1.45, 0.7],
-        );
-      }
-    }
   }
-
-  // Bottom stalactite tip spire
-  part(
-    toon,
-    new THREE.ConeGeometry(size * 0.14, depth * 0.35, 5),
-    C.cragDeep,
-    [cx + 0.4, top - depth - 0.8, cz - 0.3],
-    [Math.PI, 0.4, 0.05],
-  );
 }
 
 /** Planked wooden pier / ramp helper with side rope-post bollards. */
@@ -541,11 +579,27 @@ function buildIslands(): {
         top + 2.6,
         45.6,
       ]);
-      part(toon, new THREE.ConeGeometry(1.12, 1.35, 8), C.terracotta, [
+      part(toon, new THREE.ConeGeometry(1.18, 1.48, 8), C.terracotta, [
         -50.5,
-        top + 4.65,
+        top + 4.72,
         45.6,
       ]);
+      // Scalloped 3D roof-tile shingle skirt on the windmill cone (`low-poly-2.png`)
+      for (let ring = 0; ring < 3; ring++) {
+        const rr = 1.14 - ring * 0.28;
+        const ry = top + 4.12 + ring * 0.38;
+        const tiles = 8;
+        for (let ti = 0; ti < tiles; ti++) {
+          const ta = ((ti + (ring % 2) * 0.5) / tiles) * Math.PI * 2;
+          part(
+            toon,
+            new THREE.BoxGeometry(rr * 0.68, 0.34, 0.12),
+            (ti + ring) % 2 === 0 ? C.terracotta : "#eb8f67",
+            [-50.5 + Math.sin(ta) * rr, ry, 45.6 + Math.cos(ta) * rr],
+            [-0.58, ta, 0],
+          );
+        }
+      }
       part(toon, new THREE.CylinderGeometry(0.14, 0.14, 1.3, 8), C.timberDark, [
         -50.5,
         top + 3.9,
@@ -774,16 +828,18 @@ function buildIslands(): {
   };
 }
 
-const toonMat = new THREE.MeshToonMaterial({
+const toonMat = createLowPolyMaterial({
   vertexColors: true,
-  gradientMap,
+  roughness: 0.88,
+  metalness: 0.02,
 });
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-const sheerMat = new THREE.MeshBasicMaterial({
+const sheerMat = createLowPolyMaterial({
   vertexColors: true,
-  transparent: true,
-  opacity: 0.82,
-  depthWrite: false,
+  roughness: 0.92,
+  metalness: 0,
+  emissive: "#effaff",
+  emissiveIntensity: 0.24,
 });
 
 export function SkyIslands() {

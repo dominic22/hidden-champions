@@ -6,10 +6,9 @@ import { CuboidCollider, CylinderCollider, RigidBody } from "@react-three/rapier
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-import { gradientMap, PALETTE } from "@/lib/palette";
+import { createLowPolyMaterial, PALETTE } from "@/lib/palette";
 import { useGameStore } from "@/lib/store";
-import { ALL_TRAILS, cx, terrainHeight } from "@/lib/terrain";
-import { SEA_LEVEL } from "./water";
+import { ALL_TRAILS, cx, SEA_LEVEL, terrainHeight } from "@/lib/terrain";
 
 // Iteration-2 High-Detail Windcrag Landmarks + Cliff Trail Rope Railings
 // (`01-world.png`, `03-gliding.png`, `04-jumpsuit.png`, `05-freefall.png`,
@@ -36,6 +35,7 @@ const C = {
   stoneDark: "#7e7a99",
   stoneLight: "#c5c1d8",
   terracotta: PALETTE.landmarks.terracottaRoof,
+  terracottaLight: "#ed946c",
   terracottaDark: "#b85c3b",
   pennantBlue: PALETTE.landmarks.pennantBlue,
   timber: PALETTE.landmarks.timber,
@@ -310,6 +310,429 @@ function shutteredWindow(
   }
 }
 
+function poiHash(a: number, b: number): number {
+  let h = (Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Sculpted `low-poly-2.png` / `low-poly-3.png` angular rock foundation +
+ *  3D inlaid courtyard cobblestones (replaces blocky rectangular slabs!). */
+function rockyCliffFoundation(
+  toon: THREE.BufferGeometry[],
+  cxPos: number,
+  topY: number,
+  czPos: number,
+  spanX: number,
+  spanZ: number,
+  dropH: number,
+  seed: number,
+): void {
+  const rx = spanX * 0.5;
+  const rz = spanZ * 0.5;
+  // Core tapered irregular polygonal stone plinth recessed under the terrace
+  part(
+    toon,
+    new THREE.CylinderGeometry(
+      Math.max(rx, rz) * 0.92,
+      Math.max(rx, rz) * 0.68,
+      dropH,
+      7,
+    ),
+    C.stoneDark,
+    [cxPos, topY - dropH * 0.5 - 0.15, czPos],
+    [0, seed * 0.7, 0],
+    [rx / Math.max(rx, rz), 1, rz / Math.max(rx, rz)],
+  );
+
+  // Ring of 16 bold angular low-poly cliff boulders hugging the perimeter
+  const rockCols = [C.stone, C.stoneDark, C.stoneLight];
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2 + seed * 0.37;
+    const jitterR = 0.78 + poiHash(seed + k, 11) * 0.28;
+    const bx = cxPos + Math.cos(a) * rx * jitterR;
+    const bz = czPos + Math.sin(a) * rz * jitterR;
+    const bh = dropH * (0.45 + poiHash(seed + k, 23) * 0.52);
+    const bw = 1.6 + poiHash(seed + k, 37) * 1.9;
+    part(
+      toon,
+      k % 2 === 0
+        ? new THREE.IcosahedronGeometry(1, 0)
+        : new THREE.DodecahedronGeometry(1, 0),
+      rockCols[k % 3],
+      [bx, topY - bh * 0.44 + 0.1, bz],
+      [
+        (poiHash(k, seed + 3) - 0.5) * 0.35,
+        a,
+        (poiHash(k, seed + 7) - 0.5) * 0.35,
+      ],
+      [bw, bh * 0.58, bw * 0.92],
+    );
+  }
+
+  // Raised 3D cobblestone terrace floor (`low-poly-2.png` courtyard stones)
+  const cobbleCount = Math.min(34, Math.floor((spanX * spanZ) / 5.2));
+  for (let c = 0; c < cobbleCount; c++) {
+    const ux = (poiHash(seed * 13 + c, 51) - 0.5) * (spanX * 0.78);
+    const uz = (poiHash(seed * 13 + c, 67) - 0.5) * (spanZ * 0.78);
+    const cr = 0.44 + poiHash(c, seed + 83) * 0.38;
+    part(
+      toon,
+      new THREE.CylinderGeometry(cr * 0.92, cr, 0.14, 6),
+      c % 3 === 0 ? C.stoneLight : c % 3 === 1 ? C.stone : C.stoneDark,
+      [cxPos + ux, topY + 0.04, czPos + uz],
+      [0, poiHash(c, 91) * Math.PI, 0],
+    );
+  }
+}
+
+/** Protruding 3D corner stone quoins + scattered ashlar wall stones (`low-poly-2.png`). */
+function stoneMasonryAccents(
+  toon: THREE.BufferGeometry[],
+  cxPos: number,
+  baseY: number,
+  czPos: number,
+  wX: number,
+  hY: number,
+  dZ: number,
+  seed: number,
+): void {
+  const hx = wX * 0.5;
+  const hz = dZ * 0.5;
+  const rows = Math.max(4, Math.floor(hY / 0.68));
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      for (let r = 0; r < rows; r++) {
+        const longX = r % 2 === 0;
+        const qw = longX ? 0.72 : 0.44;
+        const qd = longX ? 0.44 : 0.72;
+        part(
+          toon,
+          new THREE.BoxGeometry(qw, 0.52, qd),
+          (r + (sx > 0 ? 1 : 0)) % 2 === 0 ? C.stoneLight : C.stone,
+          [
+            cxPos + sx * (hx - qw * 0.5 + 0.09),
+            baseY + 0.32 + r * (hY / rows),
+            czPos + sz * (hz - qd * 0.5 + 0.09),
+          ],
+        );
+      }
+    }
+  }
+  // Scattered protruding 3D stone blocks across all 4 walls
+  for (let b = 0; b < 18; b++) {
+    const face = b % 4;
+    const u = (poiHash(seed + b, 101) - 0.5) * 0.72;
+    const vy = baseY + 0.55 + poiHash(seed + b, 113) * (hY - 1.1);
+    const col = b % 2 === 0 ? C.stone : C.stoneLight;
+    if (face < 2) {
+      const s = face === 0 ? -1 : 1;
+      part(
+        toon,
+        new THREE.BoxGeometry(0.82, 0.4, 0.18),
+        col,
+        [cxPos + u * wX, vy, czPos + s * (hz + 0.05)],
+      );
+    } else {
+      const s = face === 2 ? -1 : 1;
+      part(
+        toon,
+        new THREE.BoxGeometry(0.18, 0.4, 0.82),
+        col,
+        [cxPos + s * (hx + 0.05), vy, czPos + u * dZ],
+      );
+    }
+  }
+}
+
+/** Arched stone-voussoir oak doorway (`low-poly-2.png`). */
+function archedStoneDoorway(
+  toon: THREE.BufferGeometry[],
+  x: number,
+  baseY: number,
+  z: number,
+  yaw: number,
+  w = 1.45,
+  h = 2.35,
+): void {
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const loc = (lx: number, ly: number, lz: number): Vec3 => [
+    x + lx * cos + lz * sin,
+    baseY + ly,
+    z - lx * sin + lz * cos,
+  ];
+  const archR = w * 0.52;
+  const jamH = h - archR;
+  // Recessed planked oak door
+  for (let p = -2; p <= 2; p++) {
+    part(
+      toon,
+      new THREE.BoxGeometry(w * 0.18, h - 0.12, 0.14),
+      p % 2 === 0 ? C.timberDark : C.timber,
+      loc(p * (w * 0.19), (h - 0.12) * 0.5, 0.02),
+      [0, yaw, 0],
+    );
+  }
+  // Iron strap hinges + ring handle
+  for (const hy of [0.55, jamH - 0.15]) {
+    part(
+      toon,
+      new THREE.BoxGeometry(w * 0.72, 0.09, 0.18),
+      C.iron,
+      loc(-w * 0.08, hy, 0.05),
+      [0, yaw, 0],
+    );
+  }
+  // Stone jamb pillars
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 4; j++) {
+      part(
+        toon,
+        new THREE.BoxGeometry(0.32, jamH / 4 - 0.03, 0.34),
+        j % 2 === 0 ? C.stoneLight : C.stone,
+        loc(side * (w * 0.5 + 0.14), (j + 0.5) * (jamH / 4), 0.09),
+        [0, yaw, 0],
+      );
+    }
+  }
+  // 7-voussoir stone arch ring
+  for (let v = 0; v < 7; v++) {
+    const ang = Math.PI * ((v + 0.5) / 7);
+    const vx = -Math.cos(ang) * (archR + 0.12);
+    const vy = jamH + Math.sin(ang) * (archR + 0.12);
+    part(
+      toon,
+      new THREE.BoxGeometry(0.34, 0.32, 0.36),
+      v % 2 === 0 ? C.stoneLight : C.stone,
+      loc(vx, vy, 0.1),
+      [0, yaw, ang - Math.PI * 0.5],
+    );
+  }
+}
+
+/** Stone-framed arched Gothic lattice window (`low-poly-2.png`). */
+function gothicWindow(
+  toon: THREE.BufferGeometry[],
+  glow: THREE.BufferGeometry[],
+  x: number,
+  midY: number,
+  z: number,
+  yaw: number,
+  w = 1.05,
+  h = 1.55,
+): void {
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const loc = (lx: number, ly: number, lz: number): Vec3 => [
+    x + lx * cos + lz * sin,
+    midY + ly,
+    z - lx * sin + lz * cos,
+  ];
+  part(glow, new THREE.BoxGeometry(w * 0.82, h * 0.84, 0.12), C.ember, loc(0, 0, 0.01), [0, yaw, 0]);
+  // Stone sill + jambs + arched lintel
+  part(toon, new THREE.BoxGeometry(w + 0.38, 0.2, 0.34), C.stoneLight, loc(0, -h * 0.5 - 0.06, 0.1), [0, yaw, 0]);
+  for (const side of [-1, 1]) {
+    part(toon, new THREE.BoxGeometry(0.22, h, 0.28), C.stone, loc(side * (w * 0.5 + 0.06), 0, 0.08), [0, yaw, 0]);
+  }
+  for (let v = 0; v < 5; v++) {
+    const ang = Math.PI * ((v + 0.5) / 5);
+    part(
+      toon,
+      new THREE.BoxGeometry(0.28, 0.24, 0.3),
+      v % 2 === 0 ? C.stoneLight : C.stone,
+      loc(-Math.cos(ang) * (w * 0.46), h * 0.44 + Math.sin(ang) * (w * 0.36), 0.09),
+      [0, yaw, ang - Math.PI * 0.5],
+    );
+  }
+  // Diamond-lattice mullions (`low-poly-2.png`)
+  for (const tilt of [-0.68, 0.68]) {
+    for (const off of [-0.22, 0.22]) {
+      part(
+        toon,
+        new THREE.BoxGeometry(0.055, h * 0.82, 0.16),
+        C.stoneDark,
+        loc(off * w, 0, 0.05),
+        [0, yaw, tilt],
+      );
+    }
+  }
+}
+
+/** Tapered stone-masonry chimney + terracotta pot + soft geodesic smoke (`low-poly-2.png`). */
+function stoneChimney(
+  toon: THREE.BufferGeometry[],
+  sheer: THREE.BufferGeometry[],
+  x: number,
+  baseY: number,
+  z: number,
+  h: number,
+): void {
+  // 4-sided tapered stone shaft (rotated Math.PI/4 so faces align axis-square!)
+  part(
+    toon,
+    new THREE.CylinderGeometry(0.62, 0.84, h, 4),
+    C.stone,
+    [x, baseY + h * 0.5, z],
+    [0, Math.PI / 4, 0],
+  );
+  // Corner stone courses + corbelled stone necking collar + terracotta pot
+  for (let c = 0; c < 4; c++) {
+    const cy = baseY + 0.55 + c * ((h - 0.9) / 4);
+    part(
+      toon,
+      new THREE.BoxGeometry(1.12 - c * 0.06, 0.26, 1.12 - c * 0.06),
+      c % 2 === 0 ? C.stoneLight : C.stoneDark,
+      [x, cy, z],
+    );
+  }
+  part(toon, new THREE.BoxGeometry(1.22, 0.28, 1.22), C.stoneLight, [
+    x,
+    baseY + h + 0.08,
+    z,
+  ]);
+  part(toon, new THREE.CylinderGeometry(0.28, 0.34, 0.52, 7), C.terracottaDark, [
+    x,
+    baseY + h + 0.42,
+    z,
+  ]);
+  // Soft puffy geodesic icosahedron (`detail=1`) smoke wisps
+  for (let sm = 0; sm < 5; sm++) {
+    const sr = 0.34 + sm * 0.14;
+    part(
+      sheer,
+      new THREE.IcosahedronGeometry(sr, 1),
+      C.smoke,
+      [
+        x - sm * 0.34 + Math.sin(sm * 1.4) * 0.14,
+        baseY + h + 0.95 + sm * 0.82,
+        z + Math.cos(sm * 1.1) * 0.12,
+      ],
+      [sm * 0.4, sm * 0.7, 0],
+      [1.12, 0.88, 1.08],
+    );
+  }
+}
+
+/** Pitched `low-poly-2.png` Gable Roof with solid gable end-walls, timber
+ *  bargeboards, true apex ridge beam, and staggered 3D terracotta roof shingles! */
+function shingledGableRoof(
+  toon: THREE.BufferGeometry[],
+  cxPos: number,
+  eaveY: number,
+  czPos: number,
+  widthX: number,
+  depthZ: number,
+  riseH: number,
+  wallHex: string = C.plaster,
+  shingleTones: readonly [string, string, string] = [
+    C.terracottaLight,
+    C.terracotta,
+    C.terracottaDark,
+  ],
+): void {
+  const hd = depthZ * 0.5;
+  const overhangZ = hd + 0.48;
+  const overhangX = widthX * 0.5 + 0.42;
+  const slopeLen = Math.hypot(overhangZ, riseH);
+  const pitch = Math.atan2(riseH, overhangZ);
+
+  // 1) Two solid triangular gable end-walls (`ExtrudeGeometry` rotated onto YZ plane)
+  const gableShape = new THREE.Shape();
+  gableShape.moveTo(-hd, 0);
+  gableShape.lineTo(hd, 0);
+  gableShape.lineTo(0, riseH - 0.08);
+  gableShape.closePath();
+  for (const xSide of [-1, 1]) {
+    const gGeo = new THREE.ExtrudeGeometry(gableShape, {
+      depth: 0.42,
+      bevelEnabled: false,
+    });
+    gGeo.translate(0, 0, -0.21);
+    gGeo.rotateY(Math.PI / 2);
+    part(toon, gGeo, wallHex, [
+      cxPos + xSide * (widthX * 0.5 - 0.21),
+      eaveY,
+      czPos,
+    ]);
+
+    // Overhanging stepped timber gable vergeboards (`low-poly-2.png`)
+    const vx = cxPos + xSide * overhangX;
+    beam(
+      toon,
+      [vx, eaveY - 0.12, czPos - overhangZ],
+      [vx, eaveY + riseH + 0.08, czPos],
+      0.14,
+      C.timberDark,
+      6,
+    );
+    beam(
+      toon,
+      [vx, eaveY - 0.12, czPos + overhangZ],
+      [vx, eaveY + riseH + 0.08, czPos],
+      0.14,
+      C.timberDark,
+      6,
+    );
+  }
+
+  // 2) Solid sub-roof planes on ±Z so zero sky ever peeks between tiles
+  for (const zSide of [-1, 1]) {
+    part(
+      toon,
+      new THREE.BoxGeometry(widthX + 0.72, 0.16, slopeLen),
+      shingleTones[2],
+      [cxPos, eaveY + riseH * 0.5 - 0.06, czPos + zSide * (overhangZ * 0.5)],
+      [zSide * pitch, 0, 0],
+    );
+  }
+
+  // 3) Staggered courses of physical 3D terracotta shingles (`low-poly-2.png`!)
+  const rows = Math.max(4, Math.round(slopeLen / 0.88));
+  const cols = Math.max(6, Math.round((widthX + 0.7) / 0.92));
+  const tileW = (widthX + 0.72) / cols;
+  const tileL = (slopeLen / rows) * 1.12;
+
+  for (const zSide of [-1, 1]) {
+    for (let r = 0; r < rows; r++) {
+      const frac = (r + 0.5) / rows; // 0 = eave, 1 = ridge
+      const zOff = zSide * overhangZ * (1 - frac);
+      const yOff = eaveY + riseH * frac + 0.07;
+      const stagger = (r % 2) * 0.42;
+      for (let c = 0; c < cols; c++) {
+        const xOff =
+          -(widthX + 0.72) * 0.5 + (c + 0.5 + stagger * 0.35) * tileW;
+        if (Math.abs(xOff) > overhangX + 0.1) continue;
+        const hVal = poiHash(r * 31 + c, zSide > 0 ? 17 : 53);
+        const tone = shingleTones[(r + c + (hVal > 0.6 ? 1 : 0)) % 3];
+        const tiltJit = (hVal - 0.5) * 0.075;
+        const rollJit = (poiHash(c * 19 + r, 79) - 0.5) * 0.06;
+        part(
+          toon,
+          new THREE.BoxGeometry(tileW * 0.92, 0.13, tileL),
+          tone,
+          [cxPos + xOff, yOff, czPos + zOff],
+          [zSide * (pitch + 0.05) + tiltJit, 0, rollJit],
+        );
+      }
+    }
+  }
+
+  // 4) Sculpted terracotta ridge-cap tiles + snug timber ridge beam right along the apex!
+  const ridgeCount = Math.max(5, Math.round((widthX + 0.8) / 0.95));
+  const ridgeStep = (widthX + 0.82) / ridgeCount;
+  for (let rc = 0; rc < ridgeCount; rc++) {
+    const rx = cxPos - (widthX + 0.82) * 0.5 + (rc + 0.5) * ridgeStep;
+    part(
+      toon,
+      new THREE.CylinderGeometry(0.22, 0.22, ridgeStep * 0.94, 5),
+      rc % 2 === 0 ? shingleTones[0] : shingleTones[1],
+      [rx, eaveY + riseH + 0.12, czPos],
+      [0, 0, Math.PI / 2],
+    );
+  }
+}
+
 function bastionTower(
   toon: THREE.BufferGeometry[],
   glow: THREE.BufferGeometry[],
@@ -343,7 +766,7 @@ function bastionTower(
     );
   }
 
-  // Protruding ashlar stone blocks textured around the tower shaft (`01-world.png`)
+  // Protruding ashlar stone blocks around the octagonal tower (`low-poly-2.png`)
   for (let b = 0; b < 18; b++) {
     const ba = b * 2.15;
     const by = baseY + 1.4 + ((b * 1.9) % (height - 2.6));
@@ -360,7 +783,7 @@ function bastionTower(
   const topY = baseY + height;
   part(
     toon,
-    new THREE.CylinderGeometry(radius * 1.14, radius * 0.98, 0.95, 8),
+    new THREE.CylinderGeometry(radius * 1.16, radius * 0.98, 0.98, 8),
     C.stoneLight,
     [x, topY + 0.35, z],
   );
@@ -391,89 +814,68 @@ function bastionTower(
     );
 
     if (m % 2 === 0) {
-      const wy = baseY + height * 0.76;
-      part(
+      const wy = baseY + height * 0.74;
+      gothicWindow(
+        toon,
         glow,
-        new THREE.BoxGeometry(0.52, 1.38, 0.2),
-        C.ember,
-        [x + sa * (radius * 0.98), wy, z + ca * (radius * 0.98)],
-        [0, a, 0],
-      );
-      part(
-        toon,
-        new THREE.BoxGeometry(0.84, 0.22, 0.34),
-        C.stoneLight,
-        [x + sa * (radius * 1.0), wy + 0.74, z + ca * (radius * 1.0)],
-        [0, a, 0],
-      );
-      part(
-        toon,
-        new THREE.BoxGeometry(0.88, 0.18, 0.36),
-        C.stoneDark,
-        [x + sa * (radius * 1.0), wy - 0.74, z + ca * (radius * 1.0)],
-        [0, a, 0],
+        x + sa * (radius * 0.97),
+        wy,
+        z + ca * (radius * 0.97),
+        a,
+        0.92,
+        1.55,
       );
     }
   }
 
-  part(
-    flags,
-    new THREE.BoxGeometry(0.1, 3.2, 1.05),
-    C.pennantBlue,
-    [x + radius * 1.03, baseY + height * 0.52, z],
-  );
-  part(
-    flags,
-    new THREE.BoxGeometry(0.12, 0.24, 1.15),
-    C.brass,
-    [x + radius * 1.03, baseY + height * 0.52 + 1.62, z],
-  );
-
+  // Scalloped 5-tier 3D terracotta shingle cone roof (`low-poly-2.png` signature spire!)
+  const roofBase = topY + 0.95;
   part(
     toon,
-    new THREE.ConeGeometry(radius * 1.24, roofH * 0.62, 8),
-    C.terracotta,
-    [x, topY + 0.85 + roofH * 0.31, z],
-  );
-  part(
-    toon,
-    new THREE.ConeGeometry(radius * 0.84, roofH * 0.56, 8),
-    C.terracotta,
-    [x, topY + 0.85 + roofH * 0.72, z],
-  );
-  part(
-    toon,
-    new THREE.CylinderGeometry(radius * 1.22, radius * 1.28, 0.34, 8),
+    new THREE.ConeGeometry(radius * 1.18, roofH, 8),
     C.terracottaDark,
-    [x, topY + 0.96, z],
+    [x, roofBase + roofH * 0.5, z],
   );
-  const apexY = topY + 0.85 + roofH;
-  for (let r = 0; r < 8; r++) {
-    const ra = (r / 8) * Math.PI * 2;
-    beam(
-      toon,
-      [x + Math.sin(ra) * (radius * 1.22), topY + 0.96, z + Math.cos(ra) * (radius * 1.22)],
-      [x, apexY, z],
-      0.065,
-      C.terracottaDark,
-      5,
-    );
+  const courses = 5;
+  const tones = [C.terracottaLight, C.terracotta, C.terracottaDark];
+  for (let c = 0; c < courses; c++) {
+    const f = c / courses;
+    // Slight concave witch-hat flare at the bottom eaves (`(1 - f)^1.22`)
+    const ringR = radius * 1.25 * Math.pow(1 - f * 0.82, 1.15);
+    const ringY = roofBase + roofH * (f * 0.82 + 0.06);
+    const tileCount = Math.max(6, 12 - c);
+    const tileW = ((2 * Math.PI * ringR) / tileCount) * 0.96;
+    const tileH = (roofH / courses) * 1.28;
+    const conePitch = Math.atan2(radius * 1.22, roofH);
+    for (let t = 0; t < tileCount; t++) {
+      const ta = ((t + (c % 2) * 0.5) / tileCount) * Math.PI * 2;
+      const jit = (poiHash(c * 23 + t, 41) - 0.5) * 0.07;
+      part(
+        toon,
+        new THREE.BoxGeometry(tileW, tileH, 0.16),
+        tones[(c + t) % 3],
+        [x + Math.sin(ta) * ringR, ringY, z + Math.cos(ta) * ringR],
+        [-conePitch + jit, ta, 0],
+      );
+    }
   }
-  part(toon, new THREE.CylinderGeometry(0.06, 0.085, 2.9, 6), C.brass, [
+
+  const apexY = roofBase + roofH;
+  part(toon, new THREE.CylinderGeometry(0.08, 0.14, 2.5, 6), C.brass, [
     x,
-    apexY + 1.35,
+    apexY + 1.1,
     z,
   ]);
-  part(toon, new THREE.SphereGeometry(0.17, 8, 6), C.brass, [
+  part(toon, new THREE.IcosahedronGeometry(0.24, 0), C.brass, [
     x,
-    apexY + 2.85,
+    apexY + 2.38,
     z,
   ]);
   part(
     flags,
     new THREE.ConeGeometry(0.56, 2.35, 4),
     C.pennantBlue,
-    [x + 1.18, apexY + 2.28, z],
+    [x + 1.18, apexY + 1.95, z],
     [0, 0, -Math.PI / 2],
     [1, 1, 0.14],
   );
@@ -719,18 +1121,30 @@ function buildAllLandmarks(): {
     const abutBot = Math.min(groundY - 8, bridgeY - 12);
     const abutH = abutTop - abutBot;
 
-    part(
+    rockyCliffFoundation(
       toon,
-      new THREE.BoxGeometry(5.8, abutH, 6.4),
-      C.stoneDark,
-      [px + side * 1.4, abutBot + abutH * 0.5, bridgeZ],
+      px + side * 2.2,
+      bridgeY - 0.1,
+      bridgeZ,
+      9.4,
+      9.8,
+      Math.max(12, abutH),
+      side > 0 ? 19 : 31,
     );
-    part(
-      toon,
-      new THREE.BoxGeometry(6.4, 1.15, 7.0),
-      C.stoneLight,
-      [px + side * 1.4, bridgeY - 0.45, bridgeZ],
-    );
+    // Towering angular crystalline cliff crag spires flanking the bridgehead (`low-poly-3.png`)
+    for (const [zOff, cragH, cragW] of [
+      [-5.2, 8.8, 3.6],
+      [5.4, 7.6, 3.2],
+    ] as const) {
+      part(
+        toon,
+        new THREE.IcosahedronGeometry(1, 0),
+        C.stoneLight,
+        [px + side * 3.8, bridgeY + cragH * 0.34, bridgeZ + zOff],
+        [0.14 * side, zOff * 0.3, -0.1 * side],
+        [cragW, cragH * 0.56, cragW * 0.92],
+      );
+    }
     for (const zOff of [-2.6, 2.6]) {
       part(toon, new THREE.BoxGeometry(1.1, 2.4, 1.1), C.stone, [
         px + side * 3.6,
@@ -826,19 +1240,24 @@ function buildAllLandmarks(): {
     const xm = um * bridgeHalfSpan;
     const ym = deckYAt(um);
 
+    const plankW = 3.55 + (poiHash(i, 12) - 0.5) * 0.45;
+    const plankRoll = (poiHash(i, 27) - 0.5) * 0.048;
+    const plankYaw = (poiHash(i, 43) - 0.5) * 0.036;
     part(
       toon,
-      new THREE.BoxGeometry(2.55, 0.22, 3.65),
+      new THREE.BoxGeometry(2.42, 0.24, plankW),
       i % 3 === 0 ? C.timberDark : C.timber,
       [xm, ym, bridgeZ],
-      [0, (i % 2 === 0 ? 1 : -1) * 0.012, 0],
+      [plankRoll, plankYaw, 0],
     );
-    for (const zEnd of [-1.62, 1.62]) {
-      part(toon, new THREE.BoxGeometry(2.58, 0.25, 0.14), C.iron, [
-        xm,
-        ym + 0.01,
-        bridgeZ + zEnd,
-      ]);
+    // Occasional protruding under-plank sleeper beam (`low-poly-3.png` signature detail!)
+    if (i % 7 === 3) {
+      part(
+        toon,
+        new THREE.BoxGeometry(0.42, 1.35, 0.46),
+        C.timberDark,
+        [xm, ym - 0.68, bridgeZ + (i % 2 === 0 ? 1.1 : -1.1)],
+      );
     }
     colliders.push({
       pos: [xm, ym, bridgeZ],
@@ -922,28 +1341,47 @@ function buildAllLandmarks(): {
           prevPost = null;
           continue;
         }
+        const leanX = (poiHash(postIdx, 14) - 0.5) * 0.14;
+        const leanZ = (poiHash(postIdx, 29) - 0.5) * 0.14;
         part(
           toon,
-          new THREE.CylinderGeometry(0.11, 0.145, 1.38, 6),
-          C.timberDark,
-          [rx, ry + 0.56, rz],
+          new THREE.CylinderGeometry(0.11, 0.15, 1.48, 6),
+          C.timber,
+          [rx, ry + 0.62, rz],
+          [leanX, postIdx * 0.7, leanZ],
         );
-        part(toon, new THREE.ConeGeometry(0.14, 0.18, 6), C.brass, [
-          rx,
-          ry + 1.32,
-          rz,
-        ]);
-        const topPt: Vec3 = [rx, ry + 1.12, rz];
+        // Hemp rope lashing collar (`low-poly-3.png` wooden trail stakes)
+        part(
+          toon,
+          new THREE.CylinderGeometry(0.145, 0.145, 0.16, 6),
+          C.rope,
+          [rx, ry + 1.12, rz],
+        );
+        const topPt: Vec3 = [rx, ry + 1.14, rz];
         if (
           prevPost &&
           Math.hypot(topPt[0] - prevPost[0], topPt[2] - prevPost[2]) < 8.5
         ) {
-          beam(toon, prevPost, topPt, 0.044, C.rope);
+          // Sagging 2-segment catenary hemp trail rope (`low-poly-3.png`)
+          const midPt: Vec3 = [
+            (prevPost[0] + topPt[0]) * 0.5,
+            (prevPost[1] + topPt[1]) * 0.5 - 0.18,
+            (prevPost[2] + topPt[2]) * 0.5,
+          ];
+          beam(toon, prevPost, midPt, 0.056, C.rope);
+          beam(toon, midPt, topPt, 0.056, C.rope);
           beam(
             toon,
-            [prevPost[0], prevPost[1] - 0.45, prevPost[2]],
-            [topPt[0], topPt[1] - 0.45, topPt[2]],
-            0.032,
+            [prevPost[0], prevPost[1] - 0.44, prevPost[2]],
+            [midPt[0], midPt[1] - 0.42, midPt[2]],
+            0.042,
+            C.rope,
+          );
+          beam(
+            toon,
+            [midPt[0], midPt[1] - 0.42, midPt[2]],
+            [topPt[0], topPt[1] - 0.44, topPt[2]],
+            0.042,
             C.rope,
           );
         }
@@ -963,26 +1401,32 @@ function buildAllLandmarks(): {
   const bz = 128;
   const bGround = terrainHeight(bx, bz);
 
-  part(toon, new THREE.BoxGeometry(22.5, 16, 26.5), C.stoneDark, [
-    bx,
-    bGround - 7.6,
-    bz,
-  ]);
-  part(toon, new THREE.BoxGeometry(23.2, 0.95, 27.2), C.stoneLight, [
-    bx,
-    bGround + 0.46,
-    bz,
-  ]);
+  rockyCliffFoundation(toon, bx, bGround + 0.85, bz, 24.5, 28.5, 16, 41);
   colliders.push({ pos: [bx, bGround - 3, bz], half: [11.2, 3.9, 13.2] });
 
-  bastionTower(toon, glow, flags, bx - 4.5, bGround + 0.8, bz - 0.5, 4.5, 20.0, 7.8);
-  bastionTower(toon, glow, flags, bx + 2.5, bGround + 0.8, bz - 9.5, 3.5, 14.8, 6.0);
-  bastionTower(toon, glow, flags, bx + 2.0, bGround + 0.8, bz + 9.2, 3.3, 13.5, 5.6);
+  bastionTower(toon, glow, flags, bx - 5.2, bGround + 0.8, bz - 5.8, 4.3, 19.5, 7.6);
+  bastionTower(toon, glow, flags, bx + 2.5, bGround + 0.8, bz - 9.8, 3.5, 14.8, 6.0);
+  bastionTower(toon, glow, flags, bx + 2.0, bGround + 0.8, bz + 9.4, 3.3, 13.5, 5.6);
   colliders.push(
-    { pos: [bx - 4.5, bGround + 10, bz - 0.5], half: [4.3, 10, 4.3] },
-    { pos: [bx + 2.5, bGround + 8, bz - 9.5], half: [3.3, 8, 3.3] },
-    { pos: [bx + 2.0, bGround + 7.5, bz + 9.2], half: [3.1, 7.5, 3.1] },
+    { pos: [bx - 5.2, bGround + 10, bz - 5.8], half: [4.1, 10, 4.1] },
+    { pos: [bx + 2.5, bGround + 8, bz - 9.8], half: [3.3, 8, 3.3] },
+    { pos: [bx + 2.0, bGround + 7.5, bz + 9.4], half: [3.1, 7.5, 3.1] },
   );
+
+  // Shingled Great Hall Keep nestled inside the courtyard (`low-poly-2.png` centerpiece!)
+  const hallX = bx - 3.6;
+  const hallZ = bz + 3.4;
+  part(toon, new THREE.BoxGeometry(9.6, 7.4, 8.2), C.stone, [
+    hallX,
+    bGround + 4.5,
+    hallZ,
+  ]);
+  stoneMasonryAccents(toon, hallX, bGround + 0.85, hallZ, 9.6, 7.4, 8.2, 57);
+  shingledGableRoof(toon, hallX, bGround + 8.2, hallZ, 9.8, 8.4, 4.2, C.stone);
+  stoneChimney(toon, sheer, hallX - 2.6, bGround + 9.6, hallZ - 2.0, 3.1);
+  gothicWindow(toon, glow, hallX + 4.82, bGround + 5.6, hallZ - 1.8, Math.PI / 2, 1.0, 1.65);
+  gothicWindow(toon, glow, hallX + 4.82, bGround + 5.6, hallZ + 1.8, Math.PI / 2, 1.0, 1.65);
+  archedStoneDoorway(toon, hallX + 4.82, bGround + 0.85, hallZ, Math.PI / 2, 1.6, 2.6);
 
   part(toon, new THREE.BoxGeometry(2.4, 8.6, 18.8), C.stone, [
     bx + 2.2,
@@ -996,11 +1440,7 @@ function buildAllLandmarks(): {
       bz + cm,
     ]);
   }
-  part(glow, new THREE.BoxGeometry(0.65, 4.4, 3.0), C.ember, [
-    bx + 3.2,
-    bGround + 2.9,
-    bz,
-  ]);
+  archedStoneDoorway(toon, bx + 3.42, bGround + 0.85, bz, Math.PI / 2, 2.6, 4.2);
   for (const tzOff of [-2.4, 2.4]) {
     part(toon, new THREE.CylinderGeometry(0.12, 0.06, 0.85, 6), C.iron, [
       bx + 3.55,
@@ -1022,6 +1462,18 @@ function buildAllLandmarks(): {
     bGround + 3.9,
     bz,
   ]);
+  // 3D inlaid cobblestones along the Bastion viaduct roadway (`low-poly-2.png` bridge!)
+  for (let cb = 0; cb < 18; cb++) {
+    const cbx = -82.5 + cb * 0.72 + (cb % 2) * 0.15;
+    const cbz = bz + ((cb * 7) % 5 - 2) * 0.65;
+    part(
+      toon,
+      new THREE.CylinderGeometry(0.42, 0.45, 0.12, 6),
+      cb % 2 === 0 ? C.stone : C.stoneDark,
+      [cbx, bGround + 4.64, cbz],
+      [0, cb * 0.6, 0],
+    );
+  }
   for (const zSide of [-2.15, 2.15]) {
     for (let vx = -82; vx <= -71; vx += 2.2) {
       part(toon, new THREE.BoxGeometry(1.3, 0.85, 0.45), C.stone, [
@@ -1085,81 +1537,74 @@ function buildAllLandmarks(): {
   buildWaterfall(toon, falls, sheer, eastLipX, eastTopY, cx(70) + 22, 70, 5.0);
 
   // =========================================================================
-  // 4 · EAST CLIFF TRADER OUTPOST (88, terrainHeight, 114)
+  // 4 · EAST CLIFF TRADER OUTPOST (88, terrainHeight, 114) — `low-poly-2.png`
   // =========================================================================
   const ox = 88;
   const oz = 114;
   const oy = terrainHeight(ox, oz);
 
-  part(toon, new THREE.BoxGeometry(14.2, 10.5, 13.2), C.stoneDark, [
-    ox,
-    oy - 4.9,
-    oz,
-  ]);
-  part(toon, new THREE.BoxGeometry(14.6, 0.6, 13.6), C.stoneLight, [
-    ox,
-    oy + 0.25,
-    oz,
-  ]);
-  part(toon, new THREE.BoxGeometry(8.8, 5.4, 7.6), C.plaster, [
+  // Sculpted angular low-poly cliff boulders + 3D cobblestone terrace
+  // (replaces the flat grey rectangular box slab!)
+  rockyCliffFoundation(toon, ox + 0.4, oy + 0.25, oz, 15.2, 14.2, 11.5, 73);
+
+  // Stone-and-plaster cottage body with 3D corner quoins & ashlar stones on all 4 sides
+  part(toon, new THREE.BoxGeometry(8.8, 1.5, 7.6), C.stone, [
     ox + 1.2,
-    oy + 2.95,
+    oy + 1.0,
     oz,
   ]);
+  part(toon, new THREE.BoxGeometry(8.6, 4.1, 7.4), C.plaster, [
+    ox + 1.2,
+    oy + 3.75,
+    oz,
+  ]);
+  stoneMasonryAccents(toon, ox + 1.2, oy + 0.3, oz, 8.6, 5.4, 7.4, 89);
   colliders.push({ pos: [ox + 1.2, oy + 2.95, oz], half: [4.4, 2.9, 3.8] });
 
-  for (const sx of [-4.42, 0, 4.42]) {
-    for (const sz of [-3.82, 3.82]) {
-      part(toon, new THREE.BoxGeometry(0.3, 5.5, 0.3), C.timberDark, [
+  // Chunky half-timber corner posts, belt course & diagonal knee braces
+  for (const sx of [-4.32, 0, 4.32]) {
+    for (const sz of [-3.72, 3.72]) {
+      part(toon, new THREE.BoxGeometry(0.32, 5.45, 0.32), C.timberDark, [
         ox + 1.2 + sx,
-        oy + 2.95,
+        oy + 3.0,
         oz + sz,
       ]);
     }
   }
-  part(toon, new THREE.BoxGeometry(9.0, 0.28, 7.8), C.timberDark, [
+  part(toon, new THREE.BoxGeometry(8.85, 0.28, 7.65), C.timberDark, [
     ox + 1.2,
-    oy + 2.95,
+    oy + 2.85,
     oz,
   ]);
-  part(toon, new THREE.BoxGeometry(9.0, 0.28, 7.8), C.timberDark, [
+  part(toon, new THREE.BoxGeometry(8.9, 0.3, 7.7), C.timberDark, [
     ox + 1.2,
-    oy + 5.55,
+    oy + 5.65,
     oz,
   ]);
-  shutteredWindow(toon, glow, ox - 3.22, oy + 3.85, oz - 1.75, -Math.PI / 2, 1.25, 1.3, true);
-  shutteredWindow(toon, glow, ox - 3.22, oy + 3.85, oz + 1.75, -Math.PI / 2, 1.25, 1.3, true);
-  shutteredWindow(toon, glow, ox + 1.2, oy + 3.85, oz + 3.82, 0, 1.35, 1.3, true);
 
-  part(
-    toon,
-    new THREE.ConeGeometry(7.0, 4.0, 4),
-    C.terracotta,
-    [ox + 1.2, oy + 7.55, oz],
-    [0, Math.PI / 4, 0],
-  );
-  part(toon, new THREE.BoxGeometry(9.6, 0.26, 0.32), C.timberDark, [
-    ox + 1.2,
-    oy + 9.48,
-    oz,
-  ]);
-  part(toon, new THREE.BoxGeometry(1.18, 4.0, 1.18), C.stone, [
-    ox + 3.4,
-    oy + 7.9,
-    oz - 2.1,
-  ]);
-  for (let sm = 0; sm < 4; sm++) {
-    part(
-      sheer,
-      new THREE.IcosahedronGeometry(0.5 + sm * 0.22, 0),
-      C.smoke,
-      [ox + 3.4 - sm * 0.38, oy + 10.3 + sm * 1.12, oz - 2.1],
-    );
-  }
+  // Windows & arched doors on ALL 4 walls (including the East/trail wall!)
+  shutteredWindow(toon, glow, ox - 3.14, oy + 3.95, oz - 1.8, -Math.PI / 2, 1.2, 1.3, true);
+  shutteredWindow(toon, glow, ox - 3.14, oy + 3.95, oz + 1.8, -Math.PI / 2, 1.2, 1.3, true);
+  archedStoneDoorway(toon, ox - 3.14, oy + 0.3, oz, -Math.PI / 2, 1.45, 2.35);
 
-  beam(toon, [ox - 3.2, oy + 4.9, oz], [ox - 4.8, oy + 4.9, oz], 0.06, C.iron);
+  // East (trail-side) facade — what you see walking up the mountain switchback!
+  archedStoneDoorway(toon, ox + 5.54, oy + 0.3, oz - 1.5, Math.PI / 2, 1.45, 2.35);
+  shutteredWindow(toon, glow, ox + 5.54, oy + 3.95, oz + 1.55, Math.PI / 2, 1.25, 1.3, true);
+  gothicWindow(toon, glow, ox + 5.54, oy + 4.15, oz - 1.5, Math.PI / 2, 0.95, 1.35);
+
+  // North & South gable walls + upper attic diamond-lattice gable windows
+  shutteredWindow(toon, glow, ox + 1.2, oy + 3.95, oz + 3.74, 0, 1.3, 1.3, true);
+  gothicWindow(toon, glow, ox + 1.2, oy + 3.95, oz - 3.74, Math.PI, 1.05, 1.45);
+  gothicWindow(toon, glow, ox + 5.56, oy + 6.95, oz, Math.PI / 2, 0.85, 1.15);
+  gothicWindow(toon, glow, ox - 3.16, oy + 6.95, oz, -Math.PI / 2, 0.85, 1.15);
+
+  // True `low-poly-2.png` 3D Shingled Gable Roof + Tapered Stone Chimney + Geodesic Smoke!
+  shingledGableRoof(toon, ox + 1.2, oy + 5.75, oz, 8.8, 7.6, 3.6, C.plaster);
+  stoneChimney(toon, sheer, ox + 2.8, oy + 7.2, oz - 1.85, 3.15);
+
+  beam(toon, [ox - 3.1, oy + 4.9, oz], [ox - 4.7, oy + 4.9, oz], 0.07, C.iron);
   part(flags, new THREE.BoxGeometry(0.95, 0.72, 0.08), C.brass, [
-    ox - 4.35,
+    ox - 4.25,
     oy + 4.38,
     oz,
   ]);
@@ -1170,46 +1615,47 @@ function buildAllLandmarks(): {
     const col = st % 2 === 0 ? C.rust : C.cream;
     part(
       toon,
-      new THREE.BoxGeometry(3.9, 0.15, 0.92),
+      new THREE.BoxGeometry(3.9, 0.16, 0.88),
       col,
       [awningX, oy + 3.25, sz],
-      [0, 0, 0.26],
+      [(poiHash(st, 31) - 0.5) * 0.04, 0, 0.26],
     );
     part(
       flags,
-      new THREE.BoxGeometry(0.1, 0.38, 0.88),
+      new THREE.BoxGeometry(0.1, 0.38, 0.86),
       col,
       [awningX - 1.88, oy + 2.62, sz],
     );
   }
   for (const sz of [oz - 3.35, oz + 3.35]) {
-    part(toon, new THREE.CylinderGeometry(0.11, 0.13, 2.9, 6), C.timberDark, [
+    part(toon, new THREE.CylinderGeometry(0.12, 0.15, 2.95, 6), C.timberDark, [
       awningX - 1.72,
-      oy + 1.45,
+      oy + 1.48,
       sz,
     ]);
   }
   part(toon, new THREE.BoxGeometry(1.15, 1.05, 4.6), C.timber, [
     awningX - 0.65,
-    oy + 0.55,
+    oy + 0.65,
     oz,
   ]);
-  amphora(toon, awningX - 0.65, oy + 1.08, oz - 1.3, C.terracotta);
-  amphora(toon, awningX - 0.55, oy + 1.08, oz - 0.6, C.teal);
-  barrel(toon, awningX - 2.0, oy + 0.05, oz - 2.5, 0.95);
-  barrel(toon, awningX - 1.55, oy + 0.05, oz - 1.5, 0.85);
-  crate(toon, awningX - 1.8, oy + 0.05, oz + 2.35, 1.05, 0.3);
-  crate(toon, awningX - 1.65, oy + 1.1, oz + 2.4, 0.8, -0.2);
+  amphora(toon, awningX - 0.65, oy + 1.18, oz - 1.3, C.terracotta);
+  amphora(toon, awningX - 0.55, oy + 1.18, oz - 0.6, C.teal);
+  barrel(toon, awningX - 2.0, oy + 0.25, oz - 2.5, 0.95);
+  barrel(toon, awningX - 1.55, oy + 0.25, oz - 1.5, 0.85);
+  crate(toon, awningX - 1.8, oy + 0.25, oz + 2.35, 1.05, 0.3);
+  crate(toon, awningX - 1.65, oy + 1.3, oz + 2.4, 0.8, -0.2);
   for (let lw = 0; lw < 6; lw++) {
     part(
       toon,
       new THREE.CylinderGeometry(0.16, 0.16, 1.3, 6),
       C.timberDark,
-      [ox + 0.2 + (lw % 3) * 0.34, oy + 0.22 + Math.floor(lw / 3) * 0.28, oz + 4.15],
+      [ox + 0.2 + (lw % 3) * 0.34, oy + 0.42 + Math.floor(lw / 3) * 0.28, oz + 4.15],
       [0, 0, Math.PI / 2],
     );
   }
-  lanternPost(toon, glow, awningX - 2.7, oy + 0.05, oz + 3.9, -1);
+  lanternPost(toon, glow, awningX - 2.7, oy + 0.25, oz + 3.9, -1);
+  lanternPost(toon, glow, ox + 6.3, oy + 0.25, oz - 2.9, 1);
 
   // =========================================================================
   // 5 · SAILOR'S TINKER COVE BUSTLING HAMLET (Tavern, Boathouse, Beacon, Piers)
@@ -1321,22 +1767,23 @@ function buildAllLandmarks(): {
   const fhx = 34;
   const fhz = 200;
   const fhy = Math.max(SEA_LEVEL + 0.9, terrainHeight(fhx, fhz));
-  part(toon, new THREE.BoxGeometry(7.2, 4.8, 6.4), C.timberDark, [
-    fhx,
-    fhy - 2.2,
-    fhz,
-  ]);
+  rockyCliffFoundation(toon, fhx, fhy + 0.1, fhz, 8.2, 7.2, 5.2, 97);
   part(toon, new THREE.BoxGeometry(6.6, 3.8, 5.8), C.plaster, [
     fhx,
     fhy + 2.0,
     fhz,
   ]);
-  part(
+  stoneMasonryAccents(toon, fhx, fhy + 0.1, fhz, 6.6, 3.8, 5.8, 103);
+  shingledGableRoof(
     toon,
-    new THREE.ConeGeometry(5.4, 2.9, 4),
-    C.timber,
-    [fhx, fhy + 5.2, fhz],
-    [0, Math.PI / 4, 0],
+    fhx,
+    fhy + 3.9,
+    fhz,
+    6.8,
+    6.0,
+    2.7,
+    C.plaster,
+    [C.timber, C.terracotta, C.timberDark],
   );
   shutteredWindow(toon, glow, fhx, fhy + 2.1, fhz + 2.92, 0, 1.2, 1.15, true);
   colliders.push({ pos: [fhx, fhy + 2.0, fhz], half: [3.3, 2.1, 2.9] });
@@ -1522,12 +1969,24 @@ function buildAllLandmarks(): {
   const archSpanR = 14.5;
   const archBaseY = SEA_LEVEL;
 
+  // Sculpted crystalline cliff-rock abutments anchoring the arch into both canyon walls
   for (const side of [-1, 1]) {
-    part(toon, new THREE.BoxGeometry(4.4, 8.8, 4.8), C.stoneDark, [
-      ax + side * archSpanR,
-      archBaseY + 1.8,
+    const abX = ax + side * archSpanR;
+    part(toon, new THREE.DodecahedronGeometry(4.2, 0), C.stoneDark, [
+      abX + side * 1.4,
+      archBaseY + 1.4,
       az,
-    ]);
+    ], [0.15, side * 0.4, -side * 0.12], [1.45, 1.55, 1.18]);
+    part(toon, new THREE.IcosahedronGeometry(3.4, 0), C.stone, [
+      abX + side * 3.8,
+      archBaseY + 3.2,
+      az + 0.6,
+    ], [0.22, -0.3, side * 0.2], [1.6, 1.7, 1.25]);
+    part(toon, new THREE.IcosahedronGeometry(2.8, 0), C.stoneLight, [
+      abX - side * 0.8,
+      archBaseY + 0.4,
+      az - 1.1,
+    ], [-0.18, 0.5, 0], [1.2, 1.1, 1.15]);
   }
   const archSegs = 15;
   for (let v = 0; v < archSegs; v++) {
@@ -1537,48 +1996,35 @@ function buildAllLandmarks(): {
     const isKey = v === 7;
     part(
       toon,
-      new THREE.BoxGeometry(isKey ? 2.7 : 2.4, isKey ? 2.5 : 2.0, 3.9),
+      new THREE.BoxGeometry(isKey ? 2.8 : 2.45, isKey ? 2.6 : 2.05, 3.9),
       v % 2 === 0 ? C.stone : C.stoneLight,
       [vx, vy, az],
       [0, 0, theta - Math.PI * 0.5],
     );
-    if (v % 3 === 1) {
-      part(
-        toon,
-        new THREE.IcosahedronGeometry(0.62, 0),
-        C.moss,
-        [vx, vy + 1.05, az + (v % 2 === 0 ? 1.6 : -1.6)],
-        undefined,
-        [1.2, 0.55, 0.9],
-      );
-    }
   }
 
   const millX = ax - archSpanR - 4.4;
   const millY = Math.max(SEA_LEVEL + 1.2, terrainHeight(millX, az + 4));
-  part(toon, new THREE.BoxGeometry(7.8, 8.2, 8.8), C.stoneDark, [
-    millX,
-    millY - 3.6,
-    az + 4,
-  ]);
+  const millZ = az + 4;
+  rockyCliffFoundation(toon, millX, millY + 0.15, millZ, 9.2, 10.2, 8.2, 131);
   part(toon, new THREE.BoxGeometry(7.0, 4.8, 7.8), C.plaster, [
     millX,
     millY + 2.6,
-    az + 4,
+    millZ,
   ]);
-  part(toon, new THREE.BoxGeometry(7.2, 0.28, 8.0), C.timberDark, [
+  stoneMasonryAccents(toon, millX, millY + 0.2, millZ, 7.0, 4.8, 7.8, 139);
+  part(toon, new THREE.BoxGeometry(7.35, 0.3, 8.15), C.timberDark, [
     millX,
     millY + 2.6,
-    az + 4,
+    millZ,
   ]);
-  part(
-    toon,
-    new THREE.ConeGeometry(6.0, 3.6, 4),
-    C.terracotta,
-    [millX, millY + 6.6, az + 4],
-    [0, Math.PI / 4, 0],
-  );
-  shutteredWindow(toon, glow, millX + 3.52, millY + 2.75, az + 4, Math.PI / 2, 1.2, 1.25, true);
+  shingledGableRoof(toon, millX, millY + 5.0, millZ, 7.2, 8.0, 3.3, C.plaster);
+  stoneChimney(toon, sheer, millX - 2.1, millY + 6.2, az + 2.2, 2.6);
+  // North & south architectural details so the Mill reads richly from upstream & downstream!
+  archedStoneDoorway(toon, millX - 1.1, millY + 0.2, millZ - 3.92, Math.PI, 1.35, 2.25);
+  shutteredWindow(toon, glow, millX + 1.55, millY + 2.95, millZ - 3.92, Math.PI, 1.15, 1.2, true);
+  shutteredWindow(toon, glow, millX, millY + 3.0, millZ + 3.92, 0, 1.25, 1.25, true);
+  shutteredWindow(toon, glow, millX + 3.52, millY + 2.75, millZ, Math.PI / 2, 1.2, 1.25, true);
   part(toon, new THREE.BoxGeometry(1.4, 0.55, 7.5), C.timberDark, [
     millX + 4.4,
     SEA_LEVEL + 5.35,
@@ -1614,15 +2060,18 @@ function buildAllLandmarks(): {
 
 const uPoiTime = { value: 0 };
 
-const toonMat = new THREE.MeshToonMaterial({
+const toonMat = createLowPolyMaterial({
   vertexColors: true,
-  gradientMap,
+  roughness: 0.88,
+  metalness: 0.02,
 });
 
 const flagMat = (() => {
-  const mat = new THREE.MeshToonMaterial({
+  const mat = createLowPolyMaterial({
     vertexColors: true,
-    gradientMap,
+    roughness: 0.86,
+    metalness: 0.01,
+    side: THREE.DoubleSide,
   });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uPoiTime;
@@ -1640,15 +2089,17 @@ const flagMat = (() => {
         transformed.z += flutter;`,
       );
   };
-  mat.customProgramCacheKey = () => "windcrag-poi-flags-v3";
+  mat.customProgramCacheKey = () => "windcrag-poi-flags-v4";
   return mat;
 })();
 
 const waterfallMat = (() => {
-  const mat = new THREE.MeshBasicMaterial({
+  const mat = createLowPolyMaterial({
     vertexColors: true,
-    transparent: true,
-    opacity: 0.9,
+    roughness: 0.58,
+    metalness: 0.02,
+    emissive: "#d8f6fc",
+    emissiveIntensity: 0.22,
   });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uPoiTime;
@@ -1656,41 +2107,25 @@ const waterfallMat = (() => {
       .replace(
         "#include <common>",
         `#include <common>
-        uniform float uTime;
-        varying vec3 vFallPos;`,
+        uniform float uTime;`,
       )
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-        vFallPos = position;
-        transformed.x += sin(position.y * 0.65 + uTime * 7.5) * 0.08;`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-        uniform float uTime;
-        varying vec3 vFallPos;`,
-      )
-      .replace(
-        "#include <dithering_fragment>",
-        `float rushA = sin(vFallPos.y * 0.85 + uTime * 9.5 + sin(vFallPos.z * 1.7) * 1.4);
-        float rushB = sin(vFallPos.y * 1.9 + uTime * 14.0 - vFallPos.z * 2.3);
-        float froth = smoothstep(0.35, 0.85, rushA * 0.65 + rushB * 0.45);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.95, 0.99, 1.0), froth * 0.58);
-        #include <dithering_fragment>`,
+        transformed.x += sin(position.y * 0.65 + uTime * 6.5) * 0.09;`,
       );
   };
-  mat.customProgramCacheKey = () => "windcrag-poi-falls-v2";
+  mat.customProgramCacheKey = () => "windcrag-poi-falls-v4";
   return mat;
 })();
 
 const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-const sheerMat = new THREE.MeshBasicMaterial({
+const sheerMat = createLowPolyMaterial({
   vertexColors: true,
-  transparent: true,
-  opacity: 0.84,
-  depthWrite: false,
+  roughness: 0.94,
+  metalness: 0,
+  emissive: "#f4f9ff",
+  emissiveIntensity: 0.24,
 });
 
 const flameOuterMat = new THREE.MeshBasicMaterial({ color: C.ember });

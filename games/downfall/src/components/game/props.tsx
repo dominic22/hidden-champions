@@ -6,7 +6,8 @@ import { CuboidCollider, CylinderCollider, RigidBody } from "@react-three/rapier
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-import { gradientMap, PALETTE } from "@/lib/palette";
+import { buildChiseledCragGeometry } from "@/lib/chunks";
+import { createLowPolyMaterial, PALETTE } from "@/lib/palette";
 import { useGameStore } from "@/lib/store";
 import {
   BOULDERS,
@@ -43,22 +44,33 @@ const scratch = {
   s: new THREE.Vector3(),
 };
 
-const scatterMaterial = new THREE.MeshToonMaterial({
+const scatterMaterial = createLowPolyMaterial({
   vertexColors: true,
-  gradientMap,
+  roughness: 0.88,
+  metalness: 0.01,
 });
 
-const trunkMaterial = new THREE.MeshToonMaterial({
+const trunkMaterial = createLowPolyMaterial({
   color: PALETTE.landmarks.trunk,
-  gradientMap,
+  roughness: 0.92,
+  metalness: 0.01,
 });
 
-// GPU wind-swaying toon material for grass, wildflowers, bushes & waterside reeds!
+const cloudMaterial = createLowPolyMaterial({
+  vertexColors: true,
+  roughness: 0.95,
+  metalness: 0,
+  emissive: "#fff4e6",
+  emissiveIntensity: 0.24,
+});
+
+// GPU wind-swaying low-poly PBR material for grass, wildflowers, bushes & reeds!
 const uWindTime = { value: 0 };
 const floraMaterial = (() => {
-  const mat = new THREE.MeshToonMaterial({
+  const mat = createLowPolyMaterial({
     vertexColors: true,
-    gradientMap,
+    roughness: 0.88,
+    metalness: 0.01,
     side: THREE.DoubleSide,
   });
   mat.onBeforeCompile = (shader) => {
@@ -84,7 +96,7 @@ const floraMaterial = (() => {
         transformed.z += breeze * 0.45 * hMask;`,
       );
   };
-  mat.customProgramCacheKey = () => "windcrag-flora-sway-v2";
+  mat.customProgramCacheKey = () => "windcrag-flora-sway-v3";
   return mat;
 })();
 
@@ -115,111 +127,101 @@ function mergedOrThrow(parts: THREE.BufferGeometry[]) {
   return merged;
 }
 
-// 1a) Clump Tree Bark Trunk: 3 gnarly root spurs + leaning trunk + 3 forked limbs
+// 1a) `low-poly-2.png` Sculpted Tree Trunk: leaning 6-sided tapered trunk +
+//     2 clean angled branch stubs (`low-poly-2.png` signature silhouette!)
 const clumpTrunkGeometry = mergedOrThrow([
-  flatPrep(new THREE.CylinderGeometry(0.18, 0.36, 0.6, 7)).translate(0, 0.28, 0),
-  flatPrep(new THREE.ConeGeometry(0.14, 0.55, 5))
-    .rotateZ(1.05)
-    .translate(0.28, 0.14, 0.06),
-  flatPrep(new THREE.ConeGeometry(0.13, 0.5, 5))
-    .rotateZ(-1.05)
-    .rotateY(1.1)
-    .translate(-0.18, 0.13, -0.22),
-  flatPrep(new THREE.ConeGeometry(0.12, 0.48, 5))
-    .rotateX(1.05)
-    .translate(-0.08, 0.13, 0.26),
-  flatPrep(new THREE.CylinderGeometry(0.11, 0.21, 1.9, 7))
-    .rotateZ(0.08)
-    .translate(-0.06, 1.18, 0),
-  flatPrep(new THREE.CylinderGeometry(0.06, 0.105, 1.05, 6))
-    .rotateZ(-0.58)
-    .rotateY(0.4)
-    .translate(0.18, 1.88, 0.08),
-  flatPrep(new THREE.CylinderGeometry(0.055, 0.095, 0.95, 6))
-    .rotateZ(0.54)
+  flatPrep(new THREE.CylinderGeometry(0.18, 0.34, 0.65, 6)).translate(0, 0.3, 0),
+  flatPrep(new THREE.CylinderGeometry(0.12, 0.22, 2.05, 6))
+    .rotateZ(0.11)
+    .translate(-0.08, 1.32, 0),
+  flatPrep(new THREE.CylinderGeometry(0.055, 0.11, 0.85, 5))
+    .rotateZ(-0.68)
+    .translate(0.24, 1.48, 0.04),
+  flatPrep(new THREE.CylinderGeometry(0.05, 0.1, 0.95, 5))
+    .rotateZ(0.58)
     .rotateY(-0.5)
-    .translate(-0.28, 2.06, -0.06),
-  flatPrep(new THREE.CylinderGeometry(0.045, 0.08, 0.8, 5))
-    .rotateX(0.55)
-    .translate(-0.04, 2.02, 0.22),
+    .translate(-0.32, 1.98, -0.06),
 ]);
 
-// 1b) 11-Cluster Layered Clump Crown: deep shadowed inner core + sunlit outer puff clusters!
+// 1b) `low-poly-2.png` Geodesic Icosphere Tree Crown: 5 bold, round, cleanly
+//     separated `IcosahedronGeometry(r, 1)` clusters so every single polygon
+//     facet reads cleanly in warm sunlight & cool lavender shadow!
 const clumpCrownGeometry = mergedOrThrow([
-  // Inner shadowed foliage core
-  paint(flatPrep(new THREE.IcosahedronGeometry(1.18, 1)), "#ffffff", 0.84)
-    .scale(1.16, 0.76, 1.1)
-    .translate(0, 2.12, 0),
-  // Mid-ring leafy boughs
-  paint(flatPrep(new THREE.IcosahedronGeometry(0.92, 1)), "#ffffff", 0.98)
-    .scale(1.05, 0.74, 1.02)
-    .translate(0.62, 2.52, 0.26),
-  paint(flatPrep(new THREE.IcosahedronGeometry(0.88, 1)), "#ffffff", 0.96)
-    .scale(1.0, 0.72, 0.96)
-    .translate(-0.58, 2.62, -0.22),
-  paint(flatPrep(new THREE.IcosahedronGeometry(0.8, 1)), "#ffffff", 0.9)
-    .scale(0.96, 0.68, 1.05)
-    .translate(0.12, 2.36, -0.64),
-  paint(flatPrep(new THREE.IcosahedronGeometry(0.78, 1)), "#ffffff", 0.93)
-    .scale(0.94, 0.68, 0.96)
-    .translate(-0.22, 2.4, 0.62),
-  paint(flatPrep(new THREE.IcosahedronGeometry(0.68, 1)), "#ffffff", 0.91)
-    .scale(0.92, 0.65, 0.92)
-    .translate(0.58, 2.28, -0.42),
-  paint(flatPrep(new THREE.IcosahedronGeometry(0.66, 1)), "#ffffff", 0.95)
-    .scale(0.9, 0.65, 0.9)
-    .translate(-0.54, 2.3, 0.44),
-  // Upper sunlit canopy clusters
-  paint(flatPrep(new THREE.IcosahedronGeometry(0.86, 1)), "#ffffff", 1.06)
-    .scale(0.98, 0.76, 0.94)
-    .translate(-0.14, 3.18, 0.06),
-  paint(flatPrep(new THREE.IcosahedronGeometry(0.72, 1)), "#ffffff", 1.08)
-    .scale(0.94, 0.72, 0.92)
-    .translate(0.38, 3.12, -0.18),
-  paint(flatPrep(new THREE.IcosahedronGeometry(0.64, 1)), "#ffffff", 1.05)
-    .scale(0.9, 0.7, 0.9)
-    .translate(-0.34, 3.08, -0.28),
-  paint(flatPrep(new THREE.IcosahedronGeometry(0.56, 1)), "#ffffff", 1.13)
-    .scale(0.92, 0.72, 0.92)
-    .translate(0.1, 3.58, 0.04),
+  paint(flatPrep(new THREE.IcosahedronGeometry(1.14, 1)), "#ffffff", 0.96)
+    .scale(1.06, 0.98, 1.04)
+    .translate(-0.42, 2.68, 0.14),
+  paint(flatPrep(new THREE.IcosahedronGeometry(1.04, 1)), "#ffffff", 1.0)
+    .scale(1.04, 0.96, 1.02)
+    .translate(0.58, 2.62, -0.18),
+  paint(flatPrep(new THREE.IcosahedronGeometry(0.92, 1)), "#ffffff", 0.92)
+    .scale(1.0, 0.94, 1.02)
+    .translate(0.12, 2.48, 0.58),
+  paint(flatPrep(new THREE.IcosahedronGeometry(0.88, 1)), "#ffffff", 0.94)
+    .scale(0.98, 0.92, 0.98)
+    .translate(-0.14, 2.52, -0.58),
+  paint(flatPrep(new THREE.IcosahedronGeometry(1.12, 1)), "#ffffff", 1.06)
+    .scale(1.05, 1.0, 1.05)
+    .translate(0.04, 3.48, -0.04),
 ]);
 
-// 2) Valley Umbrella Tree: 3-tier layered canopy + 5 angled boughs + root flare
+// 2) Tall Valley Oak Tree (`low-poly-2.png`): sculpted leaning 6-sided trunk,
+//    forked boughs, and 6 bold round geodesic `IcosahedronGeometry(r, 1)`
+//    foliage spheres (replaces flat horizontal disc layers!).
 const umbrellaGeometry = mergedOrThrow([
   paint(
-    flatPrep(new THREE.CylinderGeometry(0.26, 0.54, 0.85, 8)),
+    flatPrep(new THREE.CylinderGeometry(0.26, 0.48, 0.85, 6)),
     PALETTE.landmarks.trunk,
     0.9,
-  ).translate(0, 0.42, 0),
+  ).translate(0, 0.4, 0),
   paint(
-    flatPrep(new THREE.CylinderGeometry(0.18, 0.29, 3.75, 8)),
+    flatPrep(new THREE.CylinderGeometry(0.16, 0.28, 3.3, 6)),
     PALETTE.landmarks.trunk,
-  ).translate(0, 2.42, 0),
-  ...Array.from({ length: 5 }, (_, i) => {
-    const a = (i * Math.PI * 2) / 5 + 0.3;
-    return paint(
-      flatPrep(new THREE.CylinderGeometry(0.055, 0.11, 1.65, 5)),
-      PALETTE.landmarks.trunk,
-    )
-      .rotateZ(0.74)
-      .rotateY(a)
-      .translate(Math.cos(a) * 0.58, 3.86, -Math.sin(a) * 0.58);
-  }),
+  )
+    .rotateZ(0.08)
+    .translate(-0.1, 2.15, 0),
   paint(
-    flatPrep(new THREE.CylinderGeometry(2.75, 2.05, 0.44, 14)),
-    PALETTE.landmarks.umbrellaGreen,
-    0.88,
-  ).translate(0, 4.35, 0),
+    flatPrep(new THREE.CylinderGeometry(0.08, 0.14, 1.45, 5)),
+    PALETTE.landmarks.trunk,
+  )
+    .rotateZ(-0.62)
+    .translate(0.38, 3.25, 0.1),
   paint(
-    flatPrep(new THREE.CylinderGeometry(2.35, 2.65, 0.38, 14)),
+    flatPrep(new THREE.CylinderGeometry(0.075, 0.13, 1.35, 5)),
+    PALETTE.landmarks.trunk,
+  )
+    .rotateZ(0.58)
+    .rotateY(0.7)
+    .translate(-0.48, 3.35, -0.18),
+  paint(
+    flatPrep(new THREE.IcosahedronGeometry(1.42, 1)),
+    PALETTE.landmarks.treeEmerald,
+    0.95,
+  ).translate(-0.62, 4.15, 0.18),
+  paint(
+    flatPrep(new THREE.IcosahedronGeometry(1.32, 1)),
+    PALETTE.landmarks.treeEmerald,
+    1.02,
+  ).translate(0.78, 4.05, -0.22),
+  paint(
+    flatPrep(new THREE.IcosahedronGeometry(1.18, 1)),
     PALETTE.landmarks.umbrellaGreen,
-    1.0,
-  ).translate(0, 4.72, 0),
-  paint(flatPrep(new THREE.ConeGeometry(1.95, 0.55, 12)), "#62b352").translate(
-    0,
-    5.12,
-    0,
-  ),
+    0.92,
+  ).translate(0.18, 3.85, 0.88),
+  paint(
+    flatPrep(new THREE.IcosahedronGeometry(1.14, 1)),
+    PALETTE.landmarks.umbrellaGreen,
+    0.94,
+  ).translate(-0.22, 3.92, -0.82),
+  paint(
+    flatPrep(new THREE.IcosahedronGeometry(1.38, 1)),
+    "#6cc055",
+    1.04,
+  ).translate(0.05, 4.98, 0.04),
+  paint(
+    flatPrep(new THREE.IcosahedronGeometry(0.95, 1)),
+    "#7cd05e",
+    1.06,
+  ).translate(-0.55, 4.88, -0.35),
 ]);
 
 // 3) Multi-Shard Crag Boulder Cluster
@@ -235,25 +237,9 @@ const boulderGeometry = mergedOrThrow([
     .translate(-0.48, 0.12, -0.28),
 ]);
 
-// 4) 3D Cliff-Wall Rock Buttress & Overhanging Slate Shelf (`01-world.png`):
-//    Vertical fractured hexagonal columns + jutting flat rock cornice!
-const cliffOutcropGeometry = mergedOrThrow([
-  // Main vertical hexagonal rock pillar
-  paint(flatPrep(new THREE.CylinderGeometry(0.78, 1.05, 2.2, 6)), "#ffffff", 0.96)
-    .scale(1.0, 1.0, 0.92),
-  // Flanking fractured basalt rib
-  paint(flatPrep(new THREE.CylinderGeometry(0.55, 0.72, 1.75, 5)), "#ffffff", 0.86)
-    .rotateZ(0.1)
-    .translate(0.62, -0.18, 0.18),
-  // Overhanging upper slate cornice shelf jutting toward +z (into the chasm!)
-  paint(flatPrep(new THREE.CylinderGeometry(0.98, 0.52, 0.72, 6)), "#ffffff", 1.05)
-    .scale(1.12, 1.0, 1.28)
-    .translate(0.05, 0.92, 0.34),
-  // Lower jagged spur tooth
-  paint(flatPrep(new THREE.ConeGeometry(0.74, 1.15, 5)), "#ffffff", 0.8)
-    .rotateX(Math.PI)
-    .translate(0.06, -1.42, 0.14),
-]);
+// 4) Sculpted 3D Angular Mountain Crag Massif (`low-poly-3.png` interlocking
+//    chiseled rock prisms with sheared flat-top ledges & crisp vertical faces):
+const cliffOutcropGeometry = buildChiseledCragGeometry(1);
 
 // 5) Trail Stepping-Stone Cobble Cluster (4 flat weathered flagstones)
 const trailCobbleGeometry = mergedOrThrow([
@@ -293,21 +279,17 @@ const cloudGeometry = mergedOrThrow(
   ),
 );
 
-// 7) 7-Blade Meadow Grass Tuft
+// 7) Clean 3-Blade Sculpted Low-Poly Grass Tuft (`low-poly-2.png` edge accent)
 const grassGeometry = (() => {
   const blades: THREE.BufferGeometry[] = [];
   const specs: Array<[number, number, number, number, number]> = [
-    [0, 0, 0.76, 0.06, 0],
-    [0.13, 0.06, 0.64, 0.24, 0.9],
-    [-0.12, 0.08, 0.6, 0.26, 1.9],
-    [0.07, -0.13, 0.68, 0.22, 2.9],
-    [-0.1, -0.1, 0.56, 0.28, 4.0],
-    [0.16, -0.04, 0.52, 0.32, 5.0],
-    [-0.04, 0.15, 0.54, 0.3, 5.8],
+    [0, 0, 0.82, 0.05, 0],
+    [0.16, 0.05, 0.66, 0.24, 1.9],
+    [-0.15, 0.06, 0.62, 0.26, 4.1],
   ];
   for (const [bx, bz, h, lean, yaw] of specs) {
-    const cone = flatPrep(new THREE.ConeGeometry(0.082, h, 3));
-    cone.scale(1, 1, 0.32);
+    const cone = flatPrep(new THREE.ConeGeometry(0.115, h, 3));
+    cone.scale(1, 1, 0.42);
     cone.translate(0, h * 0.5, 0);
     cone.rotateX(lean);
     cone.rotateY(yaw);
@@ -660,7 +642,7 @@ function Clouds() {
   return (
     <instancedMesh
       ref={mesh}
-      args={[cloudGeometry, scatterMaterial, CLOUDS.length]}
+      args={[cloudGeometry, cloudMaterial, CLOUDS.length]}
     />
   );
 }
