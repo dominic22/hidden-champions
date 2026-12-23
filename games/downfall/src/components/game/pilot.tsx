@@ -72,6 +72,32 @@ function mixPose(
   return stride * (1 - airBlend) + (fall + (rise - fall) * riseBlend) * airBlend;
 }
 
+// The surf pose (the slope slide's grounded look): a crouched,
+// forward-leaning carve with the arms spread wide for balance —
+// toon-readable from behind at chase-cam distance. Per-joint
+// targets, mixed over the stride by the slide channel (see the
+// grounded branch); the carve bank rides rootBob.rotation.z.
+const SURF = {
+  /** Arms near level (x), spread wide — the fall pose's −1.05 is
+   *  the house reference for "out to the side". */
+  armX: -0.1,
+  armZ: 0.9,
+  /** Soft elbows. */
+  foreX: 0.4,
+  /** Thighs up-forward into the crouch, stance a touch wide. */
+  thighX: 0.5,
+  thighZ: 0.12,
+  /** Knees folded under the crouch. */
+  shinX: -0.6,
+  /** Soles pitched toward the fall line. */
+  footX: 0.25,
+  /** The pelvis drop (m): a crouch readable without sinking the
+   *  soles — the leg fold already shortens the reach ~4 cm. */
+  crouchY: -0.05,
+  /** The forward lean (rad) — the surf silhouette's spine. */
+  leanX: 0.26,
+} as const;
+
 /** Hip pivot → sole, in metres (leg group y −0.02, sole bottom −0.587).
  * Converts stride amplitude into the pelvis drop that keeps the stance
  * foot planted — see the hip-height term of the walk loop. */
@@ -681,7 +707,7 @@ export function Pilot({ mode }: { mode: GamePhase }) {
   // air starts at 1: the grounded rig only ever mounts on a landing
   // (the game opens mid-fall), so the fall/tuck pose blends out into
   // the stride over a few frames instead of snapping on touchdown.
-  const anim = useRef({ phase: 0, t: 0, air: 1, vane: 0 });
+  const anim = useRef({ phase: 0, t: 0, air: 1, vane: 0, slide: 0 });
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 20);
@@ -702,34 +728,53 @@ export function Pilot({ mode }: { mode: GamePhase }) {
       const kneeAmp = (0.62 + 0.55 * runBlend) * moveBlend;
       const armAmp = (0.34 + 0.32 * runBlend) * moveBlend;
       const stanceFlex = 0.24 * moveBlend * (1 - 0.5 * runBlend);
+      // The surf pose fades the stride in: amplitude scales with
+      // (1 − slide), so the cadence guard below stops the walk
+      // cycle exactly as the surf owns the joints.
+      const surfFade = 1 - a.slide;
+      const legAmpS = legAmp * surfFade;
+      const kneeAmpS = kneeAmp * surfFade;
+      const armAmpS = armAmp * surfFade;
+      const stanceFlexS = stanceFlex * surfFade;
 
       // Cadence calibrated against the stance foot: a half cycle sweeps
       // 2·LEG_LEN·sin(legAmp) of ground, so this rate plants the foot at
       // any speed instead of skating (the old fixed rate moonwalked),
       // capped just past the sprint rate so a flat-out run doesn't
       // churn. Guarded because sin(legAmp) → 0 as the stride fades out.
-      if (!menuOpen && !airborne && legAmp > 0.04 && speed > 0.1) {
+      if (!menuOpen && !airborne && legAmpS > 0.04 && speed > 0.1) {
         a.phase +=
           Math.min(
-            (Math.PI * speed) / (2 * LEG_LEN * Math.sin(legAmp)),
+            (Math.PI * speed) / (2 * LEG_LEN * Math.sin(legAmpS)),
             24,
           ) * dt;
       }
 
       a.air += ((airborne ? 1 : 0) - a.air) * (1 - Math.exp(-10 * dt));
+      // The surf blend eases toward the slide channel the same way
+      // (k 10): the pose never reads a state change — it fades in.
+      // Pause freezes the channel (character.tsx stops writing it);
+      // the settled pose holds, the wingsuit rule.
+      a.slide +=
+        (playerTracking.slide - a.slide) * (1 - Math.exp(-10 * dt));
       const ab = a.air;
+      // The surf's share of the mix, with the air blend's part carved
+      // out: a slide-hop keeps the fall/rise poses (the airborne mix
+      // stays intact), and the surf re-blends on touchdown.
+      const surfK = a.slide * (1 - ab);
+      const surf = (v: number, s: number) => v + (s - v) * surfK;
       const rb = THREE.MathUtils.clamp(
         (playerTracking.verticalSpeed + 3) / 6,
         0,
         1,
       );
       const th = a.phase;
-      const poseL = legPose(th, legAmp, kneeAmp, stanceFlex, moveBlend);
+      const poseL = legPose(th, legAmpS, kneeAmpS, stanceFlexS, moveBlend);
       const poseR = legPose(
         th + Math.PI,
-        legAmp,
-        kneeAmp,
-        stanceFlex,
+        legAmpS,
+        kneeAmpS,
+        stanceFlexS,
         moveBlend,
       );
       const idleArm = (-0.05 + breath * 0.02) * idleBlend;
@@ -739,69 +784,87 @@ export function Pilot({ mode }: { mode: GamePhase }) {
       const elbowSwing = (0.16 + 0.5 * runBlend) * moveBlend;
 
       if (armL.current) {
-        armL.current.rotation.x = mixPose(
-          -Math.sin(th) * armAmp + idleArm,
-          -0.45,
-          -2.35,
-          ab,
-          rb,
+        armL.current.rotation.x = surf(
+          mixPose(-Math.sin(th) * armAmpS + idleArm, -0.45, -2.35, ab, rb),
+          SURF.armX,
         );
-        armL.current.rotation.z = mixPose(0, -1.05, -0.25, ab, rb);
+        armL.current.rotation.z = surf(
+          mixPose(0, -1.05, -0.25, ab, rb),
+          -SURF.armZ,
+        );
       }
       if (armR.current) {
-        armR.current.rotation.x = mixPose(
-          Math.sin(th) * armAmp + idleArm,
-          -0.45,
-          -2.35,
-          ab,
-          rb,
+        armR.current.rotation.x = surf(
+          mixPose(Math.sin(th) * armAmpS + idleArm, -0.45, -2.35, ab, rb),
+          SURF.armX,
         );
-        armR.current.rotation.z = mixPose(0, 1.05, 0.25, ab, rb);
+        armR.current.rotation.z = surf(
+          mixPose(0, 1.05, 0.25, ab, rb),
+          SURF.armZ,
+        );
       }
       if (foreL.current)
-        foreL.current.rotation.x = mixPose(
-          elbowBase + elbowSwing * Math.max(0, -Math.sin(th)),
-          0.45,
-          0.3,
-          ab,
-          rb,
+        foreL.current.rotation.x = surf(
+          mixPose(
+            elbowBase + elbowSwing * Math.max(0, -Math.sin(th)),
+            0.45,
+            0.3,
+            ab,
+            rb,
+          ),
+          SURF.foreX,
         );
       if (foreR.current)
-        foreR.current.rotation.x = mixPose(
-          elbowBase + elbowSwing * Math.max(0, Math.sin(th)),
-          0.45,
-          0.3,
-          ab,
-          rb,
+        foreR.current.rotation.x = surf(
+          mixPose(
+            elbowBase + elbowSwing * Math.max(0, Math.sin(th)),
+            0.45,
+            0.3,
+            ab,
+            rb,
+          ),
+          SURF.foreX,
         );
       if (legL.current) {
-        legL.current.rotation.x = mixPose(poseL.thigh, 0.35, 0.85, ab, rb);
-        legL.current.rotation.z = mixPose(0, -0.08, -0.08, ab, rb);
+        legL.current.rotation.x = surf(
+          mixPose(poseL.thigh, 0.35, 0.85, ab, rb),
+          SURF.thighX,
+        );
+        legL.current.rotation.z = surf(
+          mixPose(0, -0.08, -0.08, ab, rb),
+          -SURF.thighZ,
+        );
       }
       if (shinL.current)
-        shinL.current.rotation.x = mixPose(
-          -poseL.knee,
-          -0.28,
-          -0.65,
-          ab,
-          rb,
+        shinL.current.rotation.x = surf(
+          mixPose(-poseL.knee, -0.28, -0.65, ab, rb),
+          SURF.shinX,
         );
       if (footL.current)
-        footL.current.rotation.x = mixPose(poseL.ankle, 0.3, 0.45, ab, rb);
+        footL.current.rotation.x = surf(
+          mixPose(poseL.ankle, 0.3, 0.45, ab, rb),
+          SURF.footX,
+        );
       if (legR.current) {
-        legR.current.rotation.x = mixPose(poseR.thigh, -0.3, -0.2, ab, rb);
-        legR.current.rotation.z = mixPose(0, 0.08, 0.08, ab, rb);
+        legR.current.rotation.x = surf(
+          mixPose(poseR.thigh, -0.3, -0.2, ab, rb),
+          SURF.thighX,
+        );
+        legR.current.rotation.z = surf(
+          mixPose(0, 0.08, 0.08, ab, rb),
+          SURF.thighZ,
+        );
       }
       if (shinR.current)
-        shinR.current.rotation.x = mixPose(
-          -poseR.knee,
-          -0.22,
-          -0.5,
-          ab,
-          rb,
+        shinR.current.rotation.x = surf(
+          mixPose(-poseR.knee, -0.22, -0.5, ab, rb),
+          SURF.shinX,
         );
       if (footR.current)
-        footR.current.rotation.x = mixPose(poseR.ankle, 0.3, 0.45, ab, rb);
+        footR.current.rotation.x = surf(
+          mixPose(poseR.ankle, 0.3, 0.45, ab, rb),
+          SURF.footX,
+        );
       if (rootBob.current) {
         // Hip height follows the stance leg's reach exactly — highest as
         // the leg passes under the hip, lowest at double support — so
@@ -810,26 +873,38 @@ export function Pilot({ mode }: { mode: GamePhase }) {
         // the reach outgrows the bob and the weight eases off — the
         // flight phase a sprint is supposed to have.
         const reachDrop =
-          LEG_LEN * (1 - Math.cos(legAmp * Math.abs(Math.sin(th))));
+          LEG_LEN * (1 - Math.cos(legAmpS * Math.abs(Math.sin(th))));
         const flexDrop =
           LEG_LEN *
-          (1 - Math.cos((stanceFlex * (1 - Math.abs(Math.sin(th)))) / 2));
-        rootBob.current.position.y =
+          (1 - Math.cos((stanceFlexS * (1 - Math.abs(Math.sin(th)))) / 2));
+        // The surf drops the pelvis into the crouch (surf mix, same
+        // channel as the joints).
+        rootBob.current.position.y = surf(
           -(reachDrop + flexDrop) * (1 - 0.65 * runBlend) * (1 - ab) +
-          breath * 0.006 * idleBlend;
-        // Weight shifts over the stance foot, once per stride.
+            breath * 0.006 * idleBlend,
+          SURF.crouchY,
+        );
+        // Weight shifts over the stance foot, once per stride — faded
+        // out with the slide (the carve bank replaces it).
         rootBob.current.position.x =
-          0.024 * Math.cos(th) * moveBlend * (1 - ab);
-        // A sprint leans into its stride.
-        rootBob.current.rotation.x = 0.14 * runBlend * moveBlend * (1 - ab);
+          0.024 * Math.cos(th) * moveBlend * (1 - ab) * surfFade;
+        // A sprint leans into its stride; the surf leans into the fall
+        // line — and banks into the carve (slideLean carries the
+        // into-turn sign, the glide's bank convention).
+        rootBob.current.rotation.x = surf(
+          0.14 * runBlend * moveBlend * (1 - ab),
+          SURF.leanX,
+        );
+        rootBob.current.rotation.z = playerTracking.slideLean * 0.16 * surfK;
       }
       // Hips swing with the legs, chest counters — the counter-rotation
       // that keeps a walk from reading as a plank on stilts.
       if (pelvis.current)
-        pelvis.current.rotation.y = 0.1 * Math.sin(th) * moveBlend * (1 - ab);
+        pelvis.current.rotation.y =
+          0.1 * Math.sin(th) * moveBlend * (1 - ab) * surfFade;
       if (chest.current)
         chest.current.rotation.y =
-          -0.16 * Math.sin(th) * moveBlend * (1 - ab);
+          -0.16 * Math.sin(th) * moveBlend * (1 - ab) * surfFade;
       if (torso.current) {
         const s = 1 + breath * 0.015 * idleBlend;
         torso.current.scale.set(s, 1, s);
@@ -843,6 +918,9 @@ export function Pilot({ mode }: { mode: GamePhase }) {
       if (rootBob.current) {
         rootBob.current.position.x *= 1 - k;
         rootBob.current.rotation.x *= 1 - k;
+        // The carve bank eases out too — a glide deployed mid-slide
+        // must not hang banked.
+        rootBob.current.rotation.z *= 1 - k;
       }
       if (mode === "gliding") {
         if (armL.current) reachLimb(armL.current, -2.62, -0.08, k);
