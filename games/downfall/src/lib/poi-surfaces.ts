@@ -195,7 +195,10 @@ function millRect(): DeckRect {
  *  38 bridge planks, 2 abutments, the bastion courtyard + 3 tower tops,
  *  the outpost, tavern, boathouse, beacon platform and mill. Consumed only
  *  by `surfaceHeight` (never a collider source, unlike
- *  `WALKABLE_RECTS` — see lib/sky-islands.ts). */
+ *  `WALKABLE_RECTS` — see lib/sky-islands.ts). Evaluated once at import —
+ *  before any world jump can run (the only `setActiveIndex` writer fires
+ *  from `commitWorldJump`, long after the client-only Scene mounts), so the
+ *  baked `terrainHeight` samples are always Windcrag's. */
 export const POI_RECTS: readonly DeckRect[] = [
   ...bridgeRects(),
   ...bastionRects(),
