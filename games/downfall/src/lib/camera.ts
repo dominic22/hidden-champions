@@ -57,7 +57,7 @@ function makeHome(
  *  (0,2.7,−7.2)/(0.4,2.8)/55° · jumpsuit (0,2.1,−6.4)/(−0.6,4.0)/64°
  *  · grounded (0,3.0,−7.0)/(0.5,1.8)/55°. */
 export const PHASE_HOME: Record<CameraPhase, PhaseHome> = {
-  falling: makeHome(0, 5.2, -6.0, -1.8, 1.5, 58),
+  falling: makeHome(0, 6.4, -5.6, -2.6, 1.5, 62),
   gliding: makeHome(0, 2.7, -7.2, 0.4, 2.8, 55),
   jumpsuit: makeHome(0, 2.1, -6.4, -0.6, 4.0, 64),
   grounded: makeHome(0, 3.0, -7.0, 0.5, 1.8, 55),

@@ -221,7 +221,7 @@ export default function Scene() {
         fov: 55,
         near: 0.6,
         far: 10500,
-        position: [0, 3014, -138],
+        position: [0, 3012, -298],
       }}
     >
       <fog attach="fog" args={[world.palette.sky.haze, 3450, 9200]} />

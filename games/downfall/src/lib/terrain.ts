@@ -252,28 +252,31 @@ function polyhedralWindcragMassif(x: number, z: number): number {
  *  branching Guided Chutes (`applyGuidedChutes`) down to the Bottom Portal
  *  Sanctuary Basin at `(0, 48)`! */
 function colossalSpireMassif(x: number, z: number, seedShift = 0): number {
-  if (Math.abs(x) > 455 || z < -595 || z > 245) return 0;
+  if (Math.abs(x) > 455 || z < -540 || z > 320) return 0;
 
-  // Central 3,090 m citadel spire + twin 3,165 m summit horns + forward +Z Cathedral Gatehouse Spires
-  // towering on both sides of the Grand Sun Chute right in front of the 3,000 m launch plank!
+  // Colossal 3,260 m Central Matterhorn Citadel at (0, -96) — dead ahead (+Z) of
+  // the 3,000 m North Ridge Summit Launch Plank ([0, 3002, -283.5]), flanked by
+  // towering snow-capped crown spires & massive rock spurs roofing all 5 tunnels!
   let m = Math.max(
-    polyhedralPeak(x, z, 0, -164, 395, 3090, 5, 0.32 + seedShift, 0.96, 0.98),
-    polyhedralPeak(x, z, -58, -186, 175, 3165, 5, 1.15 + seedShift, 0.92, 1.06),
-    polyhedralPeak(x, z, 58, -186, 175, 3165, 5, 2.45 + seedShift, 0.92, 1.06),
-    polyhedralPeak(x, z, -98, -66, 165, 3145, 5, 0.64 + seedShift, 0.9, 1.12),
-    polyhedralPeak(x, z, 102, -60, 165, 3120, 5, 1.88 + seedShift, 0.9, 1.12),
-    // Five massive rock spurs explicitly roofing Tunnels 1..5 so every tunnel bores deep inside solid stone!
-    polyhedralPeak(x, z, -118, -128, 215, 2860, 5, 0.82 + seedShift),
-    polyhedralPeak(x, z, 118, -102, 220, 2680, 5, 1.92 + seedShift),
-    polyhedralPeak(x, z, -122, -18, 195, 2320, 5, 2.72 + seedShift),
-    polyhedralPeak(x, z, 138, 14, 185, 1940, 5, 0.52 + seedShift),
-    polyhedralPeak(x, z, -96, 26, 118, 1120, 5, 1.42 + seedShift),
-    // Outer canyon-wall gendarmes framing West Glacial Ravine (Way B) & East Sunspire Gorge (Way C)
-    polyhedralPeak(x, z, -268, -88, 145, 1720, 5, 2.15 + seedShift),
-    polyhedralPeak(x, z, 270, -58, 145, 1560, 5, 0.95 + seedShift),
-    polyhedralPeak(x, z, -212, 68, 118, 860, 5, 1.65 + seedShift),
-    polyhedralPeak(x, z, 206, 76, 118, 820, 5, 2.85 + seedShift),
-    polyhedralPeak(x, z, 0, -370, 195, 2180, 5, 0.65 + seedShift),
+    // Central 3,260 m Heartspire Citadel (Tunnel 1 bores directly through its core!)
+    polyhedralPeak(x, z, 0, -96, 365, 3260, 5, 0.28 + seedShift, 0.96, 1.02),
+    // North Ridge Saddle pedestal & flanking 3,145 m Crown Horns beside the 3,000 m Sanctum
+    polyhedralPeak(x, z, 0, -292, 195, 3030, 5, 0.92 + seedShift, 0.94, 1.04),
+    polyhedralPeak(x, z, -88, -258, 168, 3145, 5, 1.35 + seedShift, 0.9, 1.1),
+    polyhedralPeak(x, z, 88, -258, 168, 3130, 5, 2.48 + seedShift, 0.9, 1.1),
+    // East & West flank spurs roofing Tunnels 2, 3, 4 & framing the spiral chutes
+    polyhedralPeak(x, z, 152, -74, 210, 2690, 5, 1.85 + seedShift, 0.92, 1.08),
+    polyhedralPeak(x, z, -154, -78, 210, 2720, 5, 0.76 + seedShift, 0.92, 1.08),
+    polyhedralPeak(x, z, -148, 28, 190, 2080, 5, 2.62 + seedShift),
+    polyhedralPeak(x, z, 148, 42, 190, 1920, 5, 0.54 + seedShift),
+    polyhedralPeak(x, z, -96, 88, 138, 920, 5, 1.44 + seedShift),
+    // Outer canyon-wall gendarmes outside Way A & Way B so chutes sit inside true rock gorges!
+    polyhedralPeak(x, z, 268, -58, 135, 1980, 5, 2.15 + seedShift),
+    polyhedralPeak(x, z, 274, 44, 130, 1520, 5, 0.95 + seedShift),
+    polyhedralPeak(x, z, -268, -52, 135, 2020, 5, 1.25 + seedShift),
+    polyhedralPeak(x, z, -272, 48, 130, 1480, 5, 2.85 + seedShift),
+    polyhedralPeak(x, z, 196, 154, 118, 960, 5, 1.65 + seedShift),
+    polyhedralPeak(x, z, -192, 152, 118, 880, 5, 0.42 + seedShift),
   );
 
   if (m <= 8) return 0;
@@ -286,20 +289,20 @@ function colossalSpireMassif(x: number, z: number, seedShift = 0): number {
   const c10 = chiseledRock(x * 0.095 + 19.1, z * 0.095 - 14.7) - 0.32;
   m += (c68 * 38.0 + c26 * 15.5 + c10 * 5.2) * rockScale;
 
-  // Keep the 3,000 m Summit Sanctuary courtyard & launch pier (`[0, 3000, -148..-122]`)
-  // seated in a crisp saddle notch between the twin 3,165 m horns!
-  const sx = Math.abs(x) / 18;
-  const sz = Math.abs(z + 138) / 24;
+  // Keep the 3,000 m Summit Sanctuary courtyard & launch pier (`[0, 3000, -308..-284]`)
+  // seated in a crisp saddle notch between the twin 3,145 m North Crown Horns!
+  const sx = Math.abs(x) / 20;
+  const sz = Math.abs(z + 296) / 26;
   const saddle = Math.max(sx, sz);
   if (saddle < 1.35) {
-    const cap = 2994 + smoothstep(saddle, 0.75, 1.35) * 190;
+    const cap = 2992 + smoothstep(saddle, 0.75, 1.35) * 190;
     if (m > cap) m = cap;
   }
 
-  // Outer coastal falloff on the northern/east/west sea cliffs of the colossal massif
-  const rMassif = Math.hypot(x, z + 150);
-  if (rMassif > 385) {
-    const seaDrop = smoothstep(rMassif, 385, 442);
+  // Outer coastal falloff keeping the compact mainland footprint clean!
+  const rMassif = Math.hypot(x, z + 85);
+  if (rMassif > 365) {
+    const seaDrop = smoothstep(rMassif, 365, 428);
     m += (SEA_FLOOR - m) * seaDrop;
   }
 

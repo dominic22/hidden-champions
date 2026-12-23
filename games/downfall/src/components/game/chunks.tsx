@@ -169,6 +169,7 @@ function StreamTrees({ instances }: { instances: TreeInstance[] }) {
     });
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.computeBoundingSphere();
   }, [instances]);
   return (
     <instancedMesh
@@ -195,6 +196,7 @@ function StreamBoulders({ instances }: { instances: BoulderInstance[] }) {
     });
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.computeBoundingSphere();
   }, [instances]);
   return (
     <instancedMesh
@@ -221,6 +223,7 @@ function StreamCrags({ instances }: { instances: BoulderInstance[] }) {
     });
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.computeBoundingSphere();
   }, [instances]);
   return (
     <instancedMesh
@@ -362,8 +365,10 @@ export function Chunks() {
       // The prime anchored on the spawn column, but Airborne mounts
       // after this component and writes playerTracking on ITS first
       // frame — skipping one recenter avoids thrashing the ring on
-      // the stale module-default position.
+      // the stale module-default position, while still committing
+      // the synchronously primed Tier-0/1 patches to React immediately!
       skipFirstRefresh.current = false;
+      setVersion((v) => v + 1);
     } else {
       const [pcx, pcz] = chunkCoords(p.x, p.z);
       const [ptx, ptz] = tileCoords(p.x, p.z);
