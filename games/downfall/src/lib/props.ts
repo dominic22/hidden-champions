@@ -1,25 +1,33 @@
 // Seeded, deterministic scatter for Windcrag (`01-world.png`, design §4.4):
-// - 270 lush clump canopy trees (emerald meadows → golden-ochre highland terraces)
-// - 72 valley & riverbank flat-top umbrella trees
-// - 215 multi-shard crag boulders & coastal rock spires
-// - 18 puffy multi-lobe sky clouds
-// - 1,350 swaying meadow grass tufts & 360 wildflower clusters across grassy
-//   shelves, riverbanks, and floating sky-island decks!
+// - 330 lush multi-cluster clump canopy trees (emerald meadows → golden-ochre terraces)
+// - 85 valley & riverbank flat-top umbrella trees
+// - 220 multi-shard grounded crag boulders
+// - 250 sculpted vertical 3D cliff-wall rock buttresses & overhanging slate shelves
+// - 340 weathered stepping-stone cobble clusters along East & West cliff trails
+// - 460 multi-lobe bushes, hedgerow shrubs & bracken ferns
+// - 320 swaying waterside reeds & cattails along riverbanks and cove shallows
+// - 2,200 swaying meadow grass tufts & 640 wildflower clusters
+// - 22 puffy multi-lobe sky clouds + 36 circling canyon gulls / seabirds!
 
 import * as THREE from "three";
 
 import { PALETTE } from "@/lib/palette";
 import { SKY_ISLANDS } from "@/lib/sky-islands";
-import { WORLD, cx, terrainHeight } from "@/lib/terrain";
+import { ALL_TRAILS, WORLD, cx, terrainHeight } from "@/lib/terrain";
 
-const ATTEMPT_CAP = 30000;
+const ATTEMPT_CAP = 42000;
 const BOUND = WORLD.size / 2 - 20;
 
-function groundNormalY(x: number, z: number): number {
+function groundSlope(x: number, z: number): { nx: number; ny: number; nz: number } {
   const e = 1;
   const dx = (terrainHeight(x + e, z) - terrainHeight(x - e, z)) / (2 * e);
   const dz = (terrainHeight(x, z + e) - terrainHeight(x, z - e)) / (2 * e);
-  return 1 / Math.hypot(dx, dz, 1);
+  const len = Math.hypot(dx, dz, 1);
+  return { nx: -dx / len, ny: 1 / len, nz: -dz / len };
+}
+
+function groundNormalY(x: number, z: number): number {
+  return groundSlope(x, z).ny;
 }
 
 function inBridgeClearance(x: number, z: number): boolean {
@@ -27,11 +35,15 @@ function inBridgeClearance(x: number, z: number): boolean {
 }
 
 const LANDMARKS: ReadonlyArray<readonly [number, number, number]> = [
-  [-86, 128, 19], // Cliffside Bastion fortress
-  [88, 114, 15], // East Cliff Trader Outpost
+  [-86, 128, 21], // Cliffside Bastion fortress & viaduct
+  [-68, 128, 12], // Forward Crane Gatehouse
+  [88, 114, 16], // East Cliff Trader Outpost
   [46, 205, 22], // Sailor's Tinker Cove tavern & piers
-  [cx(148), 148, 15], // Canyon Stone Arch & Waterwheel mill
-  [-62, 62, 14], // Multi-tier waterfall basin
+  [34, 200, 11], // Tinker Cove Fisherman's Boathouse
+  [62, 212, 10], // Beacon Lighthouse
+  [cx(148), 148, 16], // Canyon Stone Arch & Waterwheel mill
+  [-62, 62, 15], // West multi-tier waterfall basin
+  [56, 70, 12], // East cliff waterfall
 ];
 function inLandmarkClearance(x: number, z: number): boolean {
   return LANDMARKS.some(([lx, lz, rad]) => Math.hypot(x - lx, z - lz) < rad);
@@ -102,6 +114,16 @@ export interface FloraInstance {
   scale: number;
   tint: THREE.Color;
 }
+export interface BirdInstance {
+  cx: number;
+  cy: number;
+  cz: number;
+  radius: number;
+  speed: number;
+  phase: number;
+  bobAmp: number;
+  scale: number;
+}
 
 function scatterClumpTrees(): TreeInstance[] {
   const rand = mulberry32(2026);
@@ -110,14 +132,14 @@ function scatterClumpTrees(): TreeInstance[] {
   const ochre = new THREE.Color(PALETTE.landmarks.treeOchre);
   const out: TreeInstance[] = [];
   let attempts = 0;
-  while (out.length < 270 && attempts < ATTEMPT_CAP) {
+  while (out.length < 330 && attempts < ATTEMPT_CAP) {
     attempts++;
     const x = (rand() * 2 - 1) * BOUND;
     const z = (rand() * 2 - 1) * BOUND;
     if (inBridgeClearance(x, z) || inLandmarkClearance(x, z)) continue;
     const h = terrainHeight(x, z);
-    if (h < 6.5 || h >= 114) continue;
-    if (groundNormalY(x, z) <= 0.76) continue;
+    if (h < 6.2 || h >= 115) continue;
+    if (groundNormalY(x, z) <= 0.75) continue;
     const base =
       h < 42
         ? rand() < 0.78
@@ -130,11 +152,11 @@ function scatterClumpTrees(): TreeInstance[] {
           : ochre;
     out.push({
       x,
-      y: h - 0.08,
+      y: h - 0.1,
       z,
       rotY: rand() * Math.PI * 2,
-      scale: 0.78 + rand() * 0.62,
-      tint: jitterTint(rand, base, 0.04),
+      scale: 0.76 + rand() * 0.68,
+      tint: jitterTint(rand, base, 0.042),
     });
   }
   return out;
@@ -144,21 +166,21 @@ function scatterUmbrellaTrees(): TreeInstance[] {
   const rand = mulberry32(2027);
   const out: TreeInstance[] = [];
   let attempts = 0;
-  while (out.length < 72 && attempts < ATTEMPT_CAP) {
+  while (out.length < 85 && attempts < ATTEMPT_CAP) {
     attempts++;
     const x = (rand() * 2 - 1) * BOUND;
     const z = (rand() * 2 - 1) * BOUND;
-    if (Math.abs(x - cx(z)) >= 72) continue;
+    if (Math.abs(x - cx(z)) >= 76) continue;
     if (inBridgeClearance(x, z) || inLandmarkClearance(x, z)) continue;
     const h = terrainHeight(x, z);
-    if (h < 4.2 || h >= 30) continue;
+    if (h < 4.0 || h >= 32) continue;
     if (groundNormalY(x, z) <= 0.72) continue;
     out.push({
       x,
-      y: h - 0.08,
+      y: h - 0.1,
       z,
       rotY: rand() * Math.PI * 2,
-      scale: 0.92 + rand() * 0.85,
+      scale: 0.9 + rand() * 0.88,
       tint: gainTint(rand, 0.025),
     });
   }
@@ -171,7 +193,7 @@ function scatterBoulders(): BoulderInstance[] {
   const sand = new THREE.Color(PALETTE.landmarks.boulderSand);
   const out: BoulderInstance[] = [];
   let attempts = 0;
-  while (out.length < 215 && attempts < ATTEMPT_CAP) {
+  while (out.length < 220 && attempts < ATTEMPT_CAP) {
     attempts++;
     const x = (rand() * 2 - 1) * BOUND;
     const z = (rand() * 2 - 1) * BOUND;
@@ -186,8 +208,8 @@ function scatterBoulders(): BoulderInstance[] {
       (groundNormalY(x + 10, z) < 0.7 ||
         groundNormalY(x - 10, z) < 0.7 ||
         groundNormalY(x, z + 10) < 0.7 ||
-        groundNormalY(x, z - 10) < 0.7);
-    if (!steep && !nearSteep && !(h > 0.5 && h < 6.2)) continue;
+        groundNormalY(x, z - 10, ) < 0.7);
+    if (!steep && !nearSteep && !(h > 0.5 && h < 6.4)) continue;
     const sx = 0.75 + rand() * 1.35;
     const sy =
       sx * (steep && rand() < 0.2 ? 1.35 + rand() * 0.85 : 0.58 + rand() * 0.42);
@@ -220,35 +242,120 @@ function scatterBoulders(): BoulderInstance[] {
   return out;
 }
 
+/** 3D Vertical Cliff-Wall Rock Buttresses & Overhanging Slate Ledges
+ *  (`01-world.png`) — embedded directly into sheer canyon cliffs where a
+ *  single-valued heightfield `y(x, z)` can never produce overhangs! */
+function scatterCliffOutcrops(): BoulderInstance[] {
+  const rand = mulberry32(2031);
+  const cliffSlate = new THREE.Color(PALETTE.terrain.cliffSlate);
+  const cliffDeep = new THREE.Color("#777493");
+  const cliffHigh = new THREE.Color(PALETTE.terrain.cliffHigh);
+  const out: BoulderInstance[] = [];
+  let attempts = 0;
+
+  while (out.length < 250 && attempts < ATTEMPT_CAP) {
+    attempts++;
+    const x = (rand() * 2 - 1) * (BOUND - 15);
+    const z = (rand() * 2 - 1) * (BOUND - 15);
+    if (inBridgeClearance(x, z) || inLandmarkClearance(x, z)) continue;
+    const h = terrainHeight(x, z);
+    if (h < 9 || h > 126) continue;
+    const slope = groundSlope(x, z);
+    if (slope.ny < 0.18 || slope.ny > 0.61) continue;
+
+    // Orient +z outward along the cliff face normal so the ledge juts into the chasm!
+    const outwardYaw = Math.atan2(slope.nx, slope.nz) + (rand() - 0.5) * 0.45;
+    const sx = 1.6 + rand() * 2.4;
+    const sy = 2.6 + rand() * 4.6;
+    const sz = 1.5 + rand() * 2.1;
+    const base =
+      h > 96 ? cliffHigh : rand() < 0.55 ? cliffSlate : cliffDeep;
+
+    out.push({
+      x: x - slope.nx * (sz * 0.45),
+      y: h - sy * 0.22,
+      z: z - slope.nz * (sz * 0.45),
+      rotY: outwardYaw,
+      sx,
+      sy,
+      sz,
+      tint: jitterTint(rand, base, 0.025),
+    });
+  }
+  return out;
+}
+
+/** Weathered Stepping-Stone Cobble Clusters along East & West Cliff Trails (`01-world.png`). */
+function scatterTrailCobbles(): FloraInstance[] {
+  const rand = mulberry32(2032);
+  const warmStone = new THREE.Color("#b59c84");
+  const slateStone = new THREE.Color("#9e99ad");
+  const out: FloraInstance[] = [];
+
+  for (const spline of ALL_TRAILS) {
+    for (let s = 0; s < spline.length - 1; s++) {
+      const [ax, az] = spline[s];
+      const [bx, bz] = spline[s + 1];
+      const segLen = Math.hypot(bx - ax, bz - az);
+      const steps = Math.max(3, Math.floor(segLen / 1.85));
+      const dirYaw = Math.atan2(bx - ax, bz - az);
+      for (let k = 0; k < steps; k++) {
+        const u = (k + rand() * 0.65) / steps;
+        const jitterLat = (rand() - 0.5) * 1.4;
+        const px = ax + (bx - ax) * u + Math.cos(dirYaw) * jitterLat;
+        const pz = az + (bz - az) * u - Math.sin(dirYaw) * jitterLat;
+        const py = terrainHeight(px, pz);
+        if (py < 3.0 || groundNormalY(px, pz) < 0.56) continue;
+        out.push({
+          x: px,
+          y: py + 0.02,
+          z: pz,
+          rotY: dirYaw + (rand() - 0.5) * 0.8,
+          scale: 0.72 + rand() * 0.55,
+          tint: jitterTint(rand, rand() < 0.6 ? warmStone : slateStone, 0.03),
+        });
+      }
+    }
+  }
+  return out;
+}
+
 function scatterClouds(): CloudInstance[] {
   const rand = mulberry32(2029);
   const out: CloudInstance[] = [];
   let attempts = 0;
-  while (out.length < 18 && attempts < ATTEMPT_CAP) {
+  while (out.length < 22 && attempts < ATTEMPT_CAP) {
     attempts++;
-    const x = (rand() * 2 - 1) * 580;
-    const z = (rand() * 2 - 1) * 580;
-    if (Math.hypot(x, z + 10) < 75) continue;
+    const x = (rand() * 2 - 1) * 600;
+    const z = (rand() * 2 - 1) * 600;
+    if (Math.hypot(x, z + 10) < 72) continue;
     out.push({
       x,
-      y: 185 + rand() * 135,
+      y: 180 + rand() * 145,
       z,
       rotY: rand() * Math.PI * 2,
-      scale: 5.5 + rand() * 7.5,
+      scale: 5.5 + rand() * 8.0,
       tint: gainTint(rand, 0),
     });
   }
   return out;
 }
 
-function scatterGrassAndFlowers(): {
+function scatterFlora(): {
   grass: FloraInstance[];
   flowers: FloraInstance[];
+  bushes: FloraInstance[];
+  reeds: FloraInstance[];
 } {
   const rand = mulberry32(2030);
   const lush = new THREE.Color("#5cb043");
   const lime = new THREE.Color("#88c854");
   const highland = new THREE.Color("#b5ba55");
+  const bushDeep = new THREE.Color("#3e8838");
+  const bushOlive = new THREE.Color("#63a344");
+  const bushAutumn = new THREE.Color("#c49642");
+  const reedGreen = new THREE.Color("#5da346");
+  const reedGold = new THREE.Color("#9db052");
 
   const flowerGold = new THREE.Color("#f5c258");
   const flowerWhite = new THREE.Color("#f7fbff");
@@ -257,45 +364,56 @@ function scatterGrassAndFlowers(): {
 
   const grass: FloraInstance[] = [];
   const flowers: FloraInstance[] = [];
+  const bushes: FloraInstance[] = [];
+  const reeds: FloraInstance[] = [];
 
-  // 1) Scatter tufts on all 4 floating Sky-Island turf decks so landing high up feels lush!
+  // 1) Sky-island decks: lush grass, wildflowers, and perimeter shrubs!
   for (const { center: [ix, iy, iz], size } of SKY_ISLANDS) {
     const half = size * 0.44;
-    for (let k = 0; k < 26; k++) {
+    for (let k = 0; k < 38; k++) {
       const gx = ix + (rand() * 2 - 1) * half;
       const gz = iz + (rand() * 2 - 1) * half;
-      // Keep central stone path on Sanctum clear
       if (ix === 0 && Math.abs(gx) < 1.8) continue;
       grass.push({
         x: gx,
         y: iy - 0.02,
         z: gz,
         rotY: rand() * Math.PI * 2,
-        scale: 0.7 + rand() * 0.55,
+        scale: 0.72 + rand() * 0.58,
         tint: jitterTint(rand, rand() < 0.6 ? lush : lime, 0.04),
       });
-      if (k % 4 === 0) {
+      if (k % 3 === 0) {
         flowers.push({
           x: gx + (rand() - 0.5) * 0.4,
           y: iy - 0.02,
           z: gz + (rand() - 0.5) * 0.4,
           rotY: rand() * Math.PI * 2,
-          scale: 0.75 + rand() * 0.45,
+          scale: 0.78 + rand() * 0.45,
           tint: rand() < 0.5 ? flowerGold : flowerWhite,
+        });
+      }
+      if (k % 5 === 0 && Math.max(Math.abs(gx - ix), Math.abs(gz - iz)) > half * 0.55) {
+        bushes.push({
+          x: gx,
+          y: iy - 0.05,
+          z: gz,
+          rotY: rand() * Math.PI * 2,
+          scale: 0.68 + rand() * 0.48,
+          tint: jitterTint(rand, bushDeep, 0.035),
         });
       }
     }
   }
 
-  // 2) Scatter across Windcrag's grassy riverbanks, meadows, and terraces
+  // 2) Meadow grass & wildflowers across Windcrag's banks, shelves, and terraces
   let attempts = 0;
-  while (grass.length < 1350 && attempts < ATTEMPT_CAP) {
+  while (grass.length < 2200 && attempts < ATTEMPT_CAP) {
     attempts++;
     const x = (rand() * 2 - 1) * BOUND;
     const z = (rand() * 2 - 1) * BOUND;
     const h = terrainHeight(x, z);
-    if (h < 4.8 || h >= 106) continue;
-    if (groundNormalY(x, z) <= 0.8) continue;
+    if (h < 4.5 || h >= 108) continue;
+    if (groundNormalY(x, z) <= 0.78) continue;
     if (inLandmarkClearance(x, z)) continue;
 
     const base = h < 42 ? (rand() < 0.55 ? lush : lime) : highland;
@@ -304,11 +422,11 @@ function scatterGrassAndFlowers(): {
       y: h - 0.04,
       z,
       rotY: rand() * Math.PI * 2,
-      scale: 0.75 + rand() * 0.75,
+      scale: 0.75 + rand() * 0.78,
       tint: jitterTint(rand, base, 0.04),
     });
 
-    if (flowers.length < 360 && rand() < 0.27) {
+    if (flowers.length < 640 && rand() < 0.3) {
       const rPick = rand();
       const fCol =
         rPick < 0.35
@@ -323,19 +441,99 @@ function scatterGrassAndFlowers(): {
         y: h - 0.03,
         z: z + (rand() - 0.5) * 0.6,
         rotY: rand() * Math.PI * 2,
-        scale: 0.8 + rand() * 0.55,
+        scale: 0.8 + rand() * 0.58,
         tint: fCol,
       });
     }
   }
 
-  return { grass, flowers };
+  // 3) Multi-lobe bushes & bracken shrubs along forest edges, trails, and cliff rims
+  attempts = 0;
+  while (bushes.length < 460 && attempts < ATTEMPT_CAP) {
+    attempts++;
+    const x = (rand() * 2 - 1) * BOUND;
+    const z = (rand() * 2 - 1) * BOUND;
+    if (inBridgeClearance(x, z) || inLandmarkClearance(x, z)) continue;
+    const h = terrainHeight(x, z);
+    if (h < 4.8 || h >= 104) continue;
+    if (groundNormalY(x, z) <= 0.72) continue;
+    const bBase =
+      h > 64
+        ? rand() < 0.5
+          ? bushAutumn
+          : bushOlive
+        : rand() < 0.6
+          ? bushDeep
+          : bushOlive;
+    bushes.push({
+      x,
+      y: h - 0.08,
+      z,
+      rotY: rand() * Math.PI * 2,
+      scale: 0.75 + rand() * 0.85,
+      tint: jitterTint(rand, bBase, 0.04),
+    });
+  }
+
+  // 4) Waterside reeds & cattails along shallow riverbanks and Tinker Cove beaches
+  attempts = 0;
+  while (reeds.length < 320 && attempts < ATTEMPT_CAP) {
+    attempts++;
+    const x = (rand() * 2 - 1) * (BOUND - 10);
+    const z = (rand() * 2 - 1) * (BOUND - 10);
+    if (inLandmarkClearance(x, z)) continue;
+    const h = terrainHeight(x, z);
+    if (h < 1.95 || h > 3.05) continue;
+    if (groundNormalY(x, z) <= 0.68) continue;
+    reeds.push({
+      x,
+      y: h - 0.06,
+      z,
+      rotY: rand() * Math.PI * 2,
+      scale: 0.85 + rand() * 0.65,
+      tint: jitterTint(rand, rand() < 0.7 ? reedGreen : reedGold, 0.035),
+    });
+  }
+
+  return { grass, flowers, bushes, reeds };
+}
+
+/** 4 thermal flocks of wheeling white canyon gulls / seabirds. */
+function scatterSkyBirds(): BirdInstance[] {
+  const rand = mulberry32(2034);
+  const flocks: Array<[number, number, number, number, number]> = [
+    [0, 326, -18, 28, 9], // Sky-Arch Sanctum thermal flock
+    [0, 118, 88, 36, 10], // Chasm Suspension Bridge canyon flock
+    [-46, 68, 64, 24, 8], // West Waterfall mist flock
+    [44, 34, 214, 32, 9], // Sailor's Tinker Cove harbor gulls
+  ];
+  const out: BirdInstance[] = [];
+  for (const [fx, fy, fz, baseR, count] of flocks) {
+    for (let i = 0; i < count; i++) {
+      out.push({
+        cx: fx + (rand() - 0.5) * 10,
+        cy: fy + (rand() - 0.5) * 14,
+        cz: fz + (rand() - 0.5) * 10,
+        radius: baseR * (0.7 + rand() * 0.65),
+        speed: (0.28 + rand() * 0.18) * (i % 2 === 0 ? 1 : -1),
+        phase: rand() * Math.PI * 2,
+        bobAmp: 1.2 + rand() * 1.8,
+        scale: 0.75 + rand() * 0.45,
+      });
+    }
+  }
+  return out;
 }
 
 export const CLUMP_TREES = scatterClumpTrees();
 export const UMBRELLA_TREES = scatterUmbrellaTrees();
 export const BOULDERS = scatterBoulders();
+export const CLIFF_OUTCROPS = scatterCliffOutcrops();
+export const TRAIL_COBBLES = scatterTrailCobbles();
 export const CLOUDS = scatterClouds();
-const FLORA = scatterGrassAndFlowers();
+export const SKY_BIRDS = scatterSkyBirds();
+const FLORA = scatterFlora();
 export const GRASS_TUFTS = FLORA.grass;
 export const WILDFLOWERS = FLORA.flowers;
+export const BUSHES = FLORA.bushes;
+export const REEDS = FLORA.reeds;

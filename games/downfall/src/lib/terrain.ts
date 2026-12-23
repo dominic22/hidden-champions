@@ -216,9 +216,11 @@ function windcragHeight(x: number, z: number): number {
     landmarkCragMask(x, z);
   if (cragGate > 0) {
     const ridge = ridgedNoise(x * 0.045, z * 0.045);
-    // Vertical cliff-spur ribs + jagged high-summit peaks above 108 m.
-    const spur = (ridge - 0.42) * 5.2;
-    const alpinePeak = smoothstep(h, 106, 136) * ridge * 9.5;
+    const fineRib = ridgedNoise(x * 0.115 + 8.7, z * 0.115 - 6.3);
+    // Vertical cliff-spur ribs + fine rock flutings + jagged alpine peaks.
+    const spur = (ridge - 0.42) * 5.6 + (fineRib - 0.48) * 2.35;
+    const alpinePeak =
+      smoothstep(h, 104, 134) * (ridge * 9.8 + fineRib * 3.2);
     h += (spur + alpinePeak) * cragGate;
   }
 

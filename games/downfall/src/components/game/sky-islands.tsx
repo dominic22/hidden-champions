@@ -178,9 +178,11 @@ function islandTree(
   }
 }
 
-/** Multi-crag fractured rock monolith + mossy stepped turf cap for one sky-island. */
+/** Multi-crag fractured rock monolith + mossy stepped turf cap + glowing
+ *  ancient sky-crystals & scattered flagstones for one sky-island. */
 function buildMonolithBase(
   toon: THREE.BufferGeometry[],
+  glow: THREE.BufferGeometry[],
   cx: number,
   top: number,
   cz: number,
@@ -194,18 +196,32 @@ function buildMonolithBase(
     top - 0.45,
     cz,
   ]);
-  // Chamfered mossy rim ledges around all 4 edges + hanging sod clumps
+  // Scattered mossy flagstone cobbles inlaid flush across the turf deck
   const half = size * 0.5;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2 + seedOffset;
+  for (let f = 0; f < 14; f++) {
+    const fa = f * 2.399 + seedOffset;
+    const fr = half * (0.22 + 0.58 * (((f * 29) % 11) / 11));
+    const fx = cx + Math.cos(fa) * fr;
+    const fz = cz + Math.sin(fa) * fr;
+    part(
+      toon,
+      new THREE.CylinderGeometry(0.45 + (f % 3) * 0.16, 0.5 + (f % 3) * 0.16, 0.06, 6),
+      f % 2 === 0 ? C.stone : C.stoneWarm,
+      [fx, top + 0.015, fz],
+      [0, fa, 0],
+    );
+  }
+  // Chamfered mossy rim ledges around all 4 edges + hanging sod clumps
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + seedOffset;
     const rad = half * (0.86 + 0.16 * Math.sin(i * 2.7 + seedOffset));
     const px = cx + Math.cos(a) * rad;
     const pz = cz + Math.sin(a) * rad;
     part(
       toon,
-      new THREE.IcosahedronGeometry(size * 0.16, 0),
+      new THREE.IcosahedronGeometry(size * 0.15, 0),
       i % 2 === 0 ? C.turfLush : C.turfSun,
-      [px, top - 0.55, pz],
+      [px, top - 0.52, pz],
       [i * 0.5, a, 0],
       [1.35, 0.52, 1.15],
     );
@@ -229,12 +245,12 @@ function buildMonolithBase(
     [Math.PI, seedOffset * 0.7, 0],
   );
 
-  // 8 asymmetric jagged rock buttresses & hanging stalactite spires
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2 + seedOffset * 1.3;
-    const rOff = size * (0.26 + 0.12 * ((k * 37) % 5) * 0.25);
+  // 10 asymmetric jagged rock buttresses, hanging roots & glowing sky-crystals
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2 + seedOffset * 1.3;
+    const rOff = size * (0.26 + 0.13 * ((k * 37) % 5) * 0.25);
     const shardH = depth * (0.52 + 0.36 * (((k * 53) % 7) / 7));
-    const shardR = size * (0.18 + 0.08 * ((k + 1) % 3));
+    const shardR = size * (0.17 + 0.07 * ((k + 1) % 3));
     const sx = cx + Math.cos(a) * rOff;
     const sz = cz + Math.sin(a) * rOff;
     part(
@@ -245,16 +261,32 @@ function buildMonolithBase(
       [Math.PI + Math.sin(a) * 0.12, a, Math.cos(a) * 0.12],
     );
 
-    // Trailing cliff-vine / moss tufts hanging off alternate crag ribs
+    // Glowing cyan levitation crystals embedded in crag crevices
+    if (k % 3 === 1) {
+      part(
+        glow,
+        new THREE.OctahedronGeometry(0.42, 0),
+        "#74eef7",
+        [
+          cx + Math.cos(a) * (rOff + shardR * 0.55),
+          top - 3.2 - (k % 3) * 1.6,
+          cz + Math.sin(a) * (rOff + shardR * 0.55),
+        ],
+        [0.4, a, 0.35],
+        [0.65, 1.85, 0.65],
+      );
+    }
+
+    // Trailing cliff-vine / moss & gnarled root tendrils
     if (k % 2 === 0) {
       const vx = cx + Math.cos(a) * (half * 0.92);
       const vz = cz + Math.sin(a) * (half * 0.92);
-      for (let v = 0; v < 3; v++) {
+      for (let v = 0; v < 4; v++) {
         part(
           toon,
-          new THREE.IcosahedronGeometry(0.45 - v * 0.1, 0),
+          new THREE.IcosahedronGeometry(0.46 - v * 0.08, 0),
           C.turfLush,
-          [vx, top - 1.3 - v * 0.95, vz],
+          [vx, top - 1.25 - v * 0.92, vz],
           [v, a, 0],
           [0.7, 1.45, 0.7],
         );
@@ -272,7 +304,7 @@ function buildMonolithBase(
   );
 }
 
-/** Planked wooden pier / ramp helper (top surface sits flush at `top`). */
+/** Planked wooden pier / ramp helper with side rope-post bollards. */
 function buildPlankRamp(
   toon: THREE.BufferGeometry[],
   x: number,
@@ -296,8 +328,10 @@ function buildPlankRamp(
       [x + side * (width * 0.38), top - 0.24, midZ],
     );
   }
-  // Individual weathered cross-planks
+  // Individual weathered cross-planks + side rope-posts
   const step = len / plankCount;
+  let prevLeft: Vec3 | null = null;
+  let prevRight: Vec3 | null = null;
   for (let i = 0; i < plankCount; i++) {
     const pz = zMin + (i + 0.5) * step;
     const col = i % 3 === 0 ? C.timberDark : C.timber;
@@ -307,6 +341,28 @@ function buildPlankRamp(
       col,
       [x, top - 0.06, pz],
     );
+    if (i % 5 === 1 && i < plankCount - 2) {
+      const lx = x - width * 0.46;
+      const rx = x + width * 0.46;
+      part(toon, new THREE.CylinderGeometry(0.07, 0.09, 0.78, 6), C.timberDark, [
+        lx,
+        top + 0.36,
+        pz,
+      ]);
+      part(toon, new THREE.CylinderGeometry(0.07, 0.09, 0.78, 6), C.timberDark, [
+        rx,
+        top + 0.36,
+        pz,
+      ]);
+      const curL: Vec3 = [lx, top + 0.68, pz];
+      const curR: Vec3 = [rx, top + 0.68, pz];
+      if (prevLeft && prevRight) {
+        beam(toon, prevLeft, curL, 0.032, C.rope);
+        beam(toon, prevRight, curR, 0.032, C.rope);
+      }
+      prevLeft = curL;
+      prevRight = curR;
+    }
   }
 }
 
@@ -321,7 +377,7 @@ function buildIslands(): {
   const sheer: THREE.BufferGeometry[] = [];
 
   SKY_ISLANDS.forEach(({ center: [cx, top, cz], size, depth }, idx) => {
-    buildMonolithBase(toon, cx, top, cz, size, depth, idx * 1.17 + 0.3);
+    buildMonolithBase(toon, glow, cx, top, cz, size, depth, idx * 1.17 + 0.3);
 
     if (cx === 0 && cz === -26) {
       // --- 1 · Sky-Arch Sanctum (Spawn Island, `01-world.png` / `05-freefall.png`) ---
@@ -565,7 +621,7 @@ function buildIslands(): {
       islandTree(toon, 45.5, top, 111.5, C.emerald, 0.9);
 
       // Multi-shard satellite crag at (64, 207.8, 117)
-      buildMonolithBase(toon, 64, 207.8, 117, 7.6, 11.5, 4.2);
+      buildMonolithBase(toon, glow, 64, 207.8, 117, 7.6, 11.5, 4.2);
       islandTree(toon, 65.2, 207.8, 118.2, C.ochre, 0.72);
 
       // Detailed 12-plank catenary rope sky-bridge

@@ -65,12 +65,75 @@ const BUILD_BUDGET_MS = 6;
 
 const CHUNKS_PER_TILE = TILE / CHUNK;
 
-/** One shared terrain material for every streamed patch (vertex
- * colors carry the per-face palette). */
-const terrainMaterial = new THREE.MeshToonMaterial({
-  vertexColors: true,
-  gradientMap,
-});
+/** One shared terrain material for every streamed patch: vertex colors
+ * carry the per-face palette, while a world-space procedural micro-detail
+ * shader adds crisp rock fissures/strata on steep cliffs, grass-blade
+ * stipple on meadows, pebble grain on trails, and snow-crust sparkle. */
+const terrainMaterial = (() => {
+  const mat = new THREE.MeshToonMaterial({
+    vertexColors: true,
+    gradientMap,
+  });
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec3 vTerrainWorldPos;
+        varying float vTerrainUp;`,
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        vTerrainWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vTerrainUp = normalize(mat3(modelMatrix) * objectNormal).y;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec3 vTerrainWorldPos;
+        varying float vTerrainUp;
+
+        float terrainHash(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float terrainNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(terrainHash(i), terrainHash(i + vec2(1.0, 0.0)), u.x),
+            mix(terrainHash(i + vec2(0.0, 1.0)), terrainHash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }`,
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        `float steepMask = 1.0 - smoothstep(0.56, 0.72, vTerrainUp);
+        // Steep cliffs: horizontal sedimentary bedding + vertical rock fissures + mossy waterline
+        float nWarp = terrainNoise(vTerrainWorldPos.xz * 0.22);
+        float strataLine = sin(vTerrainWorldPos.y * 2.35 + nWarp * 4.2);
+        float fissure = smoothstep(0.78, 0.96, abs(sin((vTerrainWorldPos.x * 0.72 - vTerrainWorldPos.z * 0.68) + nWarp * 3.1)));
+        float rockDetail = strataLine * 0.055 - fissure * 0.095;
+        float dampMoss = steepMask * (1.0 - smoothstep(2.4, 7.2, vTerrainWorldPos.y)) * terrainNoise(vTerrainWorldPos.xz * 0.65);
+
+        // Flat ground: multi-scale grass blade / gravel / snow-crystal stipple
+        float fineGrain = terrainNoise(vTerrainWorldPos.xz * 1.85) - 0.5;
+        float patchGrain = terrainNoise(vTerrainWorldPos.xz * 0.42 + 11.7) - 0.5;
+        float groundDetail = (fineGrain * 0.075 + patchGrain * 0.05) * (1.0 - steepMask);
+
+        outgoingLight *= (1.0 + rockDetail * steepMask + groundDetail);
+        outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.68, 0.86, 0.70), dampMoss * 0.48);
+        #include <opaque_fragment>`,
+      );
+  };
+  mat.customProgramCacheKey = () => "downfall-terrain-microdetail-v3";
+  return mat;
+})();
 
 // Instanced-scatter scratch (the props.tsx pattern — zero per-frame
 // allocation).

@@ -39,8 +39,10 @@ import { getActiveIndex, resolveWorld } from "@/lib/worlds";
 export const CHUNK = 160;
 /** Tier-2 tile edge (2×2 chunk groups). */
 export const TILE = 320;
-/** Segments per tier (index = tier) — tier 2 segments span a TILE. */
-export const TIER_SEGMENTS = [64, 16, 8] as const;
+/** Segments per tier (index = tier) — tier 2 segments span a TILE.
+ *  96 segs on 160 m = 1.67 m cells (2.25x denser facets); 96 = 4*24
+ *  and 2*24 = 4*12 keep tier boundaries vertex-aligned. */
+export const TIER_SEGMENTS = [96, 24, 12] as const;
 /** Chebyshev CHUNK radius for tier 0 and 1. */
 export const CHUNK_RADIUS = [2, 4] as const;
 /** Chebyshev TILE radius for tier 2 (covers chunks out to ~2 km —
@@ -226,29 +228,50 @@ function mergedOrThrow(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return merged;
 }
 
-/** Clump canopy tree — white canopy lobes so the per-instance world
- *  tint (canopy/accent mix) rides instanceColor; the fixed bark reads
- *  as shadowed trunk under any tint. Origin at the base. */
+/** Clump canopy tree — multi-shaded canopy lobes (#d6d6d6..#ffffff) so
+ *  per-instance world tint rides instanceColor with natural inner AO;
+ *  flared roots, trunk, and forked limbs keep dark bark. Origin at base. */
 const streamTreeGeometry = mergedOrThrow([
-  paint(flatFacet(new THREE.CylinderGeometry(0.14, 0.22, 1.9, 5)), "#5a4634")
-    .translate(0, 0.95, 0)
-    .rotateZ(0.12),
-  paint(flatFacet(new THREE.IcosahedronGeometry(1, 0)), "#ffffff")
-    .scale(1.2, 0.9, 1.05)
-    .translate(0, 2.2, 0),
-  paint(flatFacet(new THREE.IcosahedronGeometry(1, 0)), "#ffffff")
-    .scale(0.9, 0.75, 1.0)
-    .translate(0.4, 2.85, 0.14),
-  paint(flatFacet(new THREE.IcosahedronGeometry(1, 0)), "#ffffff")
-    .scale(0.75, 0.62, 0.8)
-    .translate(-0.32, 3.3, -0.12),
+  paint(flatFacet(new THREE.ConeGeometry(0.42, 0.55, 6)), "#58402d")
+    .translate(0, 0.22, 0),
+  paint(flatFacet(new THREE.CylinderGeometry(0.15, 0.27, 2.05, 7)), "#5a4634")
+    .translate(0, 1.0, 0)
+    .rotateZ(0.08),
+  paint(flatFacet(new THREE.CylinderGeometry(0.08, 0.14, 1.05, 5)), "#5a4634")
+    .rotateZ(-0.55)
+    .translate(0.3, 1.9, 0.08),
+  paint(flatFacet(new THREE.CylinderGeometry(0.07, 0.12, 0.95, 5)), "#5a4634")
+    .rotateZ(0.5)
+    .rotateY(0.9)
+    .translate(-0.24, 2.05, -0.14),
+  paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#dcdcdc")
+    .scale(1.22, 0.88, 1.15)
+    .translate(0, 2.25, 0),
+  paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#f2f2f2")
+    .scale(0.95, 0.78, 0.98)
+    .translate(0.56, 2.68, 0.24),
+  paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#eaeaea")
+    .scale(0.9, 0.74, 0.92)
+    .translate(-0.52, 2.62, -0.22),
+  paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#f7f7f7")
+    .scale(0.82, 0.72, 0.85)
+    .translate(0.16, 2.95, -0.46),
+  paint(flatFacet(new THREE.IcosahedronGeometry(1, 1)), "#ffffff")
+    .scale(0.86, 0.74, 0.86)
+    .translate(-0.12, 3.38, 0.08),
 ]);
 
-/** Boulder / crag shard — white; per-instance slate/sand tint. */
-const streamBoulderGeometry = paint(
-  flatFacet(new THREE.IcosahedronGeometry(1, 0)),
-  "#ffffff",
-);
+/** 3-shard angular boulder cluster — per-instance slate/sand tint. */
+const streamBoulderGeometry = mergedOrThrow([
+  paint(flatFacet(new THREE.IcosahedronGeometry(1.05, 0)), "#ffffff")
+    .scale(1.12, 0.88, 1.0),
+  paint(flatFacet(new THREE.DodecahedronGeometry(0.72, 0)), "#e4e4e4")
+    .rotateY(0.8)
+    .translate(0.55, -0.14, 0.28),
+  paint(flatFacet(new THREE.OctahedronGeometry(0.62, 0)), "#ededed")
+    .rotateZ(0.45)
+    .translate(-0.48, -0.18, -0.24),
+]);
 
 /** One shared toon material for every streamed prop instance. */
 export const streamPropMaterial = new THREE.MeshToonMaterial({
@@ -355,15 +378,24 @@ function scatterChunkProps(
     if (Math.hypot(x - PORTAL_LANE.x, z - PORTAL_LANE.z) < PORTAL_LANE.clearance)
       continue;
     const h = terrainHeight(x, z);
-    if (h < -1.5 || h > snowLine + 4) continue;
-    const steep = groundNormalY(x, z) < 0.7;
+    if (h < -1.0 || h > snowLine + 4) continue;
+    const ny = groundNormalY(x, z);
+    if (ny < 0.44) continue;
+    const steep = ny < 0.72;
     if (!steep && h > 8) continue;
-    const sx = 0.7 + rng() * 1.3;
-    const sy = sx * (steep && rng() < 0.2 ? 1.4 + rng() : 0.5 + rng() * 0.4);
-    const sz = sx * (0.6 + rng() * 0.7);
+    const sx = 0.75 + rng() * 1.3;
+    const sy = sx * (steep && rng() < 0.2 ? 1.35 + rng() * 0.85 : 0.55 + rng() * 0.4);
+    const sz = sx * (0.65 + rng() * 0.65);
+    const lowH = Math.min(
+      h,
+      terrainHeight(x + sx * 0.6, z),
+      terrainHeight(x - sx * 0.6, z),
+      terrainHeight(x, z + sz * 0.6),
+      terrainHeight(x, z - sz * 0.6),
+    );
     boulders.push({
       x,
-      y: h + 0.4 * sy,
+      y: h * 0.45 + lowH * 0.55 - 0.14 * sy,
       z,
       rotY: rng() * Math.PI * 2,
       sx,

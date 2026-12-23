@@ -26,8 +26,23 @@ import { gradientMap, PALETTE } from "@/lib/palette";
 // - Tapered sleeves, buckled forearm gauntlets with 3-feather brass wing clasps,
 //   diamond knee-pad trousers, criss-cross puttee shin wraps & laced boots.
 
-const toon = (hex: string) =>
-  new THREE.MeshToonMaterial({ color: hex, gradientMap });
+// Cel-shaded character material with a subtle BotW-style Fresnel rim-light
+// so every hood fold, strap, and silhouette edge pops against shaded cliffs.
+const toon = (hex: string) => {
+  const mat = new THREE.MeshToonMaterial({ color: hex, gradientMap });
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <dithering_fragment>",
+      `vec3 nDir = normalize(vNormal);
+      vec3 vDir = normalize(vViewPosition);
+      float rim = pow(1.0 - clamp(dot(nDir, vDir), 0.0, 1.0), 3.0);
+      gl_FragColor.rgb += vec3(0.92, 0.96, 1.0) * rim * 0.18;
+      #include <dithering_fragment>`,
+    );
+  };
+  mat.customProgramCacheKey = () => "skyfarer-rim-toon-v2";
+  return mat;
+};
 
 const mats = {
   tunic: toon(PALETTE.character.tunic),
@@ -312,6 +327,13 @@ const bodyBrass = merged([
     -0.278,
     -1.42,
   ),
+  // Brass navigator spyglass on right hip + canteen cap + shoulder rivets
+  put(new THREE.CylinderGeometry(0.015, 0.02, 0.125, 10), 0.164, 0.025, -0.01, 0.35, 0, -0.15),
+  put(new THREE.CylinderGeometry(0.011, 0.011, 0.024, 8), -0.168, 0.075, -0.015),
+  put(new THREE.SphereGeometry(0.009, 8, 6), -0.155, 0.358, 0.03),
+  put(new THREE.SphereGeometry(0.009, 8, 6), 0.155, 0.358, 0.03),
+  put(new THREE.BoxGeometry(0.016, 0.018, 0.012), -0.154, 0.18, -0.158),
+  put(new THREE.BoxGeometry(0.016, 0.018, 0.012), 0.154, 0.18, -0.158),
 ]);
 
 const bodyPants = merged([
@@ -319,8 +341,16 @@ const bodyPants = merged([
   put(new THREE.BoxGeometry(0.034, 0.33, 0.016), 0, 0.225, 0.138, -0.12, 0, -0.52),
   put(new THREE.BoxGeometry(0.042, 0.02, 0.16), -0.088, 0.368, 0.01, 0.08),
   put(new THREE.BoxGeometry(0.042, 0.02, 0.16), 0.088, 0.368, 0.01, 0.08),
+  // Quilted leather shoulder pauldrons
+  scalePut(new THREE.SphereGeometry(0.064, 12, 8), 1.12, 0.52, 1.05, -0.135, 0.352, 0.004, 0, 0, 0.28),
+  scalePut(new THREE.SphereGeometry(0.064, 12, 8), 1.12, 0.52, 1.05, 0.135, 0.352, 0.004, 0, 0, -0.28),
+  // Hip utility pouches + side saddle-pockets on the rigger's pack
   put(new THREE.BoxGeometry(0.056, 0.072, 0.048), 0.128, 0.042, 0.085, 0, 0.52, -0.08),
   put(new THREE.BoxGeometry(0.052, 0.066, 0.045), -0.128, 0.044, 0.085, 0, -0.52, 0.08),
+  put(new THREE.BoxGeometry(0.042, 0.13, 0.078), -0.132, 0.175, -0.158),
+  put(new THREE.BoxGeometry(0.042, 0.13, 0.078), 0.132, 0.175, -0.158),
+  // Explorer hip canteen body (left hip)
+  scalePut(new THREE.CylinderGeometry(0.042, 0.042, 0.036, 12), 1, 1, 1.1, -0.165, 0.028, -0.015, 0, 0, Math.PI / 2 - 0.18),
   scalePut(
     new THREE.CylinderGeometry(0.115, 0.115, 0.236, 12, 1, false, 0, Math.PI),
     1,
