@@ -630,8 +630,13 @@ commit flips its EPICS item and stages new `.uid` files)
   (a fixed-frame physics cycle → collision on, fade in, idle); the cycle starts at the
   touch frame — deterministic, and a physics cycle rather than a clock, per decision 17)
   + `scenes/platforms/crumbling_platform.tscn` (RectangleShape2D 140×30 +
-  `TerrainVisual` 140×30 + Touch Area2D 140×8 at local (0,−11), player-group bodies
-  only). New `tests/test_crumbling.gd` (synthetic: a crumble platform above a ground
+  `TerrainVisual` 140×30 + Touch Area2D 140×8 at local (0,−13), player-group bodies
+  only — amended in task 12: a landing body rests safe_margin ABOVE the top
+  plane, so a band flush with the top never sees it (the synthetic test's
+  exact-plane teleport fired, a real landing never did); the band's top
+  now sits 2 px above the top plane).
+  New `tests/test_crumbling.gd` (synthetic: a crumble platform
+  above a ground
   strip): (a) standing starts the shake and after `shake_time` the collision disables
   and the player falls to the ground (`is_gone` true, player `is_on_floor` below);
   (b) after `regen_time` the collision is back (`is_gone` false); (c) a second stand

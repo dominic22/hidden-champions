@@ -22,5 +22,5 @@ size = Vector2(140, 30)
 [node name="Touch" type="Area2D" parent="."]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Touch"]
-position = Vector2(0, -11)
+position = Vector2(0, -13)
 shape = SubResource("Rect_touch")

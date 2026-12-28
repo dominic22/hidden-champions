@@ -29,7 +29,9 @@ func _run() -> void:
 		"Checkpoint2": Vector2(2850, 470),
 		"Record4": Vector2(3310, 460),
 		"Record5": Vector2(1560, 460),
+		"Checkpoint3": Vector2(3650, 470),
 		"Record6": Vector2(4199, 291),
+		"Crumble1": Vector2(4199, 336),
 		"StrengthFlower": Vector2(1900, 464),
 		"EmbersFlower": Vector2(2900, 464),
 		"Gatekeeper": Vector2(2150, 0),
@@ -51,6 +53,18 @@ func _run() -> void:
 			node != null and node.position == placements[node_name],
 			"%s sits at the design doc position" % node_name
 		)
+
+	# The ferry cannot take an exact placement pin — it is underway from
+	# its first physics frame. Its captured origin can: pin the anchor
+	# exactly, and the moving position within a frame of sine drift.
+	var ferry: AnimatableBody2D = level.get_node("Ferry1")
+	_check(
+		(
+			ferry.origin.distance_to(Vector2(3983, 393)) < 0.5
+			and ferry.global_position.distance_to(ferry.origin) < 3.0
+		),
+		"Ferry1 oscillates from its design doc anchor"
+	)
 
 	# The patrolling critters cannot take exact placement pins — they walk
 	# a pixel a frame off their spawns. Pin their first-tick positions:

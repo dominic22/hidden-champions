@@ -1,9 +1,11 @@
 extends SceneTree
-## Headless test: the east extension's traversal pins — the Tinderwood Steps
-## ascent (zone 6) hops at the design doc's tension numbers (rises 58/60/62,
-## gaps 78/76), Record6 is collected on StepsP3, a fall from the Steps lands
+## Headless test: the east extension's traversal pins — the Tinderwood
+## rework (zone 6): the rise-58 catch of StepsP1, the ferry caught from
+## its west swing (rise 60, landing on its moving top), the crumbling
+## ledge caught from the ferry's east swing (rise 62), Record6 collected
+## on the ledge before it gives way, the no-input crumble drop landing
 ## safe on the ground west of the zone 7 thorn gate site, and the Long
-## Meadow Perch (zone 9, rise 60) is reachable with its Record9.
+## Meadow Perch (zone 9, rise 60) reachable with its Record9.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_traversal.gd
 
@@ -29,10 +31,46 @@ func _run() -> void:
 
 	# (a) ground -> StepsP1: a gap-0 wall-hop, rise 58.
 	await _hop(level, player, 3660.0, 484.0, "StepsP1")
-	# (b) StepsP1 -> StepsP2: rise 60, gap 78.
-	await _hop(level, player, 3810.0, 427.0, "StepsP2")
-	# (c) StepsP2 -> StepsP3: rise 62, gap 76.
-	await _hop(level, player, 4028.0, 367.0, "StepsP3")
+	# (b) StepsP1 -> Ferry1: rise 60 onto the ferry's moving top — hop
+	# as it swings west, when its west edge reaches the old P2 gap.
+	player.global_position = Vector2(3810.0, 427.0)
+	player.velocity = Vector2.ZERO
+	for i in range(SETTLE_FRAMES):
+		await physics_frame
+	var ferry: AnimatableBody2D = level.get_node("Ferry1")
+	await _poll_x(ferry, 3963.0, true)
+	var ferry_rect: RectangleShape2D = ferry.get_node("CollisionShape2D").shape
+	Input.action_press("move_right")
+	for i in range(RUNUP_FRAMES):
+		await physics_frame
+	Input.action_press("jump")
+	await physics_frame
+	for i in range(MAX_AIR_FRAMES):
+		await physics_frame
+		if player.is_on_floor():
+			break
+	Input.action_release("jump")
+	Input.action_release("move_right")
+	await physics_frame
+	var ferry_left: float = ferry.global_position.x - ferry_rect.size.x / 2.0
+	var ferry_right: float = ferry.global_position.x + ferry_rect.size.x / 2.0
+	_check(
+		(
+			absf(player.global_position.y - 367.0) < 3.0
+			and player.global_position.x >= ferry_left
+			and player.global_position.x <= ferry_right
+		),
+		(
+			"the west-swing ferry catches the P1 hop (x=%.0f, y=%.0f)"
+			% [player.global_position.x, player.global_position.y]
+		)
+	)
+
+	# (c) Ferry1 -> Crumble1: rise 62, caught from the ferry's east swing
+	# (its east edge reaches the old P2 edge) — teleported onto the
+	# moving top, then the same east hop as the old P2 -> P3.
+	await _poll_x(ferry, 4003.0, false)
+	await _hop(level, player, ferry.global_position.x, 367.0, "Crumble1")
 
 	# (d) Record6 sits ~62px east of the landing arc — walk to it.
 	Input.action_press("move_right")
@@ -42,29 +80,23 @@ func _run() -> void:
 			break
 	Input.action_release("move_right")
 	await physics_frame
-	_check(gs.records == 1, "Record6 collected on StepsP3 (records=%d)" % gs.records)
+	_check(gs.records == 1, "Record6 collected on the crumbling ledge (records=%d)" % gs.records)
 
-	# (e) walk east off StepsP3, release mid-air — the fall lands safe on
-	# the ground, west of the zone 7 thorn gate site (face at 4482).
-	Input.action_press("move_right")
-	while player.is_on_floor():
-		await physics_frame
-	Input.action_release("move_right")
+	# (e) stand still after Record6 — the ledge gives way under its
+	# shake and drops you to the ground, west of the zone 7 thorn gate
+	# site (face at 4482).
 	for i in range(120):
 		await physics_frame
-		if player.is_on_floor():
+		if player.is_on_floor() and player.global_position.y > 400.0:
 			break
 	_check(
 		(
 			player.is_on_floor()
 			and absf(player.global_position.y - 484.0) < 3.0
-			and player.global_position.x > 4270.0
-			and player.global_position.x < 4482.0
+			and player.global_position.x > 4130.0
+			and player.global_position.x < 4305.0
 		),
-		(
-			"the fall from StepsP3 lands safe west of the thorn gate (x=%.0f)"
-			% player.global_position.x
-		)
+		"the crumble drop lands safe west of the thorn gate (x=%.0f)" % player.global_position.x
 	)
 
 	# (f) ground -> Perch, rise 60, from the east. The perch is walk-under,
@@ -137,6 +169,18 @@ func _hop(
 			% [target_name, player.global_position.x, player.global_position.y]
 		)
 	)
+
+
+func _poll_x(node: Node2D, threshold: float, below: bool) -> void:
+	# Await a moving platform's swing: below polls until its x dips to
+	# the threshold (the west swing), not below until it climbs back to
+	# it (the east swing). The 5-second period bounds the wait at half
+	# a cycle.
+	while true:
+		var x: float = node.global_position.x
+		if (below and x <= threshold) or (not below and x >= threshold):
+			return
+		await physics_frame
 
 
 func _check(ok: bool, msg: String) -> void:

@@ -18,6 +18,8 @@
 [ext_resource type="PackedScene" path="res://scenes/props/checkpoint_lantern.tscn" id="16_checkpoint"]
 [ext_resource type="PackedScene" path="res://scenes/hazards/bramble_patch.tscn" id="17_bramble"]
 [ext_resource type="PackedScene" path="res://scenes/critters/brambling.tscn" id="18_critter"]
+[ext_resource type="PackedScene" path="res://scenes/platforms/moving_platform.tscn" id="19_ferry"]
+[ext_resource type="PackedScene" path="res://scenes/platforms/crumbling_platform.tscn" id="20_crumble"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
 colors = PackedColorArray(0.78, 0.85, 0.95, 1, 0.96, 0.89, 0.82, 1)
@@ -111,6 +113,9 @@ shape = SubResource("Rect_east")
 script = ExtResource("2_terrain")
 size = Vector2(2500, 120)
 
+[node name="Checkpoint3" parent="." instance=ExtResource("16_checkpoint")]
+position = Vector2(3650, 470)
+
 [node name="StepsP1" type="StaticBody2D" parent="."]
 position = Vector2(3765, 458)
 
@@ -121,25 +126,13 @@ shape = SubResource("Rect_steps")
 script = ExtResource("2_terrain")
 size = Vector2(140, 30)
 
-[node name="StepsP2" type="StaticBody2D" parent="."]
-position = Vector2(3983, 398)
+[node name="Ferry1" parent="." instance=ExtResource("19_ferry")]
+position = Vector2(3983, 393)
+amplitude = Vector2(55, 0)
+period = 5.0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="StepsP2"]
-shape = SubResource("Rect_steps")
-
-[node name="TerrainVisual" type="Node2D" parent="StepsP2"]
-script = ExtResource("2_terrain")
-size = Vector2(140, 30)
-
-[node name="StepsP3" type="StaticBody2D" parent="."]
+[node name="Crumble1" parent="." instance=ExtResource("20_crumble")]
 position = Vector2(4199, 336)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="StepsP3"]
-shape = SubResource("Rect_steps")
-
-[node name="TerrainVisual" type="Node2D" parent="StepsP3"]
-script = ExtResource("2_terrain")
-size = Vector2(140, 30)
 
 [node name="Platform1" type="StaticBody2D" parent="." unique_id=124326067]
 position = Vector2(400, 460)
