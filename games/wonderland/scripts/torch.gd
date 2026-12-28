@@ -1,10 +1,15 @@
 extends Area2D
-## A torch stand of the Bloomstone Path (visuals/06-puzzle-embers.png):
-## a mossy stone pedestal with a lantern cup. One fireball lights it and it
-## stays lit — idempotent like the thorn gate. The flame is the origin, so
-## the collision circle (r 14) centers where fireballs fly.
+## A torch stand of the Bloomstone Path and the Lantern Hollow
+## (visuals/06-puzzle-embers.png): a mossy stone pedestal with a lantern
+## cup. One fireball lights it and it stays lit — idempotent like the
+## thorn gate. The flame is the origin, so the collision circle (r 14)
+## centers where fireballs fly. Chained stands (order_index > 0) draw
+## their gold order pips and can be snuffed by the hollow when a flame
+## catches out of order; unchained stands stay bare.
 
 signal lit
+
+@export var order_index := 0
 
 var is_lit := false
 
@@ -20,6 +25,16 @@ func light() -> void:
 	queue_redraw()
 
 
+func snuff() -> void:
+	# The hollow's order-chain gutter — the cue reuses the flame crackle
+	# (the round-2 cue-reuse precedent).
+	if not is_lit:
+		return
+	is_lit = false
+	queue_redraw()
+	Audio.play_flame()
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	if is_lit:
@@ -32,6 +47,11 @@ func _draw() -> void:
 	draw_circle(Vector2(0.0, 24.0), 6.0, Palette.BOOT_BROWN)
 	draw_circle(Vector2(-2.5, 22.0), 2.0, Palette.SAGE_GREEN)
 	draw_circle(Vector2(2.5, 23.5), 1.5, Palette.SAGE_GREEN)
+	# The chain order, gold pips on the pedestal — the readable order cue
+	# (unchained stands, order_index 0, stay bare).
+	for i in range(order_index):
+		var pip_x := (float(i) - float(order_index - 1) / 2.0) * 5.0
+		draw_circle(Vector2(pip_x, 17.0), 1.5, Palette.FLAME_GOLD)
 	# The lantern cup around the flame (the flame is the origin).
 	draw_circle(Vector2(0.0, 3.0), 5.0, Palette.BOOT_BROWN)
 	draw_circle(Vector2(0.0, 4.0), 3.5, Palette.INK_DARK)

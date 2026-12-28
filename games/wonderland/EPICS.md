@@ -188,7 +188,7 @@ Maps to README "Vertical slice".
     Checkpoint4 before the sequential puzzle.
   - Acceptance: `test_twin_gates` 6 ok and `test_gates` 20 ok UNCHANGED;
     `test_level_flow` 36 ok.
-- [ ] **Round-3 order-chain Lantern Hollow — no timers** · owner: senior game developer · status: todo
+- [x] **Round-3 order-chain Lantern Hollow — no timers** · owner: senior game developer · status: done
   - Scope: the gate decision "no timers at all" — supersedes the timed-torch
     idea; gold pips 1–4 on the stands, torches light west→east in order, a
     wrong-order shot snuffs the lit ones, the door latches open at four; zero

@@ -41,6 +41,7 @@ func _run() -> void:
 		"StrengthFlower7": Vector2(4600, 464),
 		"TwinGates": Vector2(4450, 0),
 		"Record7": Vector2(5005, 460),
+		"Checkpoint5": Vector2(5020, 470),
 		"LanternHollow": Vector2(5000, 0),
 		"EmbersFlower8a": Vector2(5060, 464),
 		"EmbersFlower8b": Vector2(5250, 464),

@@ -1,11 +1,14 @@
 extends SceneTree
-## Headless test: the Lantern Hollow torch door (zone 8) — the vine gate
-## stays closed until all four torches are lit (three ground stands and one
-## on the hop-up platform) and opens on the fourth; torch lighting is
-## idempotent; and the stray-shot geometry is pinned: a ground-level
-## fireball crosses the walk-under corridor but cannot reach the platform
-## torch's flame, and a platform-level fireball sails over the fourth stand
-## without lighting it. The stray-shot checks run first, on fresh torches.
+## Headless test: the Lantern Hollow order chain (zone 8) — the four
+## torches must catch in their gold-pipped order, 1-2-3-4; the vine gate
+## opens on the fourth and the chain freezes there. An out-of-order flame
+## catches and gutters within the frame it lands, snuffing every lit
+## stand with it — the board resets. The stray-shot geometry stays pinned:
+## a ground-level fireball crosses the walk-under corridor (proof — its
+## flame catches the fourth stand, out of order) but cannot reach the
+## platform torch, and a platform-level fireball sails over the fourth
+## stand without contact, so no order question arises. The stray-shot
+## checks run first, on fresh torches.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_lantern_door.gd
 
@@ -47,52 +50,68 @@ func _run() -> void:
 	)
 
 	# (e) a ground-level stray shot fired under the platform: it travels
-	# the walk-under corridor (proof — it lights the fourth stand) but
-	# passes far under the platform torch's flame circle.
+	# the walk-under corridor — proof: its flame catches the fourth
+	# stand — but Torch4 is out of order, so the hollow snuffs it within
+	# the frame and the board resets.
 	var ball_e := _spawn_fireball(5320.0, GROUND_FLIGHT_Y)
 	await _wait_spent(ball_e)
 	_check(
-		not torch3.is_lit and torch4.is_lit and _lit_signals == 1,
-		"(e) the ground stray shot crosses the corridor and misses Torch3"
+		not torch3.is_lit and not torch4.is_lit and _lit_signals == 1 and not vine.is_open,
+		"(e) the corridor shot catches Torch4 out of order and the chain snuffs it"
 	)
 
-	# (a) light two more — three of four lit keeps the vine gate closed.
+	# (g) an in-order flame stands — then a skip-shot at the platform
+	# torch (the chain expects Torch2) snuffs Torch1 with it; the skip's
+	# own flame never stands.
+	await _shoot_at(5150.0, GROUND_FLIGHT_Y)
+	await _shoot_at(5340.0, PLATFORM_FLIGHT_Y)
+	_check(
+		not torch1.is_lit and not torch3.is_lit and _lit_signals == 3 and not vine.is_open,
+		"(g) a skip-shot snuffs the lit torch and never stands itself"
+	)
+
+	# (a) the recovery — the chain relights from the first: Torch1,
+	# Torch2, Torch3 in order; three of four lit keeps the vine gate
+	# closed.
 	await _shoot_at(5150.0, GROUND_FLIGHT_Y)
 	await _shoot_at(5260.0, GROUND_FLIGHT_Y)
+	await _shoot_at(5340.0, PLATFORM_FLIGHT_Y)
 	_check(
 		(
 			torch1.is_lit
 			and torch2.is_lit
+			and torch3.is_lit
 			and not vine.is_open
 			and not vine.get_node("CollisionShape2D").disabled
 		),
-		"(a) three of four torches lit: the vine gate stays closed"
+		"(a) three of four torches lit in order: the vine gate stays closed"
 	)
 
-	# (b) the fourth — the platform torch — opens the gate.
-	await _shoot_at(5340.0, PLATFORM_FLIGHT_Y)
+	# (b) the fourth in order — the last ground stand — opens the gate.
+	await _shoot_at(5440.0, GROUND_FLIGHT_Y)
 	_check(
-		torch3.is_lit and vine.is_open and vine.get_node("CollisionShape2D").disabled,
-		"(b) the fourth torch opens the vine gate (collision off)"
+		torch4.is_lit and vine.is_open and vine.get_node("CollisionShape2D").disabled,
+		"(b) the fourth in-order torch opens the vine gate (collision off)"
 	)
 
 	# (c) a fifth fireball at the lit platform torch changes nothing.
 	await _shoot_at(5340.0, PLATFORM_FLIGHT_Y)
 	_check(
-		_lit_signals == 4 and vine.is_open, "(c) a fifth fireball at a lit torch changes nothing"
+		_lit_signals == 7 and vine.is_open, "(c) a fifth fireball at a lit torch changes nothing"
 	)
 
-	# (d) the player runs east through the open gate, past its east face.
+	# (d) the player runs east through the open gate, past its east
+	# face, and stops short of the Long Meadow field's west edge.
 	player.global_position = Vector2(5470.0, 484.0)
 	player.velocity = Vector2.ZERO
 	await physics_frame
 	await physics_frame
 	Input.action_press("move_right")
-	for i in range(90):
+	for i in range(40):
 		await physics_frame
 	Input.action_release("move_right")
 	_check(
-		player.global_position.x > 5590.0,
+		player.global_position.x > 5590.0 and player.global_position.x < 5660.0,
 		"(d) the player passes east through the open gate (x=%.0f)" % player.global_position.x
 	)
 

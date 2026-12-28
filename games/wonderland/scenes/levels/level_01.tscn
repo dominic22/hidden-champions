@@ -290,6 +290,9 @@ position = Vector2(4600, 464)
 [node name="Record7" parent="." instance=ExtResource("4_vinyl")]
 position = Vector2(5005, 460)
 
+[node name="Checkpoint5" parent="." instance=ExtResource("16_checkpoint")]
+position = Vector2(5020, 470)
+
 [node name="LanternHollow" parent="." instance=ExtResource("15_lantern")]
 position = Vector2(5000, 0)
 
