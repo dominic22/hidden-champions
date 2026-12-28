@@ -54,8 +54,12 @@ export type ClueSource =
 export interface Clue {
   id: string;
   title: string;
-  /** The actual content — narration carries the game. */
+  /** One-line key fact (Murdoku style) — always visible, scannable. */
+  fact: string;
+  /** The prose: testimony or discovery report. One click away, never required. */
   text: string;
+  /** Icon on the crime board — a single emoji/symbol (e.g. "🗝"). */
+  icon?: string;
   source: ClueSource;
   /** Available from this night onwards (inclusive, ascending). */
   fromNight?: Night;
@@ -129,11 +133,19 @@ export interface Elimination {
   reason: string;
 }
 
+/** A suspicion moment, tied to the clue that produced it (crime board string). */
+export interface Suspicion {
+  clueId: string;
+  reason: string;
+}
+
 export interface SuspectState {
   activeEliminations: Elimination[];
-  revertedEliminations: (Elimination & { revertedBy: string })[];
+  /** `revertedByClueId` = the clue that exposed the lie (gold string on the
+   *  crime board). Missing on states saved before the board existed. */
+  revertedEliminations: (Elimination & { revertedBy: string; revertedByClueId?: string })[];
   acquitted?: { night: number; slot: number };
-  suspicions: string[];
+  suspicions: Suspicion[];
 }
 
 export interface ActionLog {

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Case, GameState } from "@/lib/types";
+import { Expandable } from "@/components/expandable";
 
 interface NotebookProps {
   caseData: Case;
@@ -80,7 +81,19 @@ export function Notebook({ caseData, state, onClose }: NotebookProps) {
                       {clue.title}
                       {clue.chain && <span className="ml-2 text-[10px] text-gold">KETTE</span>}
                     </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-muted">{clue.text}</p>
+                    <p className="mt-0.5 text-sm leading-relaxed text-cream/90">
+                      {clue.fact}
+                    </p>
+                    <Expandable
+                      className="mt-1"
+                      label={
+                        clue.source.type === "interrogation"
+                          ? "Aussage im Wortlaut"
+                          : "Fund im Detail"
+                      }
+                    >
+                      <p className="text-xs leading-relaxed text-muted">{clue.text}</p>
+                    </Expandable>
                   </div>
                 ))}
               </div>

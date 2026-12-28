@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+:root {
+  --df-night-sky: #16121f;
+  --df-ink: #201a2e;
+  --df-panel: #2a2240;
+  --df-line: #453a60;
+  --df-cloud: #f2ecdf;
+  --df-muted: #a294bd;
+  --df-sky: #9db4d8;
+  --df-glow: #ffd08a;
+}
+
+@theme inline {
+  --color-night-sky: var(--df-night-sky);
+  --color-ink: var(--df-ink);
+  --color-panel: var(--df-panel);
+  --color-line: var(--df-line);
+  --color-cloud: var(--df-cloud);
+  --color-muted: var(--df-muted);
+  --color-sky: var(--df-sky);
+  --color-glow: var(--df-glow);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--df-night-sky);
+  color: var(--df-cloud);
+}
+
+/* Everything clickable shows the pointer — Tailwind v4's preflight
+   does not set this for buttons. Disabled controls stay as-is. */
+button:not(:disabled),
+[role="button"]:not(:disabled) {
+  cursor: pointer;
+}
+
+/* Line 1 of the HUD cluster cross-fades across the jump: the veil
+   flag dips the old world's name out; the new one — swapped behind
+   the canvas cloud cover — settles back in as the reveal opens. */
+.df-world-name {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+.df-world-name-hidden {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* The deep-water reset's wash (downhill-tracks Task 8): a short
+   full-screen dip in the world's water tone — the reset beat reads
+   as a soft dunk-and-return, never a teleport snap. The store flag
+   is a ~1-frame pulse (reset → trail touchdown), so the overlay
+   latches the rising edge (hud.tsx) and this animation plays out on
+   its own clock: in over ~120 ms, out over ~300 ms. The base
+   opacity 0 holds the element invisible at rest and if animations
+   are ever disabled; only the keyframes lift it. Independent of
+   the world-jump cover (that one lives in the canvas, keyed on
+   jump.veil) and pointer-events-transparent with the HUD root. */
+.df-respawn-fade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: df-respawn-fade 420ms ease-in-out forwards;
+}
+
+@keyframes df-respawn-fade {
+  0% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Amber < 50 m (§9): a warm halo + dark rim on the altitude span so
+   the cue stays readable over pale sand — applied alongside
+   text-glow. */
+.df-glow-low {
+  text-shadow: 0 0 10px rgba(255, 176, 96, 0.55), 0 1px 3px rgba(22, 18, 31, 0.75);
+}

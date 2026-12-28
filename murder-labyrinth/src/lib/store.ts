@@ -12,7 +12,7 @@ import {
   surrenderCase,
   type IdentificationResult,
 } from "@/lib/engine";
-import type { Case, GameState } from "@/lib/types";
+import type { Case, GameState, Suspicion } from "@/lib/types";
 
 const STORAGE_KEY = (caseId: string) => `murder-labyrinth:${caseId}:v1`;
 
@@ -39,7 +39,19 @@ export function useGame(caseData: Case) {
       if (raw) {
         try {
           const parsed = JSON.parse(raw) as GameState;
-          if (parsed?.caseId === caseData.id) setState(parsed);
+          if (parsed?.caseId === caseData.id) {
+            // Migration for pre-crime-board states: suspicions used to be
+            // plain strings without the clue that caused them.
+            for (const suspect of Object.values(parsed.board ?? {})) {
+              suspect.suspicions = ((suspect.suspicions ?? []) as unknown[]).map(
+                (entry): Suspicion =>
+                  typeof entry === "string"
+                    ? { clueId: "", reason: entry }
+                    : (entry as Suspicion),
+              );
+            }
+            setState(parsed);
+          }
         } catch {
           // Corrupted state → start fresh.
         }

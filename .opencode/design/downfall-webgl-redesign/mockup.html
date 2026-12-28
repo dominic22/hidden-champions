@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Downfall — PAINTED DAY · Art-Direction Redesign Mockup (rev B)</title>
+
+  <!-- Tailwind play CDN — tokens are the redesign's --df-* set (design.md §9) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "night-sky": "#16121f",
+            ink: "#201a2e",
+            panel: "#2a2240",
+            line: "#453a60",
+            cloud: "#f2ecdf",
+            muted: "#a294bd",
+            sky: "#9db4d8",
+            glow: "#ffd08a",
+            marigold: "#cf8c45",
+            ribbon: "#f0bc66",
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .chip { box-shadow: inset 0 0 0 1px rgba(242, 236, 223, 0.14); }
+    .frame-16-9 { aspect-ratio: 16 / 9; }
+    /* The HUD cluster's ink contact shadow (design.md §9) */
+    .df-shadow { text-shadow: 0 1px 3px rgba(22,18,31,0.7), 0 0 14px rgba(22,18,31,0.5); }
+    /* Amber < 50 m glow utility (design.md §9) */
+    .df-glow-low { text-shadow: 0 0 10px rgba(255,176,96,0.55), 0 1px 3px rgba(22,18,31,0.75); }
+    /* Paper-grain varnish preview for the postprocessing section */
+    .grain::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      opacity: 0.5; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.06'/></svg>");
+    }
+    .vignette::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      background: radial-gradient(ellipse at center, rgba(22,18,31,0) 52%, rgba(22,18,31,0.28) 100%);
+    }
+  </style>
+</head>
+
+<body class="bg-night-sky text-cloud antialiased">
+
+  <!-- ================= HEADER ================= -->
+  <header class="mx-auto max-w-6xl px-6 pt-12 pb-6">
+    <p class="text-xs font-medium uppercase tracking-widest text-muted">
+      Downfall · Full art-direction redesign · rev B (cycle re-sequenced) · .opencode/design/downfall-webgl-redesign
+    </p>
+    <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-4xl font-semibold uppercase tracking-[0.2em] text-cloud">Painted Day</h1>
+        <p class="mt-1 text-sm font-medium uppercase tracking-widest text-glow">One day, five falls — the world cycle becomes a light cycle</p>
+        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-muted">
+          Replaces rev 4’s warm golden-hour candy diorama wholesale. Every fall is an hour of light:
+          rose dawn → honey afternoon → fresh morning → mirror dusk → silver night — dawn opens the cycle,
+          night closes it, and the hours between alternate warm and cool so consecutive falls never read as
+          the same hour (rev B). Matte gouache surfaces (<code class="text-cloud">roughness 1.0 · metalness 0</code>),
+          one tonal family per world plus a single marigold accent, deep-dome / pale-horizon poster skies,
+          fog as a painting tool — and one postprocessing varnish (bloom on lights only, vignette, paper grain).
+        </p>
+      </div>
+    </div>
+
+    <!-- Pinned render values -->
+    <div class="mt-6 grid gap-3 sm:grid-cols-4">
+      <div class="rounded-xl border border-line bg-panel/70 px-4 py-3">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-muted">Tone mapping</p>
+        <p class="mt-1 font-mono text-sm text-cloud">ACESFilmic</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 px-4 py-3">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-muted">Exposure (pinned)</p>
+        <p class="mt-1 font-mono text-sm text-glow">toneMappingExposure = 1.05</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 px-4 py-3">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-muted">DPR clamp</p>
+        <p class="mt-1 font-mono text-sm text-cloud">[1.25, 1.75]</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 px-4 py-3">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-muted">Surface</p>
+        <p class="mt-1 font-mono text-sm text-cloud">flatShading · roughness 1.0 · metalness 0</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= SECTION 1 · THE DAY STRIP (HERO) ================= -->
+  <section class="mx-auto max-w-6xl px-6 py-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-widest text-glow">The hero view</p>
+        <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">1 · The Day — five hours, bookended dawn → night</h2>
+      </div>
+      <p class="font-mono text-xs text-muted">sky stops: zenith → high → mid → low → haze</p>
+    </div>
+    <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <!-- one panel per world; gradient = its dome; rev B order -->
+      <div class="overflow-hidden rounded-xl border border-line">
+        <div class="h-40" style="background:linear-gradient(180deg,#5c5478 0%,#836f96 32%,#d99a92 58%,#f2c2a0 78%,#f3ddc8 100%)"></div>
+        <div class="bg-panel px-3 py-2">
+          <p class="font-mono text-[10px] uppercase tracking-widest text-glow">06:00 · Dawn</p>
+          <p class="text-sm font-semibold uppercase tracking-widest text-cloud">Firstlight</p>
+          <p class="text-[11px] leading-snug text-muted">The world before it’s awake</p>
+          <p class="mt-0.5 font-mono text-[9px] text-muted">slot 0 · seed 2026</p>
+        </div>
+      </div>
+      <div class="overflow-hidden rounded-xl border border-line">
+        <div class="h-40" style="background:linear-gradient(180deg,#526683 0%,#74869e 32%,#cfc190 58%,#e8d29e 78%,#e8d8a4 100%)"></div>
+        <div class="bg-panel px-3 py-2">
+          <p class="font-mono text-[10px] uppercase tracking-widest text-glow">15:00 · Afternoon</p>
+          <p class="text-sm font-semibold uppercase tracking-widest text-cloud">Honeylight</p>
+          <p class="text-[11px] leading-snug text-muted">The long warm exhale</p>
+          <p class="mt-0.5 font-mono text-[9px] text-muted">slot 1 · seed 5039</p>
+        </div>
+      </div>
+      <div class="overflow-hidden rounded-xl border border-line">
+        <div class="h-40" style="background:linear-gradient(180deg,#3e6d94 0%,#5f8db6 32%,#b8d8dc 58%,#e2e8d2 78%,#dde8d5 100%)"></div>
+        <div class="bg-panel px-3 py-2">
+          <p class="font-mono text-[10px] uppercase tracking-widest text-sky">09:00 · Morning</p>
+          <p class="text-sm font-semibold uppercase tracking-widest text-cloud">Terramar</p>
+          <p class="text-[11px] leading-snug text-muted">A slow inhale</p>
+          <p class="mt-0.5 font-mono text-[9px] text-muted">slot 2 · seed 8112</p>
+        </div>
+      </div>
+      <div class="overflow-hidden rounded-xl border border-line">
+        <div class="h-40" style="background:linear-gradient(180deg,#3d3a5e 0%,#6e5a80 32%,#b07892 58%,#e8a084 78%,#b8928e 100%)"></div>
+        <div class="bg-panel px-3 py-2">
+          <p class="font-mono text-[10px] uppercase tracking-widest text-glow">19:00 · Dusk</p>
+          <p class="text-sm font-semibold uppercase tracking-widest text-cloud">Vesper</p>
+          <p class="text-[11px] leading-snug text-muted">The day doubles in still water</p>
+          <p class="mt-0.5 font-mono text-[9px] text-muted">slot 3 · seed 7221</p>
+        </div>
+      </div>
+      <div class="overflow-hidden rounded-xl border border-line">
+        <div class="h-40" style="background:linear-gradient(180deg,#1a2038 0%,#2c3a58 32%,#54688a 58%,#9aa8bd 78%,#8e9cb2 100%)"></div>
+        <div class="bg-panel px-3 py-2">
+          <p class="font-mono text-[10px] uppercase tracking-widest text-sky">02:00 · Night</p>
+          <p class="text-sm font-semibold uppercase tracking-widest text-cloud">Moonwake</p>
+          <p class="text-[11px] leading-snug text-muted">The world asleep, glowing softly</p>
+          <p class="mt-0.5 font-mono text-[9px] text-muted">slot 4 · seed 9417</p>
+        </div>
+      </div>
+    </div>
+    <p class="mt-3 text-xs leading-relaxed text-muted">
+      <span class="font-semibold text-cloud">Pillar 4 — deep dome, pale horizon:</span> every world’s sky is a screen-printed poster:
+      a saturated cap at the zenith melting fast into a pale haze band. The deep cap is also the HUD’s contrast
+      field (see the contrast table) and the hour is legible in one glance from 3,000 m.
+      <span class="font-semibold text-cloud">Rev B order:</span> dawn opens the cycle and night closes it; the hours between run
+      gold → green → ember so consecutive falls never share a mood. Seeds and seed→world pairings are untouched
+      (slot · seed on each panel).
+    </p>
+  </section>
+
+  <!-- ================= SECTION 2 · WORLD BOARDS ================= -->
+  <section class="mx-auto max-w-6xl px-6 py-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-widest text-sky">The re-themed roster</p>
+        <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">2 · Five Worlds — palette boards &amp; terrain-band mocks</h2>
+      </div>
+      <p class="font-mono text-xs text-muted">seeds &amp; pairings unchanged · cycle order rev B: FL → HL → TM → VS → MW</p>
+    </div>
+
+    <!-- ============ WORLD 1 · FIRSTLIGHT ============ -->
+    <div class="mt-6 rounded-2xl border border-line bg-panel/50 p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-widest text-glow">World 1 · slot 0 · seed 2026 · 06:00 · The rose dawn — replaces Windcrag (position unchanged)</p>
+          <h3 class="text-lg font-semibold uppercase tracking-[0.2em] text-cloud">Firstlight</h3>
+          <p class="mt-0.5 text-xs text-muted">“The world before it’s awake” — a waking archipelago: the authored canyon island under first light, ringed by mossy whaleback isles adrift in a milk-fog sea.</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="chip h-5 w-5 rounded" style="background:#5c5478" title="zenith"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#d99a92" title="mid"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#9c93a8" title="cliffSlate"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#8aa06a" title="meadow"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#5c8a90" title="sea"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#f6efe2" title="foam"></span>
+        </div>
+      </div>
+
+      <div class="mt-4 grid gap-5 lg:grid-cols-2">
+        <!-- Terrain-band mock -->
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-xl border border-line grain vignette">
+            <svg viewBox="0 0 320 180" class="h-full w-full" preserveAspectRatio="xMidYMid slice" aria-label="Firstlight terrain-band mock">
+              <defs>
+                <linearGradient id="fl-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#5c5478"/><stop offset="0.32" stop-color="#836f96"/>
+                  <stop offset="0.58" stop-color="#d99a92"/><stop offset="0.78" stop-color="#f2c2a0"/>
+                  <stop offset="1" stop-color="#f3ddc8"/>
+                </linearGradient>
+                <radialGradient id="fl-sun" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#ffd9b0" stop-opacity="0.9"/><stop offset="1" stop-color="#ffd9b0" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="320" height="180" fill="url(#fl-sky)"/>
+              <!-- signature: dawn rays -->
+              <g opacity="0.35">
+                <polygon points="70,120 96,0 108,0 86,122" fill="#ffd9b0" opacity="0.35"/>
+                <polygon points="86,122 126,0 136,0 98,124" fill="#ffd9b0" opacity="0.22"/>
+                <polygon points="98,124 152,0 160,0 110,126" fill="#ffd9b0" opacity="0.3"/>
+              </g>
+              <circle cx="60" cy="108" r="34" fill="url(#fl-sun)"/>
+              <circle cx="60" cy="108" r="9" fill="#ffe6c2"/>
+              <!-- far pale ridge (cliffHigh) -->
+              <polygon points="0,132 28,116 52,126 84,108 112,124 148,110 180,124 212,112 244,126 276,114 320,128 320,180 0,180" fill="#cfc4cf"/>
+              <!-- mid mauve crags (cliffSlate) -->
+              <polygon points="0,146 24,132 44,140 70,124 92,138 118,126 140,140 168,128 196,142 224,130 252,144 282,132 320,146 320,180 0,180" fill="#9c93a8"/>
+              <!-- mossy whaleback humps (meadow/meadowLush) -->
+              <polygon points="0,158 36,148 64,154 96,144 128,152 158,146 190,154 222,146 256,154 288,148 320,156 320,180 0,180" fill="#8aa06a"/>
+              <polygon points="40,156 70,149 96,154 128,147 150,153 176,148 210,155 244,149 276,155 302,151 320,156 320,180 40,180" fill="#6d8656" opacity="0.85"/>
+              <!-- shore + milk sea -->
+              <rect x="0" y="168" width="320" height="12" fill="#e3cfaf"/>
+              <rect x="0" y="172" width="320" height="8" fill="#b8ccc0"/>
+              <rect x="0" y="178" width="320" height="2" fill="#5c8a90"/>
+              <polygon points="18,172 34,171 46,173 62,171.5 78,173 100,171 122,173 146,171.5 168,173 190,171 214,173 240,171.5 268,173 292,171 320,173 320,174.5 0,174.5" fill="#f6efe2"/>
+            </svg>
+            <span class="absolute bottom-2.5 right-2.5 z-[2] rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">terrain bands · signature: dawn rays</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">Bands:</span> riverBed <code>#7e918a</code> → wetSand <code>#cdb59a</code> → sand
+            <code>#e3cfaf</code> → meadow <code>#8aa06a</code> / lush <code>#6d8656</code> / sun <code>#a8b478</code> → cliff
+            <code>#9c93a8</code> → pale high rock <code>#cfc4cf</code>. No snowline (4500).
+          </figcaption>
+        </figure>
+
+        <!-- Swatches + params -->
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">sky · zenith</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#5c5478"></span><code class="text-[11px]">#5c5478</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#836f96"></span><code class="text-[11px]">#836f96</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#d99a92"></span><code class="text-[11px]">#d99a92</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#f2c2a0"></span><code class="text-[11px]">#f2c2a0</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#f3ddc8"></span><code class="text-[11px]">#f3ddc8</code> haze</div>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain (cliff set)</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#9c93a8"></span><code class="text-[11px]">#9c93a8</code> slate</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#cfc4cf"></span><code class="text-[11px]">#cfc4cf</code> high</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#6e6580"></span><code class="text-[11px]">#6e6580</code> deep</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#b3a099"></span><code class="text-[11px]">#b3a099</code> warm</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#a5766a"></span><code class="text-[11px]">#a5766a</code> trail</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#855f56"></span><code class="text-[11px]">#855f56</code> edge</div>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain (ground set)</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#7e918a"></span><code class="text-[11px]">#7e918a</code> riverbed</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#cdb59a"></span><code class="text-[11px]">#cdb59a</code> wetSand</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#e3cfaf"></span><code class="text-[11px]">#e3cfaf</code> sand</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#8aa06a"></span><code class="text-[11px]">#8aa06a</code> meadow</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#6d8656"></span><code class="text-[11px]">#6d8656</code> lush</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#a8b478"></span><code class="text-[11px]">#a8b478</code> sun</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#9aa273"></span><code class="text-[11px]">#9aa273</code> terrace</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#c4a878"></span><code class="text-[11px]">#c4a878</code> ochre</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#b7aeb4"></span><code class="text-[11px]">#b7aeb4</code> scree</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">water · foam #f6efe2</p>
+              <div class="mt-1 h-6 rounded" style="background:linear-gradient(90deg,#5c8a90,#7aa6a4,#b8ccc0,#f6efe2)"></div>
+              <div class="mt-1 flex justify-between font-mono text-[9px] text-muted"><span>deep #5c8a90</span><span>shallow #b8ccc0</span></div>
+              <p class="mt-1 font-mono text-[10px] text-cloud">swell 0.10</p>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">lights</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#e8c8c0"></span><code class="text-[10px]">#e8c8c0</code> hemiSky</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#8a7f80"></span><code class="text-[10px]">#8a7f80</code> hemiGrd</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#ffd9b0"></span><code class="text-[10px]">#ffd9b0</code> sun</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#d9a8a0"></span><code class="text-[10px]">#d9a8a0</code> bounce</div>
+              <p class="mt-1 font-mono text-[10px] text-cloud">sun 2.9 · hemi 0.68 · bounce 0.18</p>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">trees · veil · fog</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#7c9464"></span><code class="text-[10px]">#7c9464</code> canopy</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#c9a06a"></span><code class="text-[10px]">#c9a06a</code> accent</div>
+              <div class="mt-2 h-5 rounded" style="background:radial-gradient(circle at 30% 40%, #f9e9dc, #f0d5cb, #c9a8b8)"></div>
+              <p class="mt-1 font-mono text-[9px] text-muted">veil #f9e9dc/#f0d5cb/#c9a8b8</p>
+              <p class="mt-1 font-mono text-[10px] text-cloud">fog 950 → 11000</p>
+            </div>
+          </div>
+          <div class="rounded-lg border border-line/70 p-2">
+            <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain params (lattice islands · origin island shape unchanged)</p>
+            <p class="mt-1 font-mono text-[11px] text-cloud">peak 84 · plateau 0.62 · ridge 0.55 · canyon 0.70 · summit 0.50 · snowLine 4500</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ WORLD 2 · HONEYLIGHT (rev B: up one slot) ============ -->
+    <div class="mt-6 rounded-2xl border border-line bg-panel/50 p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-widest text-glow">World 2 · slot 1 · seed 5039 · 15:00 · The amber afternoon — rev B: up one slot; seed keeps Sunspire’s terrain family</p>
+          <h3 class="text-lg font-semibold uppercase tracking-[0.2em] text-cloud">Honeylight</h3>
+          <p class="mt-0.5 text-xs text-muted">“The long warm exhale” — an amber grass sea broken by wind-carved honey limestone needles; the warmest, most vertical light of the day.</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="chip h-5 w-5 rounded" style="background:#526683" title="zenith"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#cfc190" title="mid"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#b8a884" title="cliffSlate"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#c2a45c" title="meadow"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#6aa0a0" title="sea"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#f6f2dc" title="foam"></span>
+        </div>
+      </div>
+
+      <div class="mt-4 grid gap-5 lg:grid-cols-2">
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-xl border border-line grain vignette">
+            <svg viewBox="0 0 320 180" class="h-full w-full" preserveAspectRatio="xMidYMid slice" aria-label="Honeylight terrain-band mock">
+              <defs>
+                <linearGradient id="hl-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#526683"/><stop offset="0.32" stop-color="#74869e"/>
+                  <stop offset="0.58" stop-color="#cfc190"/><stop offset="0.78" stop-color="#e8d29e"/>
+                  <stop offset="1" stop-color="#e8d8a4"/>
+                </linearGradient>
+                <radialGradient id="hl-sun" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#ffedbe" stop-opacity="0.95"/><stop offset="1" stop-color="#ffedbe" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="320" height="180" fill="url(#hl-sky)"/>
+              <!-- signature: cirrus streaks high on the dome -->
+              <rect x="30" y="26" width="120" height="3" rx="1.5" fill="#ffedbe" opacity="0.4" transform="rotate(-6 30 26)"/>
+              <rect x="150" y="20" width="90" height="2.4" rx="1.2" fill="#ffedbe" opacity="0.3" transform="rotate(-4 150 20)"/>
+              <rect x="70" y="40" width="70" height="2" rx="1" fill="#ffedbe" opacity="0.26" transform="rotate(-8 70 40)"/>
+              <circle cx="270" cy="52" r="36" fill="url(#hl-sun)"/>
+              <circle cx="270" cy="52" r="9" fill="#fff6e2"/>
+              <!-- wind needles: tall honey limestone spires -->
+              <polygon points="52,180 62,96 70,92 76,116 82,180" fill="#e2d6b4"/>
+              <polygon points="60,180 68,104 70,92 78,102 88,180" fill="#b8a884"/>
+              <polygon points="196,180 208,86 216,80 224,110 232,180" fill="#e2d6b4"/>
+              <polygon points="204,180 212,96 216,80 226,94 240,180" fill="#b8a884"/>
+              <polygon points="130,180 138,120 144,116 150,138 156,180" fill="#cbb083"/>
+              <polygon points="272,180 280,126 286,120 292,142 298,180" fill="#cbb083"/>
+              <!-- amber grass sea (rolling) -->
+              <polygon points="0,180 0,152 40,146 84,154 128,148 172,156 216,148 260,154 320,146 320,180" fill="#c2a45c"/>
+              <polygon points="0,180 0,162 50,158 100,164 150,158 200,165 250,158 320,163 320,180" fill="#a3884c"/>
+              <polygon points="10,164 60,159 110,165 160,159 210,166 260,159 320,165 320,172 10,172" fill="#dcc272" opacity="0.7"/>
+              <!-- shore + warm sea -->
+              <rect x="0" y="170" width="320" height="10" fill="#ecd9a8"/>
+              <rect x="0" y="174" width="320" height="6" fill="#c4dcc0"/>
+              <rect x="0" y="178" width="320" height="2" fill="#6aa0a0"/>
+              <polygon points="24,172 48,171.4 74,172.2 104,171.6 134,172.2 164,171.4 196,172.2 228,171.6 260,172.2 292,171.4 320,172 320,173.4 0,173.4" fill="#f6f2dc"/>
+            </svg>
+            <span class="absolute bottom-2.5 right-2.5 z-[2] rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">terrain bands · signature: cirrus streaks</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">Bands:</span> riverBed <code>#a8b090</code> → wetSand <code>#d8c294</code> → sand
+            <code>#ecd9a8</code> → meadow <code>#c2a45c</code> / lush <code>#a3884c</code> / sun <code>#dcc272</code> →
+            cliff <code>#b8a884</code> → high <code>#e2d6b4</code>. The sharpest silhouettes in the roster (ridge 1.70).
+          </figcaption>
+        </figure>
+
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">sky · zenith</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#526683"></span><code class="text-[11px]">#526683</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#74869e"></span><code class="text-[11px]">#74869e</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#cfc190"></span><code class="text-[11px]">#cfc190</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#e8d29e"></span><code class="text-[11px]">#e8d29e</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#e8d8a4"></span><code class="text-[11px]">#e8d8a4</code> haze</div>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain (cliff set)</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#b8a884"></span><code class="text-[11px]">#b8a884</code> slate</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#e2d6b4"></span><code class="text-[11px]">#e2d6b4</code> high</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#8a7458"></span><code class="text-[11px]">#8a7458</code> deep</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#cbb083"></span><code class="text-[11px]">#cbb083</code> warm</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#b08a5e"></span><code class="text-[11px]">#b08a5e</code> trail</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#8a6a46"></span><code class="text-[11px]">#8a6a46</code> edge</div>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain (ground set)</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#a8b090"></span><code class="text-[11px]">#a8b090</code> riverbed</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#d8c294"></span><code class="text-[11px]">#d8c294</code> wetSand</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#ecd9a8"></span><code class="text-[11px]">#ecd9a8</code> sand</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#c2a45c"></span><code class="text-[11px]">#c2a45c</code> meadow</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#a3884c"></span><code class="text-[11px]">#a3884c</code> lush</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#dcc272"></span><code class="text-[11px]">#dcc272</code> sun</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#c8ac66"></span><code class="text-[11px]">#c8ac66</code> terrace</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#d4a860"></span><code class="text-[11px]">#d4a860</code> ochre</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#d2c4a0"></span><code class="text-[11px]">#d2c4a0</code> scree</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">water · foam #f6f2dc</p>
+              <div class="mt-1 h-6 rounded" style="background:linear-gradient(90deg,#6aa0a0,#8abfae,#c4dcc0,#f6f2dc)"></div>
+              <div class="mt-1 flex justify-between font-mono text-[9px] text-muted"><span>deep #6aa0a0</span><span>shallow #c4dcc0</span></div>
+              <p class="mt-1 font-mono text-[10px] text-cloud">swell 0.12</p>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">lights</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#e0d8b8"></span><code class="text-[10px]">#e0d8b8</code> hemiSky</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#a8885e"></span><code class="text-[10px]">#a8885e</code> hemiGrd</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#ffedbe"></span><code class="text-[10px]">#ffedbe</code> sun</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#d4b880"></span><code class="text-[10px]">#d4b880</code> bounce</div>
+              <p class="mt-1 font-mono text-[10px] text-cloud">sun 3.6 · hemi 0.55 · bounce 0.18</p>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">trees · veil · fog</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#7c8a4e"></span><code class="text-[10px]">#7c8a4e</code> canopy</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#d4a850"></span><code class="text-[10px]">#d4a850</code> accent</div>
+              <div class="mt-2 h-5 rounded" style="background:radial-gradient(circle at 30% 40%, #fdf4d8, #f0dcac, #c8a870)"></div>
+              <p class="mt-1 font-mono text-[9px] text-muted">veil #fdf4d8/#f0dcac/#c8a870</p>
+              <p class="mt-1 font-mono text-[10px] text-cloud">fog 1500 → 13500</p>
+            </div>
+          </div>
+          <div class="rounded-lg border border-line/70 p-2">
+            <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain params — wind needles: the glide’s biggest readable shapes</p>
+            <p class="mt-1 font-mono text-[11px] text-cloud">peak 118 · plateau 0.28 · ridge 1.70 · canyon 1.20 · summit 1.30 · snowLine 4500</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ WORLD 3 · TERRAMAR (rev B: down one slot) ============ -->
+    <div class="mt-6 rounded-2xl border border-line bg-panel/50 p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-widest text-sky">World 3 · slot 2 · seed 8112 · 09:00 · The fresh morning — rev B: down one slot; seed keeps Canopyreach’s terrain family</p>
+          <h3 class="text-lg font-semibold uppercase tracking-[0.2em] text-cloud">Terramar</h3>
+          <p class="mt-0.5 text-xs text-muted">“A slow inhale” — terraced tea-hills and water-mirror paddies descending in long benches into jade shallows.</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="chip h-5 w-5 rounded" style="background:#3e6d94" title="zenith"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#b8d8dc" title="mid"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#8a9188" title="cliffSlate"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#6fa066" title="meadow"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#3f9e96" title="sea"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#eef6e8" title="foam"></span>
+        </div>
+      </div>
+
+      <div class="mt-4 grid gap-5 lg:grid-cols-2">
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-xl border border-line grain vignette">
+            <svg viewBox="0 0 320 180" class="h-full w-full" preserveAspectRatio="xMidYMid slice" aria-label="Terramar terrain-band mock">
+              <defs>
+                <linearGradient id="tm-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#3e6d94"/><stop offset="0.32" stop-color="#5f8db6"/>
+                  <stop offset="0.58" stop-color="#b8d8dc"/><stop offset="0.78" stop-color="#e2e8d2"/>
+                  <stop offset="1" stop-color="#dde8d5"/>
+                </linearGradient>
+                <radialGradient id="tm-sun" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#fff2ce" stop-opacity="0.9"/><stop offset="1" stop-color="#fff2ce" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="320" height="180" fill="url(#tm-sky)"/>
+              <circle cx="252" cy="44" r="30" fill="url(#tm-sun)"/>
+              <circle cx="252" cy="44" r="8" fill="#fff6de"/>
+              <!-- signature: mist ribbons (low, drifting) -->
+              <ellipse cx="70" cy="122" rx="70" ry="4" fill="#eef6e8" opacity="0.3"/>
+              <ellipse cx="200" cy="132" rx="90" ry="3.4" fill="#eef6e8" opacity="0.24"/>
+              <ellipse cx="130" cy="116" rx="48" ry="2.6" fill="#eef6e8" opacity="0.2"/>
+              <!-- far green-grey ridge -->
+              <polygon points="0,128 26,118 56,126 88,114 120,126 152,116 186,127 218,116 250,126 282,118 320,127 320,180 0,180" fill="#c2c8ba"/>
+              <!-- stepped terraces (the concept) -->
+              <polygon points="0,180 0,152 54,152 54,144 104,144 104,136 150,136 150,128 196,128 196,136 242,136 242,144 288,144 288,152 320,152 320,180" fill="#82a862"/>
+              <polygon points="0,180 0,164 62,164 62,158 122,158 122,152 178,152 178,158 238,158 238,164 320,164 320,180" fill="#6fa066"/>
+              <polygon points="0,180 0,172 80,172 80,167 160,167 160,172 240,172 240,167 320,167 320,180" fill="#4f8452"/>
+              <!-- water-mirror paddy glints -->
+              <rect x="58" y="146" width="42" height="3" fill="#5cb8a8" opacity="0.9"/>
+              <rect x="108" y="138" width="38" height="3" fill="#5cb8a8" opacity="0.8"/>
+              <rect x="154" y="130" width="38" height="3" fill="#5cb8a8" opacity="0.7"/>
+              <!-- shore + jade sea -->
+              <rect x="0" y="176" width="320" height="4" fill="#e4dab0"/>
+              <rect x="0" y="179" width="320" height="1" fill="#3f9e96"/>
+              <polygon points="20,177 44,176.6 66,177.2 92,176.8 118,177.2 150,176.6 182,177.2 214,176.8 246,177.2 280,176.6 320,177.2 320,178 0,178" fill="#eef6e8"/>
+            </svg>
+            <span class="absolute bottom-2.5 right-2.5 z-[2] rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">terrain bands · signature: mist ribbons</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">Bands:</span> riverBed <code>#7fa392</code> → wetSand <code>#cdbf9c</code> → sand
+            <code>#e4dab0</code> → meadow <code>#6fa066</code> / lush <code>#4f8452</code> / sun <code>#9cc472</code> →
+            terrace <code>#82a862</code> → cliff <code>#8a9188</code> → high <code>#c2c8ba</code>. No snowline.
+          </figcaption>
+        </figure>
+
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">sky · zenith</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#3e6d94"></span><code class="text-[11px]">#3e6d94</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#5f8db6"></span><code class="text-[11px]">#5f8db6</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#b8d8dc"></span><code class="text-[11px]">#b8d8dc</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#e2e8d2"></span><code class="text-[11px]">#e2e8d2</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#dde8d5"></span><code class="text-[11px]">#dde8d5</code> haze</div>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain (cliff set)</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#8a9188"></span><code class="text-[11px]">#8a9188</code> slate</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#c2c8ba"></span><code class="text-[11px]">#c2c8ba</code> high</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#5f6c5e"></span><code class="text-[11px]">#5f6c5e</code> deep</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#a8a284"></span><code class="text-[11px]">#a8a284</code> warm</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#96825e"></span><code class="text-[11px]">#96825e</code> trail</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#74644a"></span><code class="text-[11px]">#74644a</code> edge</div>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain (ground set)</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#7fa392"></span><code class="text-[11px]">#7fa392</code> riverbed</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#cdbf9c"></span><code class="text-[11px]">#cdbf9c</code> wetSand</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#e4dab0"></span><code class="text-[11px]">#e4dab0</code> sand</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#6fa066"></span><code class="text-[11px]">#6fa066</code> meadow</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#4f8452"></span><code class="text-[11px]">#4f8452</code> lush</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#9cc472"></span><code class="text-[11px]">#9cc472</code> sun</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#82a862"></span><code class="text-[11px]">#82a862</code> terrace</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#b0a86e"></span><code class="text-[11px]">#b0a86e</code> ochre</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#a8b0a0"></span><code class="text-[11px]">#a8b0a0</code> scree</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">water · foam #eef6e8</p>
+              <div class="mt-1 h-6 rounded" style="background:linear-gradient(90deg,#3f9e96,#5cb8a8,#a8dcc2,#eef6e8)"></div>
+              <div class="mt-1 flex justify-between font-mono text-[9px] text-muted"><span>deep #3f9e96</span><span>shallow #a8dcc2</span></div>
+              <p class="mt-1 font-mono text-[10px] text-cloud">swell 0.13</p>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">lights</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#b8d4dc"></span><code class="text-[10px]">#b8d4dc</code> hemiSky</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#5a7a5e"></span><code class="text-[10px]">#5a7a5e</code> hemiGrd</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#fff2ce"></span><code class="text-[10px]">#fff2ce</code> sun</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#8fd0b0"></span><code class="text-[10px]">#8fd0b0</code> bounce</div>
+              <p class="mt-1 font-mono text-[10px] text-cloud">sun 3.3 · hemi 0.60 · bounce 0.18</p>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">trees · veil · fog</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#4f8452"></span><code class="text-[10px]">#4f8452</code> canopy</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#a8c47c"></span><code class="text-[10px]">#a8c47c</code> accent</div>
+              <div class="mt-2 h-5 rounded" style="background:radial-gradient(circle at 30% 40%, #f4f6e8, #d5ecd8, #8cc4a8)"></div>
+              <p class="mt-1 font-mono text-[9px] text-muted">veil #f4f6e8/#d5ecd8/#8cc4a8</p>
+              <p class="mt-1 font-mono text-[10px] text-cloud">fog 1400 → 13000</p>
+            </div>
+          </div>
+          <div class="rounded-lg border border-line/70 p-2">
+            <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain params — the broadest terraces in the roster</p>
+            <p class="mt-1 font-mono text-[11px] text-cloud">peak 96 · plateau 0.72 · ridge 0.70 · canyon 1.15 · summit 0.65 · snowLine 4500</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ WORLD 4 · VESPER ============ -->
+    <div class="mt-6 rounded-2xl border border-line bg-panel/50 p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-widest text-glow">World 4 · slot 3 · seed 7221 · 19:00 · The mirror dusk — replaces Frostfjord</p>
+          <h3 class="text-lg font-semibold uppercase tracking-[0.2em] text-cloud">Vesper</h3>
+          <p class="mt-0.5 text-xs text-muted">“The day doubles in still water” — a mirror marsh at dusk: still ink-violet ponds between heather ridges and reed shoals, the horizon still ember-warm.</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="chip h-5 w-5 rounded" style="background:#3d3a5e" title="zenith"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#e8a084" title="afterglow"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#6e6480" title="cliffSlate"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#a4707e" title="heather"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#4a4460" title="sea"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#e4dce4" title="foam"></span>
+        </div>
+      </div>
+
+      <div class="mt-4 grid gap-5 lg:grid-cols-2">
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-xl border border-line grain vignette">
+            <svg viewBox="0 0 320 180" class="h-full w-full" preserveAspectRatio="xMidYMid slice" aria-label="Vesper terrain-band mock">
+              <defs>
+                <linearGradient id="vp-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#3d3a5e"/><stop offset="0.32" stop-color="#6e5a80"/>
+                  <stop offset="0.58" stop-color="#b07892"/><stop offset="0.78" stop-color="#e8a084"/>
+                  <stop offset="1" stop-color="#b8928e"/>
+                </linearGradient>
+                <radialGradient id="vp-sun" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#ff9c74" stop-opacity="0.85"/><stop offset="1" stop-color="#ff9c74" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="320" height="180" fill="url(#vp-sky)"/>
+              <!-- signature: first-star shimmer (east, upper dome) -->
+              <circle cx="48" cy="22" r="1.4" fill="#e8e4e8" opacity="0.9"/>
+              <circle cx="80" cy="14" r="1.1" fill="#e8e4e8" opacity="0.6"/>
+              <circle cx="30" cy="38" r="1.2" fill="#e8e4e8" opacity="0.7"/>
+              <circle cx="62" cy="44" r="1" fill="#e8e4e8" opacity="0.5"/>
+              <circle cx="108" cy="26" r="1.2" fill="#ffd9a8" opacity="0.55"/>
+              <circle cx="196" cy="104" r="42" fill="url(#vp-sun)"/>
+              <circle cx="196" cy="104" r="8" fill="#ffb08c"/>
+              <!-- far dusk ridge -->
+              <polygon points="0,124 30,114 58,122 86,110 118,122 148,112 178,124 206,112 238,122 266,114 320,124 320,180 0,180" fill="#a898ac"/>
+              <!-- heather humps -->
+              <polygon points="0,180 0,142 38,136 74,144 110,134 148,144 186,136 222,145 258,136 320,142 320,180" fill="#a4707e"/>
+              <polygon points="0,180 0,156 44,150 88,158 132,150 176,158 220,150 262,158 320,150 320,180" fill="#84566c"/>
+              <!-- reed tufts (accent) -->
+              <polygon points="36,150 38,140 40,150" fill="#c48858"/>
+              <polygon points="120,148 122,138 124,148" fill="#c48858"/>
+              <polygon points="212,152 214,142 216,152" fill="#c48858"/>
+              <polygon points="284,148 286,138 288,148" fill="#c48858"/>
+              <!-- the mirror: still water doubles the sky -->
+              <rect x="0" y="164" width="320" height="16" fill="#4a4460"/>
+              <rect x="0" y="164" width="320" height="16" fill="url(#vp-sky)" opacity="0.35"/>
+              <ellipse cx="196" cy="172" rx="26" ry="2.4" fill="#e8a084" opacity="0.5"/>
+              <ellipse cx="120" cy="176" rx="18" ry="1.8" fill="#b07892" opacity="0.35"/>
+            </svg>
+            <span class="absolute bottom-2.5 right-2.5 z-[2] rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">terrain bands · signature: first-star shimmer</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">Bands:</span> riverBed <code>#6a7a78</code> → wetSand <code>#9a887e</code> → sand
+            <code>#b0a090</code> → heather <code>#a4707e</code> / lush <code>#84566c</code> / sun <code>#d0987e</code> →
+            cliff <code>#6e6480</code> → high <code>#a898ac</code>. Swell 0.07 — the flattest water in the game.
+          </figcaption>
+        </figure>
+
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">sky · zenith</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#3d3a5e"></span><code class="text-[11px]">#3d3a5e</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#6e5a80"></span><code class="text-[11px]">#6e5a80</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#b07892"></span><code class="text-[11px]">#b07892</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#e8a084"></span><code class="text-[11px]">#e8a084</code> afterglow</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#b8928e"></span><code class="text-[11px]">#b8928e</code> haze</div>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain (cliff set)</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#6e6480"></span><code class="text-[11px]">#6e6480</code> slate</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#a898ac"></span><code class="text-[11px]">#a898ac</code> high</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#4a4258"></span><code class="text-[11px]">#4a4258</code> deep</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#8a7484"></span><code class="text-[11px]">#8a7484</code> warm</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#846456"></span><code class="text-[11px]">#846456</code> trail</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#64483e"></span><code class="text-[11px]">#64483e</code> edge</div>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain (ground set)</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#6a7a78"></span><code class="text-[11px]">#6a7a78</code> riverbed</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#9a887e"></span><code class="text-[11px]">#9a887e</code> wetSand</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#b0a090"></span><code class="text-[11px]">#b0a090</code> sand</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#a4707e"></span><code class="text-[11px]">#a4707e</code> heather</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#84566c"></span><code class="text-[11px]">#84566c</code> lush</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#d0987e"></span><code class="text-[11px]">#d0987e</code> sun</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#8e6a76"></span><code class="text-[11px]">#8e6a76</code> terrace</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#b08a6a"></span><code class="text-[11px]">#b08a6a</code> ochre</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#7a7080"></span><code class="text-[11px]">#7a7080</code> scree</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">water · foam #e4dce4</p>
+              <div class="mt-1 h-6 rounded" style="background:linear-gradient(90deg,#4a4460,#6e6484,#a892a0,#e4dce4)"></div>
+              <div class="mt-1 flex justify-between font-mono text-[9px] text-muted"><span>deep #4a4460</span><span>shallow #a892a0</span></div>
+              <p class="mt-1 font-mono text-[10px] text-cloud">swell 0.07 — the mirror</p>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">lights</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#8a7898"></span><code class="text-[10px]">#8a7898</code> hemiSky</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#4a4054"></span><code class="text-[10px]">#4a4054</code> hemiGrd</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#ff9c74"></span><code class="text-[10px]">#ff9c74</code> ember sun</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#b088a8"></span><code class="text-[10px]">#b088a8</code> bounce</div>
+              <p class="mt-1 font-mono text-[10px] text-cloud">sun 2.1 · hemi 0.74 · bounce 0.22</p>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">trees · veil · fog</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#5e6650"></span><code class="text-[10px]">#5e6650</code> canopy</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#c48858"></span><code class="text-[10px]">#c48858</code> accent</div>
+              <div class="mt-2 h-5 rounded" style="background:radial-gradient(circle at 30% 40%, #f2d8c4, #c8a4b4, #5e4a70)"></div>
+              <p class="mt-1 font-mono text-[9px] text-muted">veil #f2d8c4/#c8a4b4/#5e4a70</p>
+              <p class="mt-1 font-mono text-[10px] text-cloud">fog 1100 → 11500</p>
+            </div>
+          </div>
+          <div class="rounded-lg border border-line/70 p-2">
+            <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain params — wide flat shelves for mirror ponds</p>
+            <p class="mt-1 font-mono text-[11px] text-cloud">peak 108 · plateau 0.50 · ridge 1.00 · canyon 1.05 · summit 0.90 · snowLine 4500</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ WORLD 5 · MOONWAKE ============ -->
+    <div class="mt-6 rounded-2xl border border-line bg-panel/50 p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="font-mono text-[11px] uppercase tracking-widest text-sky">World 5 · slot 4 · seed 9417 · 02:00 · The silver night — replaces Starfall (slot locked by the owner)</p>
+          <h3 class="text-lg font-semibold uppercase tracking-[0.2em] text-cloud">Moonwake</h3>
+          <p class="mt-0.5 text-xs text-muted">“The world asleep, glowing softly” — a silver night sea: the sun disc becomes the moon, pale caps glow on the highest needles, foam reads bioluminescent, lantern gold is the only warmth.</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="chip h-5 w-5 rounded" style="background:#1a2038" title="zenith"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#9aa8bd" title="silver horizon"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#5c6478" title="cliffSlate"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#eef2f6" title="moon caps"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#26324e" title="sea"></span>
+          <span class="chip h-5 w-5 rounded" style="background:#d2f2ea" title="bio-foam"></span>
+        </div>
+      </div>
+
+      <div class="mt-4 grid gap-5 lg:grid-cols-2">
+        <figure class="space-y-2">
+          <div class="frame-16-9 relative w-full overflow-hidden rounded-xl border border-line grain vignette">
+            <svg viewBox="0 0 320 180" class="h-full w-full" preserveAspectRatio="xMidYMid slice" aria-label="Moonwake terrain-band mock">
+              <defs>
+                <linearGradient id="mw-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#1a2038"/><stop offset="0.32" stop-color="#2c3a58"/>
+                  <stop offset="0.58" stop-color="#54688a"/><stop offset="0.78" stop-color="#9aa8bd"/>
+                  <stop offset="1" stop-color="#8e9cb2"/>
+                </linearGradient>
+                <radialGradient id="mw-moon" cx="0.5" cy="0.5" r="0.5">
+                  <stop offset="0" stop-color="#dcecf2" stop-opacity="0.75"/><stop offset="1" stop-color="#dcecf2" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="320" height="180" fill="url(#mw-sky)"/>
+              <!-- signature: star field (+ ringed planet) -->
+              <circle cx="26" cy="18" r="1.3" fill="#ffffff" opacity="0.9"/><circle cx="58" cy="30" r="1" fill="#ffd9a8" opacity="0.7"/>
+              <circle cx="92" cy="14" r="1.2" fill="#cdb9ff" opacity="0.7"/><circle cx="120" cy="38" r="0.9" fill="#bfd4ff" opacity="0.6"/>
+              <circle cx="146" cy="20" r="1.1" fill="#ffffff" opacity="0.65"/><circle cx="176" cy="34" r="0.9" fill="#ffd9a8" opacity="0.5"/>
+              <circle cx="206" cy="16" r="1.2" fill="#ffffff" opacity="0.75"/><circle cx="238" cy="30" r="0.9" fill="#cdb9ff" opacity="0.55"/>
+              <circle cx="286" cy="18" r="1.1" fill="#ffffff" opacity="0.7"/><circle cx="308" cy="40" r="0.9" fill="#bfd4ff" opacity="0.5"/>
+              <!-- ringed planet -->
+              <circle cx="272" cy="58" r="9" fill="#98a4b4"/>
+              <ellipse cx="272" cy="58" rx="16" ry="4.5" fill="none" stroke="#7ec8c0" stroke-width="1.6" opacity="0.8" transform="rotate(-18 272 58)"/>
+              <!-- the moon (the retinted sun disc; blooms) -->
+              <circle cx="70" cy="52" r="24" fill="url(#mw-moon)"/>
+              <circle cx="70" cy="52" r="7" fill="#dcecf2"/>
+              <!-- jagged needles with pale moon caps (snowLine 60; caps bloom) -->
+              <polygon points="44,180 56,70 64,62 72,88 80,180" fill="#5c6478"/>
+              <polygon points="56,74 60,66 64,62 68,66 70,76 66,70 60,72" fill="#eef2f6"/>
+              <polygon points="188,180 200,58 208,50 216,78 226,180" fill="#5c6478"/>
+              <polygon points="200,62 204,54 208,50 212,54 214,64 210,58 204,60" fill="#eef2f6"/>
+              <polygon points="116,180 126,96 132,90 140,112 148,180" fill="#3a4054"/>
+              <polygon points="258,180 266,104 272,98 280,120 288,180" fill="#3a4054"/>
+              <!-- moonlit sea-green ridges -->
+              <polygon points="0,180 0,146 40,140 82,148 124,140 166,148 208,140 250,148 320,140 320,180" fill="#6a8074"/>
+              <polygon points="0,180 0,160 56,154 112,162 168,154 224,162 280,154 320,160 320,180" fill="#4c6458"/>
+              <!-- silver sand + bio-foam shore (foam blooms at night) -->
+              <rect x="0" y="168" width="320" height="12" fill="#b4b8c0"/>
+              <rect x="0" y="176" width="320" height="4" fill="#7e94ac"/>
+              <rect x="0" y="179" width="320" height="1" fill="#26324e"/>
+              <polygon points="16,177 38,176.4 60,177.2 88,176.6 114,177.2 142,176.4 172,177.2 200,176.6 230,177.2 262,176.4 292,177 320,177 320,178.2 0,178.2" fill="#d2f2ea"/>
+              <circle cx="60" cy="177.6" r="0.9" fill="#d2f2ea"/><circle cx="148" cy="177.4" r="0.8" fill="#d2f2ea"/><circle cx="236" cy="177.6" r="0.9" fill="#d2f2ea"/>
+            </svg>
+            <span class="absolute bottom-2.5 right-2.5 z-[2] rounded bg-night-sky/85 px-2 py-0.5 font-mono text-[10px] text-cloud ring-1 ring-line">terrain bands · signature: stars + ringed planet + moon</span>
+          </div>
+          <figcaption class="text-xs leading-relaxed text-muted">
+            <span class="font-semibold text-cloud">Bands:</span> riverBed <code>#5a7480</code> → wetSand <code>#8e94a0</code> → silver sand
+            <code>#b4b8c0</code> → meadow <code>#6a8074</code> / lush <code>#4c6458</code> → cliff <code>#5c6478</code> →
+            high <code>#98a4b4</code> → moon caps <code>#eef2f6</code> at snowLine 60. Bio-foam <code>#d2f2ea</code>.
+          </figcaption>
+        </figure>
+
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">sky · zenith</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#1a2038"></span><code class="text-[11px]">#1a2038</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#2c3a58"></span><code class="text-[11px]">#2c3a58</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#54688a"></span><code class="text-[11px]">#54688a</code></div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#9aa8bd"></span><code class="text-[11px]">#9aa8bd</code> silver glow</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#8e9cb2"></span><code class="text-[11px]">#8e9cb2</code> haze</div>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain (cliff set)</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#5c6478"></span><code class="text-[11px]">#5c6478</code> slate</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#98a4b4"></span><code class="text-[11px]">#98a4b4</code> high</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#3a4054"></span><code class="text-[11px]">#3a4054</code> deep</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#6a7488"></span><code class="text-[11px]">#6a7488</code> warm</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#6e6272"></span><code class="text-[11px]">#6e6272</code> trail</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#504458"></span><code class="text-[11px]">#504458</code> edge</div>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain (ground set)</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#5a7480"></span><code class="text-[11px]">#5a7480</code> riverbed</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#8e94a0"></span><code class="text-[11px]">#8e94a0</code> wetSand</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#b4b8c0"></span><code class="text-[11px]">#b4b8c0</code> silver sand</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#6a8074"></span><code class="text-[11px]">#6a8074</code> meadow</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#4c6458"></span><code class="text-[11px]">#4c6458</code> lush</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#9cb0a4"></span><code class="text-[11px]">#9cb0a4</code> sun</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#5e7268"></span><code class="text-[11px]">#5e7268</code> terrace</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#8a8a78"></span><code class="text-[11px]">#8a8a78</code> ochre</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-6 w-6 rounded" style="background:#eef2f6"></span><code class="text-[11px]">#eef2f6</code> moon cap</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">water · foam #d2f2ea (blooms)</p>
+              <div class="mt-1 h-6 rounded" style="background:linear-gradient(90deg,#26324e,#3a4c6a,#7e94ac,#d2f2ea)"></div>
+              <div class="mt-1 flex justify-between font-mono text-[9px] text-muted"><span>deep #26324e</span><span>shallow #7e94ac</span></div>
+              <p class="mt-1 font-mono text-[10px] text-cloud">swell 0.09</p>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">lights</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#5a6884"></span><code class="text-[10px]">#5a6884</code> hemiSky</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#2c3244"></span><code class="text-[10px]">#2c3244</code> hemiGrd</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#dcecf2"></span><code class="text-[10px]">#dcecf2</code> moon</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#7ec8c0"></span><code class="text-[10px]">#7ec8c0</code> bio bounce</div>
+              <p class="mt-1 font-mono text-[10px] text-cloud">sun 1.15 · hemi 0.88 · bounce 0.26</p>
+            </div>
+            <div class="rounded-lg border border-line/70 p-2">
+              <p class="font-mono text-[9px] uppercase tracking-widest text-muted">trees · veil · fog</p>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#3e5448"></span><code class="text-[10px]">#3e5448</code> canopy</div>
+              <div class="mt-1 flex items-center gap-2"><span class="chip h-5 w-5 rounded" style="background:#d8b878"></span><code class="text-[10px]">#d8b878</code> lantern</div>
+              <div class="mt-2 h-5 rounded" style="background:radial-gradient(circle at 30% 40%, #dce8ea, #8ea4c4, #2c3454)"></div>
+              <p class="mt-1 font-mono text-[9px] text-muted">veil #dce8ea/#8ea4c4/#2c3454</p>
+              <p class="mt-1 font-mono text-[10px] text-cloud">fog 1300 → 12500</p>
+            </div>
+          </div>
+          <div class="rounded-lg border border-line/70 p-2">
+            <p class="font-mono text-[9px] uppercase tracking-widest text-muted">terrain params — pale moon caps for night readability</p>
+            <p class="mt-1 font-mono text-[11px] text-cloud">peak 126 · plateau 0.34 · ridge 1.35 · canyon 1.10 · summit 1.15 · snowLine 60</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 3 · GEAR ================= -->
+  <section class="mx-auto max-w-6xl px-6 py-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-widest text-sky">One wardrobe for the whole day</p>
+        <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">3 · Gear re-dress — the marigold pilot</h2>
+      </div>
+      <p class="font-mono text-xs text-muted">pilot.tsx · canopy.tsx · wingsuit.tsx — geometry &amp; animation unchanged</p>
+    </div>
+    <div class="mt-4 grid gap-4 md:grid-cols-3">
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-glow">The pilot</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <div class="flex items-center gap-2 rounded-lg border border-line/60 px-2 py-1"><span class="chip h-5 w-5 rounded" style="background:#cf8c45"></span><code class="text-[10px]">#cf8c45 hood</code></div>
+          <div class="flex items-center gap-2 rounded-lg border border-line/60 px-2 py-1"><span class="chip h-5 w-5 rounded" style="background:#46506a"></span><code class="text-[10px]">#46506a tunic</code></div>
+          <div class="flex items-center gap-2 rounded-lg border border-line/60 px-2 py-1"><span class="chip h-5 w-5 rounded" style="background:#efe3cc"></span><code class="text-[10px]">#efe3cc scarf</code></div>
+          <div class="flex items-center gap-2 rounded-lg border border-line/60 px-2 py-1"><span class="chip h-5 w-5 rounded" style="background:#2c3040"></span><code class="text-[10px]">#2c3040 pants</code></div>
+          <div class="flex items-center gap-2 rounded-lg border border-line/60 px-2 py-1"><span class="chip h-5 w-5 rounded" style="background:#232630"></span><code class="text-[10px]">#232630 boots</code></div>
+          <div class="flex items-center gap-2 rounded-lg border border-line/60 px-2 py-1"><span class="chip h-5 w-5 rounded" style="background:#e8b08e"></span><code class="text-[10px]">#e8b08e skin</code></div>
+          <div class="flex items-center gap-2 rounded-lg border border-line/60 px-2 py-1"><span class="chip h-5 w-5 rounded" style="background:#9ad4d8"></span><code class="text-[10px]">#9ad4d8 lens</code></div>
+        </div>
+        <p class="mt-3 text-xs leading-relaxed text-muted">A marigold hood makes the player the most findable object in every hour. Silhouette-first, fully matte.</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-glow">The canopy</p>
+        <div class="mt-3 h-16 rounded-lg" style="background:repeating-linear-gradient(90deg,#efe3cc 0 18%,#74869e 18% 24%,#efe3cc 24% 42%,#cf8c45 42% 58%,#efe3cc 58% 76%,#74869e 76% 82%,#efe3cc 82% 100%)"></div>
+        <p class="mt-2 font-mono text-[10px] text-muted">cells #efe3cc · trim #cf8c45 · seams #74869e · lines #ded2b8 · spar #7a5236</p>
+        <p class="mt-3 text-xs leading-relaxed text-muted">Paper-canvas arc cells with a marigold trim band — a light sail that reads against deep domes and pale horizons alike.</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-glow">The wingsuit</p>
+        <div class="mt-3 flex h-16 items-stretch overflow-hidden rounded-lg">
+          <div class="flex-1" style="background:#4a5470"></div>
+          <div class="w-3" style="background:#cf8c45"></div>
+          <div class="flex-1" style="background:#efe3cc"></div>
+        </div>
+        <p class="mt-2 font-mono text-[10px] text-muted">upper #4a5470 · leading edge #cf8c45 · underside #efe3cc</p>
+        <p class="mt-3 text-xs leading-relaxed text-muted">Dark above, light below, marigold leading edge — the dive’s signature line in all five lights. Board deck #a67c4e.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 4 · HUD ================= -->
+  <section class="mx-auto max-w-6xl px-6 py-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-widest text-sky">The world is the UI — restyle, same information architecture</p>
+        <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">4 · The HUD cluster over every hour</h2>
+      </div>
+      <p class="font-mono text-xs text-muted">world name · phase · altitude · speed — amber &lt; 50 m — controls only in Esc</p>
+    </div>
+
+    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <!-- Cluster over Firstlight -->
+      <div class="frame-16-9 relative overflow-hidden rounded-xl border border-line" style="background:linear-gradient(180deg,#5c5478 0%,#836f96 32%,#d99a92 62%,#f3ddc8 100%)">
+        <div class="df-shadow absolute left-3 top-3 flex flex-col gap-0.5">
+          <p class="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-cloud/90">Firstlight</p>
+          <p class="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-cloud">Gliding</p>
+          <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud">184 m<span class="text-cloud/55"> · </span>22 m/s</p>
+        </div>
+      </div>
+      <!-- Cluster over Honeylight — amber < 50 m state -->
+      <div class="frame-16-9 relative overflow-hidden rounded-xl border border-line" style="background:linear-gradient(180deg,#526683 0%,#74869e 32%,#cfc190 62%,#e8d8a4 100%)">
+        <div class="df-shadow absolute left-3 top-3 flex flex-col gap-0.5">
+          <p class="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-cloud/90">Honeylight</p>
+          <p class="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-cloud">Jumpsuit</p>
+          <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud"><span class="text-glow df-glow-low">44 m</span><span class="text-cloud/55"> · </span>36 m/s</p>
+        </div>
+      </div>
+      <!-- Cluster over Terramar -->
+      <div class="frame-16-9 relative overflow-hidden rounded-xl border border-line" style="background:linear-gradient(180deg,#3e6d94 0%,#5f8db6 32%,#b8d8dc 62%,#dde8d5 100%)">
+        <div class="df-shadow absolute left-3 top-3 flex flex-col gap-0.5">
+          <p class="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-cloud/90">Terramar</p>
+          <p class="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-cloud">Freefall</p>
+          <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud">308 m<span class="text-cloud/55"> · </span>19 m/s</p>
+        </div>
+      </div>
+      <!-- Cluster over Vesper -->
+      <div class="frame-16-9 relative overflow-hidden rounded-xl border border-line" style="background:linear-gradient(180deg,#3d3a5e 0%,#6e5a80 32%,#b07892 62%,#b8928e 100%)">
+        <div class="df-shadow absolute left-3 top-3 flex flex-col gap-0.5">
+          <p class="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-cloud/90">Vesper</p>
+          <p class="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-cloud">Gliding</p>
+          <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud">146 m<span class="text-cloud/55"> · </span>22 m/s</p>
+        </div>
+      </div>
+      <!-- Cluster over Moonwake -->
+      <div class="frame-16-9 relative overflow-hidden rounded-xl border border-line" style="background:linear-gradient(180deg,#1a2038 0%,#2c3a58 32%,#54688a 62%,#8e9cb2 100%)">
+        <div class="df-shadow absolute left-3 top-3 flex flex-col gap-0.5">
+          <p class="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-cloud/90">Moonwake</p>
+          <p class="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-cloud">Gliding</p>
+          <p class="whitespace-nowrap text-xs font-medium tabular-nums text-cloud">168 m<span class="text-cloud/55"> · </span>22 m/s</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">--df-* tokens (globals.css)</p>
+        <table class="mt-2 w-full text-left font-mono text-[11px]">
+          <thead><tr class="text-muted"><th class="pb-1 font-normal">token</th><th class="pb-1 font-normal">was</th><th class="pb-1 font-normal">painted day</th></tr></thead>
+          <tbody class="text-cloud">
+            <tr><td class="py-0.5">--df-night-sky</td><td class="text-muted">#0b1524</td><td>#16121f</td></tr>
+            <tr><td class="py-0.5">--df-ink</td><td class="text-muted">#0e1c30</td><td>#201a2e</td></tr>
+            <tr><td class="py-0.5">--df-panel</td><td class="text-muted">#13233b</td><td>#2a2240</td></tr>
+            <tr><td class="py-0.5">--df-line</td><td class="text-muted">#24405f</td><td>#453a60</td></tr>
+            <tr><td class="py-0.5">--df-cloud</td><td class="text-muted">#eaf2fa</td><td class="text-glow">#f2ecdf paper</td></tr>
+            <tr><td class="py-0.5">--df-muted</td><td class="text-muted">#8fa5bd</td><td>#a294bd</td></tr>
+            <tr><td class="py-0.5">--df-sky</td><td class="text-muted">#6db3f2</td><td>#9db4d8</td></tr>
+            <tr><td class="py-0.5">--df-glow</td><td class="text-muted">#ffd98a</td><td>#ffd08a</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">cluster styling deltas (hud.tsx)</p>
+        <ul class="mt-2 space-y-2 text-xs leading-relaxed text-muted">
+          <li><span class="text-cloud">Lines 1–2:</span> <code class="text-cloud">tracking-widest</code> → <code class="text-cloud">tracking-[0.2em]</code> — the lofi label look; sizes unchanged.</li>
+          <li><span class="text-cloud">World-name line:</span> <code class="text-cloud">text-cloud/85 → text-cloud/90</code>; cross-fade on the veil unchanged.</li>
+          <li><span class="text-cloud">Contact shadow:</span> <code class="text-cloud">[text-shadow:0_1px_3px_rgba(22,18,31,0.7),0_0_14px_rgba(22,18,31,0.5)]</code> — the new plum ink, wider halo.</li>
+          <li><span class="text-cloud">Amber &lt; 50 m:</span> <code class="text-cloud">.df-glow-low</code> adds a warm halo + dark rim over <code class="text-cloud">text-glow</code> (see the Honeylight frame above).</li>
+          <li><span class="text-cloud">Pause menu:</span> same structure &amp; roles; hover/focus <code class="text-cloud">text-sky</code> is now moon periwinkle — visually distinct from the amber.</li>
+          <li><span class="text-cloud">Locked IA:</span> three lines, amber below 50 m, controls only in Esc, no boxes or scrims.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <!-- ================= SECTION 5 · CONTRAST TABLES ================= -->
+  <section class="mx-auto max-w-6xl px-6 py-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-widest text-glow">Downfall-hud convention — raw WCAG ratios, no shadow</p>
+        <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">5 · Contrast tables</h2>
+      </div>
+      <p class="font-mono text-xs text-muted">computed · WCAG 2.x relative luminance</p>
+    </div>
+
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      <div class="overflow-hidden rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Cluster text — paper #f2ecdf vs each world (cycle order)</p>
+        <p class="mt-1 text-[11px] text-muted">The cluster floats top-left against the upper dome; the ink contact shadow adds legibility on every row. ✓ = ≥ 3:1 raw.</p>
+        <table class="mt-2 w-full text-left font-mono text-[11px]">
+          <thead><tr class="text-muted"><th class="pb-1 font-normal">world</th><th class="pb-1 font-normal">zenith</th><th class="pb-1 font-normal">high</th><th class="pb-1 font-normal">mid</th><th class="pb-1 font-normal">sea-deep</th><th class="pb-1 font-normal">sand</th></tr></thead>
+          <tbody class="text-cloud">
+            <tr><td class="py-0.5">Firstlight</td><td class="text-glow">5.96 ✓</td><td>3.81 ✓</td><td class="text-muted">1.98 halo</td><td>3.25 ✓</td><td class="text-muted">1.29 halo</td></tr>
+            <tr><td class="py-0.5">Honeylight</td><td class="text-glow">4.97 ✓</td><td>3.16 ✓</td><td class="text-muted">1.53 halo</td><td class="text-muted">2.50 halo</td><td class="text-muted">1.18 halo</td></tr>
+            <tr><td class="py-0.5">Terramar</td><td class="text-glow">4.67 ✓</td><td>3.02 ✓</td><td class="text-muted">1.28 halo</td><td class="text-muted">2.73 halo</td><td class="text-muted">1.19 halo</td></tr>
+            <tr><td class="py-0.5">Vesper</td><td class="text-glow">9.08 ✓</td><td>5.19 ✓</td><td>3.00 ✓</td><td>7.80 ✓</td><td class="text-muted">2.16 halo</td></tr>
+            <tr><td class="py-0.5">Moonwake</td><td class="text-glow">13.64 ✓</td><td>9.63 ✓</td><td>4.79 ✓</td><td>10.82 ✓</td><td class="text-muted">1.69 halo</td></tr>
+          </tbody>
+        </table>
+        <p class="mt-2 text-[11px] leading-relaxed text-muted">Zenith — the cluster’s home band at the default chase view — passes 4.5:1 on all five worlds before the shadow. The deepened <code class="text-cloud">high</code> stops are pillar 4 doing HUD work.</p>
+      </div>
+
+      <div class="overflow-hidden rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Amber &lt; 50 m cue — #ffd08a + .df-glow-low vs near-ground backdrops</p>
+        <p class="mt-1 text-[11px] text-muted">The cue is attention, not reading text — the same class the shipped look shipped (rev-4 amber over turquoise sea was ≈ 2.2:1 raw). This amber beats it on every sea-deep row and adds a halo + dark rim.</p>
+        <table class="mt-2 w-full text-left font-mono text-[11px]">
+          <thead><tr class="text-muted"><th class="pb-1 font-normal">world</th><th class="pb-1 font-normal">sea-deep</th><th class="pb-1 font-normal">sea-shallow</th><th class="pb-1 font-normal">sand</th><th class="pb-1 font-normal">meadow</th></tr></thead>
+          <tbody class="text-cloud">
+            <tr><td class="py-0.5">Firstlight</td><td>2.67 halo ✓</td><td class="text-muted">1.18</td><td class="text-muted">1.06</td><td>2.00</td></tr>
+            <tr><td class="py-0.5">Honeylight</td><td>2.05 halo</td><td class="text-muted">1.02</td><td class="text-muted">1.03</td><td class="text-muted">1.67</td></tr>
+            <tr><td class="py-0.5">Terramar</td><td>2.24 halo ✓</td><td class="text-muted">1.07</td><td class="text-muted">1.02</td><td>2.12</td></tr>
+            <tr><td class="py-0.5">Vesper</td><td class="text-glow">6.40 ✓</td><td>2.01</td><td>1.77</td><td>2.82 ✓</td></tr>
+            <tr><td class="py-0.5">Moonwake</td><td class="text-glow">8.88 ✓</td><td>2.18</td><td>1.39</td><td>2.96 ✓</td></tr>
+          </tbody>
+        </table>
+        <p class="mt-2 text-[11px] leading-relaxed text-muted">Weakest rows are amber over pale sand near the shore — mitigated by the dark rim under the amber. The owner kept the halo-only cue at the design gate (design.md §13, decision 1): no ink rim variant.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 6 · POSTPROCESSING ================= -->
+  <section class="mx-auto max-w-6xl px-6 py-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-widest text-glow">The one allowed new dependency — @react-three/postprocessing</p>
+        <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">6 · The varnish — bloom, vignette, grain</h2>
+      </div>
+      <p class="font-mono text-xs text-muted">order: Bloom → Vignette → Noise · multisampling 4 (high tier)</p>
+    </div>
+
+    <!-- Before/after varnish demo -->
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      <figure class="space-y-2">
+        <div class="frame-16-9 relative overflow-hidden rounded-xl border border-line" style="background:linear-gradient(180deg,#1a2038 0%,#2c3a58 34%,#54688a 60%,#8e9cb2 100%)">
+          <span class="absolute left-3 top-3 z-[2] font-mono text-[10px] uppercase tracking-widest text-muted">no varnish — palette only</span>
+        </div>
+        <figcaption class="text-xs text-muted">The palettes are authored to read at zero effects — Moonwake’s silver sea and moon caps already carry the night.</figcaption>
+      </figure>
+      <figure class="space-y-2">
+        <div class="frame-16-9 relative overflow-hidden rounded-xl border border-line grain vignette" style="background:linear-gradient(180deg,#1a2038 0%,#2c3a58 34%,#54688a 60%,#8e9cb2 100%)">
+          <div class="absolute inset-0" style="background:radial-gradient(circle at 70% 30%, rgba(220,236,242,0.5), rgba(220,236,242,0) 22%)"></div>
+          <div class="absolute inset-0" style="background:radial-gradient(circle at 78% 34%, rgba(210,242,234,0.35), rgba(210,242,234,0) 14%)"></div>
+          <span class="absolute left-3 top-3 z-[2] font-mono text-[10px] uppercase tracking-widest text-glow">varnish — moon &amp; bio-foam bloom, vignette, grain</span>
+        </div>
+        <figcaption class="text-xs text-muted">Only luminance ≥ 0.80 blooms: suns (0.86–0.89), moon (0.82), bio-foam (0.83), moon caps (0.88), the portal ribbon (emissive-driven). Day haze (0.69–0.75) stays under — no washout, veil dive stays a plunge.</figcaption>
+      </figure>
+    </div>
+
+    <div class="mt-4 grid gap-4 md:grid-cols-3">
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-glow">Bloom</p>
+        <p class="mt-1 font-mono text-[11px] text-cloud">mipmapBlur · intensity 0.55<br/>luminanceThreshold 0.80<br/>luminanceSmoothing 0.25 · radius 0.72</p>
+        <p class="mt-2 text-xs leading-relaxed text-muted">Lights glow; paint does not. The half-res mipmap chain is the only real cost — budgeted under the dpr clamp.</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-glow">Vignette</p>
+        <p class="mt-1 font-mono text-[11px] text-cloud">offset 0.32 · darkness 0.28</p>
+        <p class="mt-2 text-xs leading-relaxed text-muted">The record-sleeve edge. Never touches the HUD (DOM overlay).</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-glow">Noise</p>
+        <p class="mt-1 font-mono text-[11px] text-cloud">opacity 0.03 · BLEND</p>
+        <p class="mt-2 text-xs leading-relaxed text-muted">Paper grain — the last 3% that makes matte read as a medium.</p>
+      </div>
+    </div>
+
+    <div class="mt-4 rounded-xl border border-line bg-panel/70 p-4">
+      <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Fallback ladder — hand-forceable via ?dfx=high|low|off, one-way per session</p>
+      <div class="mt-2 grid gap-2 md:grid-cols-3">
+        <div class="rounded-lg border border-line/60 p-3">
+          <p class="font-mono text-[11px] text-glow">1 · high (default)</p>
+          <p class="mt-1 text-xs text-muted">All three effects, multisampling 4.</p>
+        </div>
+        <div class="rounded-lg border border-line/60 p-3">
+          <p class="font-mono text-[11px] text-cloud">2 · low (auto)</p>
+          <p class="mt-1 text-xs text-muted">Bloom off, msaa 0, Vignette + Noise stay. Entered when a rolling 120-frame average frame time exceeds 17.5 ms for two consecutive windows.</p>
+        </div>
+        <div class="rounded-lg border border-line/60 p-3">
+          <p class="font-mono text-[11px] text-cloud">3 · off (forced)</p>
+          <p class="mt-1 text-xs text-muted">No composer at all — the palettes still read.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 7 · UNCHANGED + MAPPING ================= -->
+  <section class="mx-auto max-w-6xl px-6 py-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-widest text-sky">What stays, where it lands</p>
+        <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">7 · Unchanged areas &amp; implementation mapping</h2>
+      </div>
+    </div>
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-glow">Unchanged from rev 4 (explicit)</p>
+        <ul class="mt-2 space-y-1.5 text-xs leading-relaxed text-muted">
+          <li>· Flight math (<code class="text-cloud">airborne.tsx</code> FLIGHT/DIVE constants) — zero diff</li>
+          <li>· Camera rig (orbit, free-look, dip/roll/buffet, pointer capture)</li>
+          <li>· Streaming &amp; determinism (chunk tiers, <code class="text-cloud">BUILD_BUDGET_MS = 6</code>, chord-grid, seeds &amp; seed→world pairings — rev B re-sequences slots only)</li>
+          <li>· Landing &amp; ground movement (analytic landing, heightfields, surf)</li>
+          <li>· HUD information architecture (3 lines, amber &lt; 50 m, Esc-only controls)</li>
+          <li>· World jump timing (<code class="text-cloud">0.48/0.78/1.72/0.55</code>), portal position &amp; aperture</li>
+          <li>· World-0 authored island shape, sky-world stack, tunnel routes, landmark placement</li>
+          <li>· Ambient-life systems (placement; tints re-map)</li>
+          <li>· No new gameplay, no coins, no audio, no textures, no assets</li>
+        </ul>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-sky">Plan task → design section</p>
+        <table class="mt-2 w-full text-left font-mono text-[11px]">
+          <tbody class="text-muted">
+            <tr><td class="py-0.5 text-cloud">2 palettes/re-theme</td><td>§2 + §2.1 — cycle order (rev B slot swap), all names, params, hexes; schema += foam, fogNear, fogFar</td></tr>
+            <tr><td class="py-0.5 text-cloud">3 sky/light</td><td>§3 — exposure 1.05, dpr, fog, intensities, signatures travel with their world</td></tr>
+            <tr><td class="py-0.5 text-cloud">4 terrain</td><td>§4 — bands + three-stop rock strata rule</td></tr>
+            <tr><td class="py-0.5 text-cloud">5 water</td><td>§5 — foam/crest/swell per world</td></tr>
+            <tr><td class="py-0.5 text-cloud">6 props</td><td>§6 — tints, matte, cloud emissive 0.12</td></tr>
+            <tr><td class="py-0.5 text-cloud">7 gear</td><td>§7 — pilot/canopy/wingsuit wardrobe</td></tr>
+            <tr><td class="py-0.5 text-cloud">8 / 8b landmarks · islands · tunnels</td><td>§8 — re-dress rule, palette truth</td></tr>
+            <tr><td class="py-0.5 text-cloud">9 portal &amp; veil</td><td>§8 — marigold ribbon, pool from water, veil triples</td></tr>
+            <tr><td class="py-0.5 text-cloud">10 HUD</td><td>§9 — tokens, tracking, shadows</td></tr>
+            <tr><td class="py-0.5 text-cloud">11 post</td><td>§10 — effects, ladder, ?dfx</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="mx-auto max-w-6xl px-6 pb-14 pt-4">
+    <div class="rounded-xl border border-glow/40 bg-panel/60 p-4">
+      <p class="font-mono text-[10px] uppercase tracking-widest text-glow">Design-gate decisions — resolved (rev B, design.md §13)</p>
+      <ol class="mt-2 space-y-1.5 text-xs leading-relaxed text-muted">
+        <li><span class="text-cloud">1 · Amber over pale sand</span> — kept as pure text + <code>.df-glow-low</code> halo; no ink-rim variant.</li>
+        <li><span class="text-cloud">2 · Night order</span> — Moonwake stays last (slot 4): the arc ends on night and the cycle resets to dawn.</li>
+        <li><span class="text-cloud">3 · The ringed planet</span> — kept as Moonwake’s night-sky signature (disc → moon stone, ring → bio-cyan).</li>
+        <li><span class="text-cloud">4 · “Order 1 and 2 look too similar”</span> — applied: Honeylight and Terramar swap slots. New cycle:
+        <span class="text-cloud">Firstlight → Honeylight → Terramar → Vesper → Moonwake</span> (dawn → gold → morning → dusk → night).
+        Order only — no palette, concept, terrain, gear, or HUD change; seeds keep their worlds (slot · seed on every panel above).</li>
+      </ol>
+    </div>
+    <p class="mt-6 border-t border-line pt-5 text-[11px] leading-relaxed text-muted">
+      Downfall · PAINTED DAY art-direction redesign · rev B · <span class="font-mono text-cloud">.opencode/design/downfall-webgl-redesign/</span> —
+      design.md (spec) + mockup.html (this file). Rev B was written under
+      <span class="font-mono">games/downfall/</span> (sandbox denial on the repo-root path); sync both files over the
+      repo-root copies with <span class="font-mono">cp design.md mockup.html ../../.opencode/design/downfall-webgl-redesign/</span>
+      and delete the stray <span class="font-mono">.probe</span> file.
+    </p>
+  </footer>
+
+</body>
+</html>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { Board } from "@/components/board";
+import { CrimeBoard, CrimeBoardOverlay } from "@/components/crime-board";
 import { Ending } from "@/components/ending";
 import { Identification } from "@/components/identification";
 import { NightEnd } from "@/components/night-end";
@@ -39,6 +39,7 @@ export function Game({
 }: GameProps) {
   const [identificationOpen, setIdentificationOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
   const [identificationResult, setIdentificationResult] = useState<IdentificationResult | null>(
     null,
   );
@@ -73,6 +74,13 @@ export function Game({
             Fehlgriffe{" "}
             <span className="font-display text-blood">{state.strikes.length}/3</span>
           </span>
+          <button
+            type="button"
+            onClick={() => setBoardOpen(true)}
+            className="rounded-sm border border-line px-2.5 py-1 transition-colors hover:border-gold hover:text-gold"
+          >
+            Tafel
+          </button>
           <button
             type="button"
             onClick={() => setNotebookOpen(true)}
@@ -153,7 +161,7 @@ export function Game({
           {/* Board — the map of the labyrinth */}
           <aside className="lg:sticky lg:top-6 lg:self-start">
             <div className="ml-karte rounded-sm p-4">
-              <Board caseData={caseData} state={state} />
+              <CrimeBoard caseData={caseData} state={state} compact />
             </div>
           </aside>
         </div>
@@ -171,6 +179,9 @@ export function Game({
             if (result) setIdentificationResult(result);
           }}
         />
+      )}
+      {boardOpen && (
+        <CrimeBoardOverlay caseData={caseData} state={state} onClose={() => setBoardOpen(false)} />
       )}
       {notebookOpen && (
         <Notebook caseData={caseData} state={state} onClose={() => setNotebookOpen(false)} />

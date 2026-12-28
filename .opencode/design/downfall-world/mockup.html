@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Downfall — Downhill Rider · PAINTED DAY Character Mockup (rev 5.4)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "night-sky": "#16121f",
+            ink: "#201a2e",
+            panel: "#2a2240",
+            line: "#453a60",
+            cloud: "#f2ecdf",
+            muted: "#a294bd",
+            sky: "#9db4d8",
+            glow: "#ffd08a",
+            marigold: "#cf8c45",
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .frame-16-9 { aspect-ratio: 16 / 9; }
+    .chip { box-shadow: inset 0 0 0 1px rgba(242, 236, 223, 0.16); }
+    .df-shadow { text-shadow: 0 1px 3px rgba(22,18,31,0.7), 0 0 14px rgba(22,18,31,0.5); }
+    .df-glow-low { text-shadow: 0 0 10px rgba(255,176,96,0.55), 0 1px 3px rgba(22,18,31,0.75); }
+    canvas.studio { display: block; width: 100%; height: 100%; }
+    body.shot-mode { background: #16121f; overflow: hidden; }
+    body.shot-mode header,
+    body.shot-mode section,
+    body.shot-mode footer { display: none !important; }
+    body.shot-mode #shot-root { display: flex !important; align-items: center; justify-content: center; }
+    #shot-root { display: none; position: fixed; inset: 0; background: #16121f; }
+    #shot-canvas { width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
+    .pose-btn-active {
+      border-color: #cf8c45 !important;
+      background: rgba(207, 140, 69, 0.16) !important;
+      color: #f2ecdf !important;
+    }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+</head>
+<body class="bg-night-sky text-cloud antialiased">
+  <div id="shot-root"><canvas id="shot-canvas" class="studio"></canvas></div>
+
+  <header class="mx-auto max-w-6xl px-6 pt-12 pb-6">
+    <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted">
+      Downfall · Character &amp; Board Redesign · PAINTED DAY rev 5.4 · .opencode/design/downfall-world
+    </p>
+    <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-4xl font-semibold uppercase tracking-[0.2em] text-cloud">Downhill Rider</h1>
+        <p class="mt-1 text-sm font-medium uppercase tracking-widest text-glow">Cap · oversized sweatshirt · baggy pants · skate shoes</p>
+        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-muted">
+          The rider is a street skater who falls into worlds. A grey cap sits on the painted head. An oversized
+          warm-grey sweatshirt hangs over baggy dark pants and dark skate shoes. The board is a wheeled downhill deck
+          with grip on top and a painted landscape underneath. Mesh density matches the live game:
+          DPR <code class="text-cloud">[1.25, 1.75]</code>, <code class="text-cloud">flatShading</code>, 12–16 facet rings.
+        </p>
+      </div>
+    </div>
+    <div class="mt-6 grid gap-3 sm:grid-cols-4">
+      <div class="rounded-xl border border-line bg-panel/70 px-4 py-3">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-muted">Pixel density</p>
+        <p class="mt-1 font-mono text-sm text-cloud">DPR 1.25–1.75</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 px-4 py-3">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-muted">Head</p>
+        <p class="mt-1 font-mono text-sm text-cloud">cap · painted face</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 px-4 py-3">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-muted">Kit</p>
+        <p class="mt-1 font-mono text-sm text-glow">sweatshirt · baggy pants</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 px-4 py-3">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-muted">Board</p>
+        <p class="mt-1 font-mono text-sm text-cloud">grip top · scenic base</p>
+      </div>
+    </div>
+  </header>
+
+  <section class="mx-auto max-w-6xl px-6 py-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-widest text-glow">Live studio · drag to orbit</p>
+        <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">1 · Rider studio</h2>
+      </div>
+      <p class="font-mono text-xs text-muted">same DPR clamp as scene.tsx</p>
+    </div>
+    <div class="mt-4 overflow-hidden rounded-2xl border border-line bg-ink">
+      <div class="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-2">
+        <button type="button" data-pose="idle" class="pose-btn pose-btn-active cursor-pointer rounded-lg border border-line bg-night-sky/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted">Idle</button>
+        <button type="button" data-pose="walk" class="pose-btn cursor-pointer rounded-lg border border-line bg-night-sky/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted">Walk · board in hand</button>
+        <button type="button" data-pose="surf" class="pose-btn cursor-pointer rounded-lg border border-line bg-night-sky/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted">Downhill</button>
+        <button type="button" data-pose="glide" class="pose-btn cursor-pointer rounded-lg border border-line bg-night-sky/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted">Glide</button>
+        <button type="button" data-pose="suit" class="pose-btn cursor-pointer rounded-lg border border-line bg-night-sky/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted">Jumpsuit</button>
+        <button type="button" data-pose="fall" class="pose-btn cursor-pointer rounded-lg border border-line bg-night-sky/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-muted">Freefall</button>
+      </div>
+      <div class="frame-16-9 relative">
+        <canvas id="hero-canvas" class="studio"></canvas>
+        <div class="df-shadow pointer-events-none absolute left-4 top-4 flex flex-col gap-0.5">
+          <p class="whitespace-nowrap text-xs font-medium uppercase tracking-[0.2em] text-cloud/90">Firstlight</p>
+          <p id="hero-phase" class="whitespace-nowrap text-xs font-medium uppercase tracking-[0.2em] text-cloud">Grounded</p>
+          <p class="whitespace-nowrap text-sm font-medium tabular-nums text-cloud">4 m<span class="text-cloud/55"> · </span>0 m/s</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-6 py-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+      <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">2 · Visual design frames</h2>
+      <p class="font-mono text-xs text-muted">01..07.png · 1280×720 · game DPR</p>
+    </div>
+
+    <figure class="mt-5 space-y-2">
+      <div class="frame-16-9 relative overflow-hidden rounded-2xl border border-line bg-ink">
+        <canvas data-frame="01" class="studio absolute inset-0"></canvas>
+        <span class="absolute bottom-3 right-3 rounded-md bg-night-sky/85 px-2.5 py-1 font-mono text-[10px] text-cloud ring-1 ring-line">01-dayfarer-turnaround.png</span>
+      </div>
+      <figcaption class="text-xs leading-relaxed text-muted">
+        <span class="font-semibold text-cloud">01 · Turnaround.</span> Grey cap on a painted face, hair at the nape. Oversized warm-grey sweatshirt, baggy dark pants, dark skate shoes with cream soles.
+      </figcaption>
+    </figure>
+
+    <figure class="mt-8 space-y-2">
+      <div class="frame-16-9 relative overflow-hidden rounded-2xl border border-line bg-ink">
+        <canvas data-frame="02" class="studio absolute inset-0"></canvas>
+        <span class="absolute bottom-3 right-3 rounded-md bg-night-sky/85 px-2.5 py-1 font-mono text-[10px] text-cloud ring-1 ring-line">02-dayboard.png</span>
+      </div>
+      <figcaption class="text-xs leading-relaxed text-muted">
+        <span class="font-semibold text-cloud">02 · Downhill deck.</span> Charcoal grip top for the stance. Scenic underside from the painted-deck reference: peach sky, umber peaks, cream clouds, olive plants. Hidden in flight.
+      </figcaption>
+    </figure>
+
+    <div class="mt-8 grid gap-6 lg:grid-cols-2">
+      <figure class="space-y-2">
+        <div class="frame-16-9 relative overflow-hidden rounded-2xl border border-line bg-ink">
+          <canvas data-frame="03" class="studio absolute inset-0"></canvas>
+          <div class="df-shadow pointer-events-none absolute left-3.5 top-3.5 flex flex-col gap-0.5">
+            <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-cloud/90">Firstlight</p>
+            <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-cloud">Surfing</p>
+            <p class="text-xs font-medium tabular-nums text-cloud">18 m<span class="text-cloud/55"> · </span>14 m/s</p>
+          </div>
+        </div>
+        <figcaption class="text-xs leading-relaxed text-muted"><span class="font-semibold text-cloud">03 · Downhill.</span> Low carve stance, arms out, cap and sweatshirt readable from the chase camera, wheeled deck under the feet.</figcaption>
+      </figure>
+      <figure class="space-y-2">
+        <div class="frame-16-9 relative overflow-hidden rounded-2xl border border-line bg-ink">
+          <canvas data-frame="04" class="studio absolute inset-0"></canvas>
+          <div class="df-shadow pointer-events-none absolute left-3.5 top-3.5 flex flex-col gap-0.5">
+            <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-cloud/90">Firstlight</p>
+            <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-cloud">Grounded</p>
+            <p class="text-xs font-medium tabular-nums text-cloud">22 m<span class="text-cloud/55"> · </span>4 m/s</p>
+          </div>
+        </div>
+        <figcaption class="text-xs leading-relaxed text-muted"><span class="font-semibold text-cloud">04 · Walk.</span> Skater carry: board hangs from the hand. Flats, tunnels, and uphill stay on foot.</figcaption>
+      </figure>
+    </div>
+
+    <div class="mt-8 grid gap-6 lg:grid-cols-3">
+      <figure class="space-y-2">
+        <div class="frame-16-9 relative overflow-hidden rounded-2xl border border-line bg-ink">
+          <canvas data-frame="05" class="studio absolute inset-0"></canvas>
+          <div class="df-shadow pointer-events-none absolute left-3.5 top-3.5 flex flex-col gap-0.5">
+            <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-cloud/90">Firstlight</p>
+            <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-cloud">Gliding</p>
+            <p class="text-xs font-medium tabular-nums text-cloud">184 m<span class="text-cloud/55"> · </span>22 m/s</p>
+          </div>
+        </div>
+        <figcaption class="text-xs leading-relaxed text-muted"><span class="font-semibold text-cloud">05 · Glide.</span> Paper canopy, slate trim. Board hidden. Cap and sweatshirt stay the silhouette.</figcaption>
+      </figure>
+      <figure class="space-y-2">
+        <div class="frame-16-9 relative overflow-hidden rounded-2xl border border-line bg-ink">
+          <canvas data-frame="06" class="studio absolute inset-0"></canvas>
+          <div class="df-shadow pointer-events-none absolute left-3.5 top-3.5 flex flex-col gap-0.5">
+            <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-cloud/90">Firstlight</p>
+            <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-cloud">Jumpsuit</p>
+            <p class="text-xs font-medium tabular-nums text-cloud"><span class="text-glow df-glow-low">38 m</span><span class="text-cloud/55"> · </span>36 m/s</p>
+          </div>
+        </div>
+        <figcaption class="text-xs leading-relaxed text-muted"><span class="font-semibold text-cloud">06 · Jumpsuit.</span> Slate membrane, paper leading edge. No board.</figcaption>
+      </figure>
+      <figure class="space-y-2">
+        <div class="frame-16-9 relative overflow-hidden rounded-2xl border border-line bg-ink">
+          <canvas data-frame="07" class="studio absolute inset-0"></canvas>
+          <div class="df-shadow pointer-events-none absolute left-3.5 top-3.5 flex flex-col gap-0.5">
+            <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-cloud/90">Firstlight</p>
+            <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-cloud">Freefall</p>
+            <p class="text-xs font-medium tabular-nums text-cloud">338 m<span class="text-cloud/55"> · </span>19 m/s</p>
+          </div>
+        </div>
+        <figcaption class="text-xs leading-relaxed text-muted"><span class="font-semibold text-cloud">07 · Freefall.</span> Cap-on arch, sweatshirt readable, board still hidden.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-6 py-6">
+    <h2 class="text-xl font-semibold uppercase tracking-widest text-cloud">3 · Wardrobe — one kit, five hours</h2>
+    <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+      <div><div class="chip h-12 rounded-lg" style="background:#8d847c"></div><p class="mt-1 font-mono text-[10px]">sweatshirt</p><p class="font-mono text-[10px] text-muted">#8d847c</p></div>
+      <div><div class="chip h-12 rounded-lg" style="background:#2a2c31"></div><p class="mt-1 font-mono text-[10px]">pants</p><p class="font-mono text-[10px] text-muted">#2a2c31</p></div>
+      <div><div class="chip h-12 rounded-lg" style="background:#6a635c"></div><p class="mt-1 font-mono text-[10px]">cap</p><p class="font-mono text-[10px] text-muted">#6a635c</p></div>
+      <div><div class="chip h-12 rounded-lg" style="background:#2c3040"></div><p class="mt-1 font-mono text-[10px]">hair</p><p class="font-mono text-[10px] text-muted">#2c3040</p></div>
+      <div><div class="chip h-12 rounded-lg" style="background:#1a1c20"></div><p class="mt-1 font-mono text-[10px]">shoes</p><p class="font-mono text-[10px] text-muted">#1a1c20</p></div>
+      <div><div class="chip h-12 rounded-lg" style="background:#e8b08e"></div><p class="mt-1 font-mono text-[10px]">skin</p><p class="font-mono text-[10px] text-muted">#e8b08e</p></div>
+      <div><div class="chip h-12 rounded-lg" style="background:#3a3f4e"></div><p class="mt-1 font-mono text-[10px]">grip</p><p class="font-mono text-[10px] text-muted">#3a3f4e</p></div>
+      <div><div class="chip h-12 rounded-lg" style="background:#c8a45c"></div><p class="mt-1 font-mono text-[10px]">trucks</p><p class="font-mono text-[10px] text-muted">#c8a45c</p></div>
+    </div>
+    <div class="mt-6 grid gap-4 md:grid-cols-3">
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-glow">Head rules</p>
+        <p class="mt-2 text-xs leading-relaxed text-muted">Painted face under a grey baseball cap. Hair shows at the nape. No helmet, no glasses, no scarf.</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-glow">Ground rules</p>
+        <p class="mt-2 text-xs leading-relaxed text-muted">Walk carries the board by the nose. Downhill puts it under the feet. A hop keeps the board for spin, grab, and kickflip.</p>
+      </div>
+      <div class="rounded-xl border border-line bg-panel/70 p-4">
+        <p class="font-mono text-[10px] uppercase tracking-widest text-glow">Air rules</p>
+        <p class="mt-2 text-xs leading-relaxed text-muted">Flight hides the board. The canopy and wingsuit own the air silhouette. The grey sweatshirt and cap keep the skater readable in every hour.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="mx-auto max-w-6xl px-6 pb-14 pt-6">
+    <p class="border-t border-line pt-5 text-[11px] leading-relaxed text-muted">
+      Downfall · downhill rider mockup · <span class="font-mono text-cloud">.opencode/design/downfall-world/mockup.html</span> ·
+      spec <span class="font-mono text-cloud">design.md</span> rev 5.4 · frames <span class="font-mono text-cloud">01..07.png</span>.
+      Shot URLs: <code class="text-cloud">?shot=01</code> … <code class="text-cloud">?shot=07</code>.
+    </p>
+  </footer>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    const C = {
+      jacket: 0x46506a, jacketDark: 0x2c3040, pants: 0x2a2c31, pantsDark: 0x1e2024,
+      canvas: 0xefe3cc, hair: 0x2c3040, shoes: 0x1a1c20, skin: 0xe8b08e,
+      sweat: 0x8d847c, sweatDark: 0x6f6862, cap: 0x6a635c,
+      deck: 0xa67c4e, rail: 0x2c3040, brass: 0xc8a45c, wheel: 0xefe3cc,
+      suit: 0x4a5470, seam: 0x74869e, paper: 0xf2ecdf, meadow: 0x8aa06a,
+      cliff: 0x9c93a8, eye: 0x2a2430,
+    };
+
+    const dpr = () => Math.min(1.75, Math.max(1.25, window.devicePixelRatio || 1));
+
+    function mat(hex, extra = {}) {
+      return new THREE.MeshStandardMaterial({
+        color: hex,
+        roughness: extra.roughness ?? 1,
+        metalness: extra.metalness ?? 0,
+        flatShading: true,
+        side: extra.side ?? THREE.FrontSide,
+      });
+    }
+
+    const M = {
+      jacket: mat(C.jacket), jacketDark: mat(C.jacketDark), pants: mat(C.pants),
+      pantsDark: mat(C.pantsDark), canvas: mat(C.canvas), hair: mat(C.hair),
+      shoes: mat(C.shoes), skin: mat(C.skin), deck: mat(C.deck), rail: mat(C.rail),
+      sweat: mat(C.sweat), sweatDark: mat(C.sweatDark), cap: mat(C.cap),
+      brass: mat(C.brass, { roughness: 0.42, metalness: 0.32 }),
+      wheel: mat(C.wheel), suit: mat(C.suit, { side: THREE.DoubleSide }),
+      seam: mat(C.seam), paper: mat(C.paper), meadow: mat(C.meadow),
+      cliff: mat(C.cliff), eye: mat(C.eye), white: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    };
+
+    function mesh(geo, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+      const m = new THREE.Mesh(geo, material);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    }
+
+    function canvasTex(draw, w = 512, h = 512) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      draw(c.getContext("2d"), w, h);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return t;
+    }
+
+    function wrapDist(u, target) {
+      const d = Math.abs(u - target);
+      return Math.min(d, 1 - d);
+    }
+
+    function paintHead(g, w, h) {
+      g.fillStyle = "#e8b08e";
+      g.fillRect(0, 0, w, h);
+
+      g.fillStyle = "#2c3040";
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(w, 0);
+      for (let x = w; x >= 0; x--) {
+        const u = x / w;
+        const dFront = wrapDist(u, 0.25);
+        const dBack = wrapDist(u, 0.75);
+        const fromFront = Math.min(1, dFront / 0.30);
+        const nape = Math.max(0, 1 - dBack / 0.22);
+        const wave = Math.sin(u * Math.PI * 10) * 0.012;
+        const hairY = h * (0.28 + 0.20 * fromFront + 0.12 * nape + wave);
+        g.lineTo(x, hairY);
+      }
+      g.closePath();
+      g.fill();
+
+      g.strokeStyle = "#3c4254";
+      g.lineWidth = 7;
+      g.lineCap = "round";
+      for (let i = 0; i < 9; i++) {
+        const x0 = w * (0.08 + i * 0.1);
+        g.beginPath();
+        g.moveTo(x0, h * 0.04);
+        g.quadraticCurveTo(x0 + 18, h * 0.14, x0 - 10, h * 0.26);
+        g.stroke();
+      }
+      g.fillStyle = "#2c3040";
+      g.fillRect(w * 0.00, h * 0.30, w * 0.045, h * 0.10);
+      g.fillRect(w * 0.955, h * 0.30, w * 0.045, h * 0.10);
+      g.fillRect(w * 0.455, h * 0.30, w * 0.05, h * 0.10);
+
+      const fx = w * 0.25;
+      g.strokeStyle = "#3a2c28";
+      g.lineWidth = w * 0.016;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(fx - w * 0.078, h * 0.455);
+      g.quadraticCurveTo(fx - w * 0.046, h * 0.438, fx - w * 0.016, h * 0.456);
+      g.moveTo(fx + w * 0.016, h * 0.456);
+      g.quadraticCurveTo(fx + w * 0.046, h * 0.438, fx + w * 0.078, h * 0.455);
+      g.stroke();
+
+      g.fillStyle = "#241e28";
+      g.beginPath();
+      g.ellipse(fx - w * 0.050, h * 0.508, w * 0.032, h * 0.040, 0, 0, Math.PI * 2);
+      g.ellipse(fx + w * 0.050, h * 0.508, w * 0.032, h * 0.040, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "#f7f1e6";
+      g.beginPath();
+      g.arc(fx - w * 0.040, h * 0.498, w * 0.011, 0, Math.PI * 2);
+      g.arc(fx + w * 0.060, h * 0.498, w * 0.011, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = "rgba(176, 104, 82, 0.42)";
+      g.beginPath();
+      g.ellipse(fx, h * 0.548, w * 0.016, h * 0.018, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "rgba(196, 112, 92, 0.28)";
+      g.beginPath();
+      g.ellipse(fx - w * 0.062, h * 0.545, w * 0.028, h * 0.016, 0, 0, Math.PI * 2);
+      g.ellipse(fx + w * 0.062, h * 0.545, w * 0.028, h * 0.016, 0, 0, Math.PI * 2);
+      g.fill();
+
+      g.strokeStyle = "#8a5348";
+      g.lineWidth = w * 0.012;
+      g.beginPath();
+      g.moveTo(fx - w * 0.028, h * 0.598);
+      g.quadraticCurveTo(fx, h * 0.612, fx + w * 0.028, h * 0.598);
+      g.stroke();
+
+      g.fillStyle = "#d49a7a";
+      g.beginPath();
+      g.ellipse(w * 0.02, h * 0.52, w * 0.028, h * 0.042, 0, 0, Math.PI * 2);
+      g.ellipse(w * 0.50, h * 0.52, w * 0.028, h * 0.042, 0, 0, Math.PI * 2);
+      g.ellipse(w * 0.98, h * 0.52, w * 0.028, h * 0.042, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    function paintGrip(g, w, h) {
+      g.fillStyle = "#3a3f4e";
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 18000; i++) {
+        g.fillStyle = Math.random() > 0.5 ? "#6a7186" : "#22262f";
+        g.fillRect(Math.random() * w, Math.random() * h, 2.8, 2.8);
+      }
+      g.fillStyle = "#1a1d26";
+      [[0.34, 0.28], [0.66, 0.28], [0.38, 0.32], [0.62, 0.32],
+       [0.34, 0.68], [0.66, 0.68], [0.38, 0.72], [0.62, 0.72]].forEach(([u, v]) => {
+        g.beginPath();
+        g.arc(u * w, v * h, 7, 0, Math.PI * 2);
+        g.fill();
+      });
+    }
+
+    function paintGraphic(g, w, h) {
+      const nose = g.createLinearGradient(0, 0, 0, h * 0.28);
+      nose.addColorStop(0, "#efe0cc");
+      nose.addColorStop(0.55, "#e8c9a8");
+      nose.addColorStop(1, "#e0b48a");
+      g.fillStyle = nose;
+      g.fillRect(0, 0, w, h * 0.28);
+      g.fillStyle = "rgba(214, 186, 150, 0.55)";
+      g.beginPath();
+      g.ellipse(w * 0.50, h * 0.10, w * 0.28, h * 0.085, 0, 0, Math.PI * 2);
+      g.fill();
+      for (let i = 0; i < 18; i++) {
+        g.strokeStyle = "rgba(176, 132, 96, 0.12)";
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(0, h * (0.02 + i * 0.014));
+        g.bezierCurveTo(w * 0.3, h * (0.01 + i * 0.014), w * 0.7, h * (0.03 + i * 0.014), w, h * (0.02 + i * 0.014));
+        g.stroke();
+      }
+
+      g.fillStyle = "#f4eee4";
+      g.fillRect(0, h * 0.275, w, 8);
+
+      const dusk = g.createLinearGradient(0, h * 0.28, 0, h * 0.52);
+      dusk.addColorStop(0, "#e4b58a");
+      dusk.addColorStop(1, "#c88862");
+      g.fillStyle = dusk;
+      g.fillRect(0, h * 0.282, w, h * 0.24);
+
+      g.fillStyle = "#f3eee6";
+      g.beginPath();
+      g.moveTo(w * 0.62, h * 0.34);
+      g.quadraticCurveTo(w * 0.78, h * 0.30, w * 0.92, h * 0.36);
+      g.quadraticCurveTo(w * 0.84, h * 0.40, w * 0.70, h * 0.39);
+      g.quadraticCurveTo(w * 0.80, h * 0.44, w * 0.66, h * 0.43);
+      g.closePath();
+      g.fill();
+      g.beginPath();
+      g.ellipse(w * 0.18, h * 0.40, w * 0.16, h * 0.028, 0, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = "#8d5838";
+      g.beginPath();
+      g.moveTo(w * 0.16, h * 0.53);
+      g.lineTo(w * 0.34, h * 0.36);
+      g.lineTo(w * 0.46, h * 0.48);
+      g.lineTo(w * 0.58, h * 0.33);
+      g.lineTo(w * 0.78, h * 0.51);
+      g.lineTo(w * 0.64, h * 0.55);
+      g.lineTo(w * 0.38, h * 0.56);
+      g.closePath();
+      g.fill();
+      g.fillStyle = "#b07248";
+      g.beginPath();
+      g.moveTo(w * 0.46, h * 0.48);
+      g.lineTo(w * 0.58, h * 0.33);
+      g.lineTo(w * 0.78, h * 0.51);
+      g.lineTo(w * 0.56, h * 0.53);
+      g.closePath();
+      g.fill();
+      g.fillStyle = "#6a3e28";
+      g.beginPath();
+      g.moveTo(w * 0.16, h * 0.53);
+      g.lineTo(w * 0.34, h * 0.36);
+      g.lineTo(w * 0.42, h * 0.53);
+      g.closePath();
+      g.fill();
+
+      g.fillStyle = "#f4eee6";
+      g.beginPath();
+      g.moveTo(0, h * 0.50);
+      g.quadraticCurveTo(w * 0.22, h * 0.47, w * 0.40, h * 0.53);
+      g.quadraticCurveTo(w * 0.28, h * 0.56, w * 0.08, h * 0.55);
+      g.closePath();
+      g.fill();
+      g.beginPath();
+      g.ellipse(w * 0.62, h * 0.525, w * 0.22, h * 0.03, 0, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = "#d8cbb8";
+      g.fillRect(0, h * 0.55, w, h * 0.10);
+      g.fillStyle = "#c2b4a2";
+      g.beginPath();
+      g.moveTo(0, h * 0.60);
+      g.quadraticCurveTo(w * 0.35, h * 0.57, w * 0.7, h * 0.62);
+      g.lineTo(w, h * 0.60);
+      g.lineTo(w, h * 0.66);
+      g.lineTo(0, h * 0.66);
+      g.fill();
+      g.fillStyle = "#9a8d7c";
+      g.fillRect(0, h * 0.65, w, h * 0.08);
+
+      const ground = g.createLinearGradient(0, h * 0.72, 0, h);
+      ground.addColorStop(0, "#6a5a3e");
+      ground.addColorStop(1, "#3d3424");
+      g.fillStyle = ground;
+      g.fillRect(0, h * 0.72, w, h * 0.28);
+
+      function blade(x, y, rot, len, col) {
+        g.save();
+        g.translate(x, y);
+        g.rotate(rot);
+        g.fillStyle = col;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.quadraticCurveTo(len * 0.18, -len * 0.08, len, -len * 0.02);
+        g.quadraticCurveTo(len * 0.22, len * 0.10, 0, 0);
+        g.fill();
+        g.restore();
+      }
+      function yucca(x, y, scale) {
+        g.fillStyle = "#8a6238";
+        g.fillRect(x - 6 * scale, y, 12 * scale, h * 0.16);
+        const leaves = ["#6a8634", "#7d9840", "#587830", "#8eaa4c", "#4f6c2c"];
+        for (let i = 0; i < 14; i++) {
+          blade(x, y + 4, -2.7 + i * 0.24, (100 + (i % 4) * 18) * scale, leaves[i % 5]);
+        }
+      }
+      yucca(w * 0.24, h * 0.84, 0.92);
+      yucca(w * 0.72, h * 0.80, 1.08);
+
+      g.fillStyle = "#f4eee4";
+      [[0.36, 0.20], [0.64, 0.20], [0.38, 0.24], [0.62, 0.24],
+       [0.36, 0.78], [0.64, 0.78], [0.38, 0.82], [0.62, 0.82]].forEach(([u, v]) => {
+        g.beginPath();
+        g.arc(u * w, v * h, 5.5, 0, Math.PI * 2);
+        g.fill();
+      });
+    }
+
+    const TEX = {
+      head: canvasTex(paintHead, 1024, 1024),
+      grip: canvasTex(paintGrip, 512, 1024),
+      graphic: canvasTex(paintGraphic, 512, 1024),
+    };
+    const skullMat = new THREE.MeshStandardMaterial({ map: TEX.head, roughness: 1, metalness: 0, flatShading: true });
+    const gripMat = new THREE.MeshStandardMaterial({ map: TEX.grip, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+    const graphicMat = new THREE.MeshBasicMaterial({ map: TEX.graphic, side: THREE.DoubleSide });
+
+    function deckFace(flipV = false) {
+      const geo = new THREE.ShapeGeometry(boardShape(), 24);
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox;
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const u = (pos.getX(i) - bb.min.x) / (bb.max.x - bb.min.x);
+        const v = (pos.getY(i) - bb.min.y) / (bb.max.y - bb.min.y);
+        uv.setXY(i, u, flipV ? 1 - v : v);
+      }
+      uv.needsUpdate = true;
+      return geo;
+    }
+
+    function boardShape() {
+      const s = new THREE.Shape();
+      s.moveTo(0, 0.52);
+      s.bezierCurveTo(0.11, 0.50, 0.175, 0.40, 0.185, 0.22);
+      s.bezierCurveTo(0.19, 0.04, 0.185, -0.18, 0.17, -0.34);
+      s.bezierCurveTo(0.15, -0.46, 0.09, -0.52, 0.0, -0.50);
+      s.bezierCurveTo(-0.09, -0.52, -0.15, -0.46, -0.17, -0.34);
+      s.bezierCurveTo(-0.185, -0.18, -0.19, 0.04, -0.185, 0.22);
+      s.bezierCurveTo(-0.175, 0.40, -0.11, 0.50, 0, 0.52);
+      return s;
+    }
+
+    function createDayboard() {
+      const g = new THREE.Group();
+      const railGeo = new THREE.ExtrudeGeometry(boardShape(), {
+        depth: 0.028, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.012,
+        bevelSegments: 1, curveSegments: 16,
+      });
+      railGeo.rotateX(-Math.PI / 2);
+      g.add(mesh(railGeo, M.rail, 0, -0.012, 0));
+      const top = new THREE.Mesh(deckFace(), gripMat);
+      top.rotation.x = -Math.PI / 2;
+      top.position.y = 0.024;
+      top.receiveShadow = true;
+      g.add(top);
+      const bottom = new THREE.Mesh(deckFace(true), graphicMat);
+      bottom.rotation.x = Math.PI / 2;
+      bottom.position.y = -0.024;
+      g.add(bottom);
+      function truck(z) {
+        const t = new THREE.Group();
+        t.position.set(0, -0.03, z);
+        t.add(mesh(new THREE.BoxGeometry(0.05, 0.03, 0.04), M.brass, 0, 0, 0));
+        t.add(mesh(new THREE.BoxGeometry(0.22, 0.018, 0.022), M.brass, 0, -0.012, 0));
+        [-0.1, 0.1].forEach((x) => {
+          t.add(mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.028, 12), M.wheel, x, -0.028, 0, 0, 0, Math.PI / 2));
+          t.add(mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 8), M.rail, x, -0.028, 0, 0, 0, Math.PI / 2));
+        });
+        g.add(t);
+      }
+      truck(0.28);
+      truck(-0.26);
+      return g;
+    }
+
+    function createRider({ board = "none", pose = "idle" } = {}) {
+      const root = new THREE.Group();
+      const body = new THREE.Group();
+      root.add(body);
+
+      const hips = new THREE.Group();
+      hips.position.y = 0.5;
+      body.add(hips);
+      hips.add(mesh(new THREE.CylinderGeometry(0.17, 0.185, 0.12, 12), M.pants, 0, 0.02, 0));
+
+      const chest = new THREE.Group();
+      chest.position.y = 0.12;
+      hips.add(chest);
+      chest.add(mesh(new THREE.CylinderGeometry(0.168, 0.188, 0.38, 14), M.sweat, 0, 0.17, 0.01));
+      chest.add(mesh(new THREE.CylinderGeometry(0.178, 0.182, 0.046, 14), M.sweatDark, 0, -0.02, 0.01));
+      chest.add(mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.04, 12), M.sweatDark, 0, 0.355, 0.02));
+      chest.add(mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.045, 10), M.skin, 0, 0.395, 0.02));
+      const hood = mesh(new THREE.SphereGeometry(0.078, 10, 8), M.sweat, 0, 0.32, -0.12);
+      hood.scale.set(1.2, 0.52, 0.7);
+      chest.add(hood);
+
+      const head = new THREE.Group();
+      head.position.set(0, 0.495, 0.02);
+      chest.add(head);
+      const skull = mesh(new THREE.SphereGeometry(0.112, 18, 14), skullMat, 0, 0.014, 0.006);
+      skull.scale.set(0.94, 1.06, 0.92);
+      head.add(skull);
+      const nose = mesh(new THREE.SphereGeometry(0.018, 8, 6), M.skin, 0, 0.002, 0.102);
+      nose.scale.set(0.85, 0.72, 1.05);
+      head.add(nose);
+      const earL = mesh(new THREE.SphereGeometry(0.024, 8, 6), M.skin, -0.102, 0.006, 0.0);
+      earL.scale.set(0.42, 0.95, 0.72);
+      head.add(earL);
+      const earR = mesh(new THREE.SphereGeometry(0.024, 8, 6), M.skin, 0.102, 0.006, 0.0);
+      earR.scale.set(0.42, 0.95, 0.72);
+      head.add(earR);
+      const crown = mesh(new THREE.SphereGeometry(0.116, 14, 10), M.cap, 0, 0.058, -0.01);
+      crown.scale.set(1.0, 0.72, 0.96);
+      head.add(crown);
+      const brim = mesh(new THREE.BoxGeometry(0.142, 0.012, 0.078), M.cap, 0, 0.044, 0.092);
+      brim.rotation.x = 0.2;
+      head.add(brim);
+      head.add(mesh(new THREE.SphereGeometry(0.012, 8, 6), M.cap, 0, 0.132, -0.01));
+
+      function arm(side) {
+        const a = new THREE.Group();
+        a.position.set(side * 0.20, 0.32, 0);
+        a.add(mesh(new THREE.SphereGeometry(0.068, 10, 8), M.sweat, 0, 0, 0));
+        a.add(mesh(new THREE.CylinderGeometry(0.064, 0.058, 0.22, 10), M.sweat, 0, -0.13, 0));
+        a.add(mesh(new THREE.CylinderGeometry(0.056, 0.05, 0.16, 10), M.sweat, 0, -0.30, 0));
+        a.add(mesh(new THREE.CylinderGeometry(0.052, 0.05, 0.032, 10), M.sweatDark, 0, -0.39, 0));
+        a.add(mesh(new THREE.SphereGeometry(0.042, 8, 6), M.skin, 0, -0.445, 0.012));
+        chest.add(a);
+        return a;
+      }
+      const armL = arm(-1);
+      const armR = arm(1);
+
+      function leg(side) {
+        const lg = new THREE.Group();
+        lg.position.set(side * 0.09, 0, 0);
+        lg.add(mesh(new THREE.SphereGeometry(0.095, 10, 8), M.pants, 0, 0, 0));
+        lg.add(mesh(new THREE.CylinderGeometry(0.112, 0.108, 0.32, 12), M.pants, 0, -0.18, 0));
+        lg.add(mesh(new THREE.CylinderGeometry(0.108, 0.10, 0.06, 12), M.pants, 0, -0.36, 0));
+        lg.add(mesh(new THREE.BoxGeometry(0.118, 0.062, 0.17), M.shoes, 0, -0.425, 0.025));
+        lg.add(mesh(new THREE.BoxGeometry(0.124, 0.028, 0.205), M.canvas, 0, -0.462, 0.03));
+        lg.add(mesh(new THREE.BoxGeometry(0.07, 0.028, 0.04), M.canvas, 0, -0.405, 0.09));
+        hips.add(lg);
+        return lg;
+      }
+      const legL = leg(-1);
+      const legR = leg(1);
+
+      const extras = new THREE.Group();
+      root.add(extras);
+
+      if (pose === "walk") {
+        armL.rotation.x = 0.55;
+        armR.rotation.x = -0.35;
+        legL.rotation.x = -0.42;
+        legR.rotation.x = 0.38;
+        chest.rotation.y = 0.1;
+        const b = createDayboard();
+        b.position.set(-0.02, -0.42, 0.08);
+        b.rotation.set(0.1, Math.PI + 0.15, 1.35);
+        b.scale.setScalar(0.88);
+        armL.add(b);
+      } else if (pose === "surf") {
+        body.position.y = -0.12;
+        body.rotation.x = 0.28;
+        chest.rotation.x = 0.06;
+        armL.rotation.set(0.18, 0.08, -1.18);
+        armR.rotation.set(0.12, -0.06, 1.22);
+        legL.rotation.set(-0.92, 0.14, -0.22);
+        legR.rotation.set(-0.74, -0.1, 0.26);
+        const b = createDayboard();
+        b.position.set(-0.02, 0.07, 0.06);
+        b.rotation.y = 0.12;
+        root.add(b);
+      } else if (pose === "glide") {
+        armL.rotation.set(-2.15, 0, -0.18);
+        armR.rotation.set(-2.15, 0, 0.18);
+        legL.rotation.set(-0.3, 0, -0.06);
+        legR.rotation.set(-0.22, 0, 0.06);
+        extras.add(createCanopy());
+      } else if (pose === "suit") {
+        root.rotation.x = 1.18;
+        armL.rotation.set(0.08, 0, -1.2);
+        armR.rotation.set(0.08, 0, 1.2);
+        legL.rotation.set(0.08, 0, -0.08);
+        legR.rotation.set(0.08, 0, 0.08);
+        extras.add(createWingsuit());
+      } else if (pose === "fall") {
+        root.rotation.x = 0.5;
+        armL.rotation.set(0.12, 0, -1.1);
+        armR.rotation.set(0.12, 0, 1.1);
+        legL.rotation.set(0.16, 0, -0.34);
+        legR.rotation.set(0.1, 0, 0.32);
+      } else if (board === "hand") {
+        const b = createDayboard();
+        b.position.set(-0.02, -0.42, 0.08);
+        b.rotation.set(0.1, 0.15, 1.35);
+        armL.add(b);
+      }
+
+      return root;
+    }
+
+    function createCanopy() {
+      const g = new THREE.Group();
+      g.position.set(0, 1.62, 0.06);
+      for (let i = 0; i < 11; i++) {
+        const u = (i / 10) * 2 - 1;
+        const x = u * 1.62;
+        const y = 0.14 - u * u * 0.28;
+        const color = Math.abs(u) > 0.78 ? M.jacket : M.canvas;
+        const cell = mesh(new THREE.BoxGeometry(0.36, 0.07, 0.98 - Math.abs(u) * 0.2), color, x, y, 0.02);
+        cell.rotation.z = -u * 0.14;
+        g.add(cell);
+        g.add(mesh(new THREE.BoxGeometry(0.016, 0.05, 0.98), M.seam, x, y - 0.01, 0.02));
+      }
+      g.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 3.45, 8), M.rail, 0, 0.06, 0.42, 0, 0, Math.PI / 2));
+      g.add(mesh(new THREE.BoxGeometry(0.024, 0.62, 0.024), M.canvas, -0.24, -0.52, 0.1));
+      g.add(mesh(new THREE.BoxGeometry(0.024, 0.62, 0.024), M.canvas, 0.24, -0.52, 0.1));
+      g.add(mesh(new THREE.BoxGeometry(0.62, 0.026, 0.026), M.rail, 0, -0.82, 0.1));
+      return g;
+    }
+
+    function createWingsuit() {
+      const g = new THREE.Group();
+      const left = new THREE.Shape();
+      left.moveTo(-0.16, 0.98);
+      left.lineTo(-0.95, 0.52);
+      left.lineTo(-0.16, 0.26);
+      const right = new THREE.Shape();
+      right.moveTo(0.16, 0.98);
+      right.lineTo(0.95, 0.52);
+      right.lineTo(0.16, 0.26);
+      g.add(mesh(new THREE.ShapeGeometry(left), M.suit, 0, 0, 0.03));
+      g.add(mesh(new THREE.ShapeGeometry(right), M.suit, 0, 0, 0.03));
+      g.add(mesh(new THREE.BoxGeometry(0.92, 0.028, 0.028), M.canvas, -0.52, 0.74, 0.05, 0, 0, 0.46));
+      g.add(mesh(new THREE.BoxGeometry(0.92, 0.028, 0.028), M.canvas, 0.52, 0.74, 0.05, 0, 0, -0.46));
+      const web = new THREE.Shape();
+      web.moveTo(-0.14, 0.26);
+      web.lineTo(0.14, 0.26);
+      web.lineTo(0.2, -0.16);
+      web.lineTo(-0.2, -0.16);
+      g.add(mesh(new THREE.ShapeGeometry(web), M.suit, 0, 0, 0.03));
+      return g;
+    }
+
+    function skyTexture() {
+      const c = document.createElement("canvas");
+      c.width = 8;
+      c.height = 256;
+      const g = c.getContext("2d");
+      const grd = g.createLinearGradient(0, 0, 0, 256);
+      grd.addColorStop(0, "#5c5478");
+      grd.addColorStop(0.32, "#836f96");
+      grd.addColorStop(0.58, "#d99a92");
+      grd.addColorStop(0.78, "#f2c2a0");
+      grd.addColorStop(1, "#f3ddc8");
+      g.fillStyle = grd;
+      g.fillRect(0, 0, 8, 256);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    function addLights(scene) {
+      scene.add(new THREE.HemisphereLight(0xe8c8c0, 0x8a7f80, 1.0));
+      const sun = new THREE.DirectionalLight(0xffd9b0, 1.6);
+      sun.position.set(-3.5, 5.2, 3.2);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      scene.add(sun);
+      const fill = new THREE.DirectionalLight(0xd9a8a0, 0.3);
+      fill.position.set(3, 1.4, -1);
+      scene.add(fill);
+    }
+
+    function makeRenderer(canvas, w, h) {
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(dpr());
+      renderer.setSize(w, h, false);
+      renderer.shadowMap.enabled = true;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      return renderer;
+    }
+
+    function studioScene(kind) {
+      const scene = new THREE.Scene();
+      addLights(scene);
+      if (kind === "studio" || kind === "board") {
+        scene.background = new THREE.Color(kind === "board" ? 0xe8dcc8 : 0xf2ecdf);
+        scene.add(mesh(new THREE.CircleGeometry(3.4, 28), mat(0xe4d6c4), 0, 0, 0, -Math.PI / 2));
+      } else {
+        scene.background = skyTexture();
+        scene.fog = new THREE.Fog(0xf3ddc8, 14, 36);
+        const hill = new THREE.PlaneGeometry(20, 20, 20, 20);
+        const pos = hill.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i);
+          const falloff = Math.min(1, Math.hypot(x, y) / 2.4);
+          pos.setZ(i, falloff * (Math.sin(x * 0.38) * 0.32 + Math.cos(y * 0.3) * 0.22 - y * 0.1));
+        }
+        hill.computeVertexNormals();
+        const ground = new THREE.Mesh(hill, M.meadow);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+        for (let i = 0; i < 8; i++) {
+          scene.add(mesh(new THREE.IcosahedronGeometry(0.38 + (i % 3) * 0.08, 0), M.paper, -8 + i * 2.2, 5.5 + (i % 2) * 0.25, -13 - (i % 3)));
+        }
+        scene.add(mesh(new THREE.ConeGeometry(1.5, 2.3, 6), M.cliff, -5.2, 0.7, -7));
+        scene.add(mesh(new THREE.ConeGeometry(1.15, 1.7, 5), M.cliff, 5.4, 0.45, -8));
+        for (let i = 0; i < 10; i++) {
+          scene.add(mesh(new THREE.ConeGeometry(0.08, 0.22, 5), M.meadow, -2 + (i % 5) * 0.9, 0.12, 1.4 + Math.floor(i / 5) * 0.7));
+        }
+      }
+      return scene;
+    }
+
+    function fit(camera, canvas) {
+      const w = canvas.clientWidth || canvas.parentElement.clientWidth || 1280;
+      const h = canvas.clientHeight || canvas.parentElement.clientHeight || 720;
+      camera.aspect = w / Math.max(1, h);
+      camera.updateProjectionMatrix();
+      return { w, h };
+    }
+
+    function mountHero() {
+      const canvas = document.getElementById("hero-canvas");
+      const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 80);
+      const renderer = makeRenderer(canvas, 1280, 720);
+      const scene = studioScene("world");
+      let rider = createRider({ pose: "idle" });
+      rider.rotation.y = 0.55;
+      scene.add(rider);
+      let yaw = 0.7, pitch = 0.12, drag = false, lx = 0, ly = 0, currentPose = "idle";
+      canvas.addEventListener("pointerdown", (e) => { drag = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener("pointerup", () => { drag = false; });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        yaw -= (e.clientX - lx) * 0.008;
+        pitch = Math.max(-0.15, Math.min(0.65, pitch + (e.clientY - ly) * 0.006));
+        lx = e.clientX; ly = e.clientY;
+      });
+      const phases = { idle: "Grounded", walk: "Grounded", surf: "Surfing", glide: "Gliding", suit: "Jumpsuit", fall: "Freefall" };
+      document.querySelectorAll(".pose-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".pose-btn").forEach((b) => b.classList.remove("pose-btn-active"));
+          btn.classList.add("pose-btn-active");
+          const pose = btn.dataset.pose;
+          currentPose = pose;
+          scene.remove(rider);
+          rider = createRider({ pose });
+          rider.rotation.y = pose === "walk" ? 2.3 : 0.55;
+          if (pose === "glide") rider.position.y = 1.28;
+          else if (pose === "fall" || pose === "suit") rider.position.y = 1.05;
+          else if (pose === "surf") rider.position.y = 0.08;
+          scene.add(rider);
+          document.getElementById("hero-phase").textContent = phases[pose];
+        });
+      });
+      function frame() {
+        const { w, h } = fit(camera, canvas);
+        renderer.setPixelRatio(dpr());
+        renderer.setSize(w, h, false);
+        const air = currentPose === "glide" || currentPose === "suit" || currentPose === "fall";
+        const r = currentPose === "glide" ? 4.6 : air ? 3.9 : 3.45;
+        const lookY = currentPose === "glide" ? 2.05 : air ? 1.35 : 0.58;
+        camera.position.set(Math.sin(yaw) * r, lookY + 0.42 + pitch * 1.2, Math.cos(yaw) * r);
+        camera.lookAt(0, lookY, 0);
+        renderer.render(scene, camera);
+        requestAnimationFrame(frame);
+      }
+      frame();
+    }
+
+    function renderFrame(canvas, id) {
+      const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 80);
+      const renderer = makeRenderer(canvas, canvas.clientWidth || 1280, canvas.clientHeight || 720);
+      let scene;
+      if (id === "01") {
+        scene = studioScene("studio");
+        [-1.35, -0.45, 0.45, 1.35].forEach((x, i) => {
+          const r = createRider({ pose: "idle" });
+          r.position.x = x;
+          r.rotation.y = [0.12, 0.72, 1.48, 3.14][i];
+          scene.add(r);
+        });
+        camera.position.set(0, 0.98, 3.28);
+        camera.lookAt(0, 0.72, 0);
+      } else if (id === "02") {
+        scene = studioScene("board");
+        const views = [
+          { p: [-1.18, 0.48, 0.16], r: [-1.02, 0.08, 0.04], s: 1.16 },
+          { p: [-0.40, 0.46, 0.14], r: [Math.PI - 1.00, 0.1, 0.04], s: 1.16 },
+          { p: [0.36, 0.16, 0.02], r: [0.06, 0.16, 1.34], s: 1.02 },
+          { p: [1.00, 0.16, 0.08], r: [-0.52, 0.7, 0.08], s: 1.02 },
+        ];
+        views.forEach((v) => {
+          const b = createDayboard();
+          b.position.set(...v.p);
+          b.rotation.set(...v.r);
+          b.scale.setScalar(v.s);
+          scene.add(b);
+        });
+        camera.position.set(-0.04, 1.32, 3.45);
+        camera.lookAt(-0.04, 0.20, 0);
+      } else {
+        scene = studioScene("world");
+        const pose = { "03": "surf", "04": "walk", "05": "glide", "06": "suit", "07": "fall" }[id];
+        const rider = createRider({ pose });
+        if (pose === "glide") rider.position.y = 1.28;
+        else if (pose === "fall" || pose === "suit") rider.position.y = 1.05;
+        else if (pose === "surf") rider.position.y = 0.08;
+        if (pose === "walk") rider.rotation.y = 2.35;
+        else rider.rotation.y = 0.45;
+        scene.add(rider);
+        if (pose === "suit") {
+          camera.position.set(2.15, 1.72, 3.15);
+          camera.lookAt(0.05, 1.05, 0.15);
+        } else if (pose === "glide") {
+          camera.position.set(2.15, 2.15, 3.7);
+          camera.lookAt(0, 2.05, 0);
+        } else if (pose === "fall") {
+          camera.position.set(2.25, 1.85, 3.35);
+          camera.lookAt(0, 1.42, 0);
+        } else if (pose === "walk") {
+          camera.position.set(1.95, 1.12, 2.45);
+          camera.lookAt(0, 0.68, 0);
+        } else {
+          camera.position.set(1.7, 0.82, 2.15);
+          camera.lookAt(0, 0.5, 0);
+        }
+      }
+      const w = canvas.id === "shot-canvas" ? 1280 : (canvas.clientWidth || canvas.parentElement.clientWidth || 1280);
+      const h = canvas.id === "shot-canvas" ? 720 : (canvas.clientHeight || canvas.parentElement.clientHeight || 720);
+      camera.aspect = w / Math.max(1, h);
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(dpr());
+      renderer.setSize(w, h, false);
+      renderer.render(scene, camera);
+    }
+
+    function mountShot(id) {
+      document.body.classList.add("shot-mode");
+      const canvas = document.getElementById("shot-canvas");
+      const draw = () => {
+        renderFrame(canvas, id);
+      };
+      draw();
+      window.addEventListener("resize", draw);
+    }
+
+    const shot = new URLSearchParams(location.search).get("shot");
+    if (shot) {
+      mountShot(shot.padStart(2, "0"));
+    } else {
+      mountHero();
+      const frames = [...document.querySelectorAll("canvas[data-frame]")];
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) renderFrame(en.target, en.target.dataset.frame);
+        });
+      }, { threshold: 0.15 });
+      frames.forEach((c) => io.observe(c));
+      window.addEventListener("resize", () => {
+        frames.forEach((c) => renderFrame(c, c.dataset.frame));
+      });
+    }
+  </script>
+</body>
+</html>
