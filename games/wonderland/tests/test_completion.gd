@@ -64,6 +64,40 @@ func _run() -> void:
 		"(c) the run time freezes at completion"
 	)
 
+	# (d) R restarts the level: the scene reloads, the run state resets,
+	# the overlay hides, and Lumi is back at the spawn.
+	Input.action_press("restart")
+	await physics_frame
+	Input.action_release("restart")
+	for i in range(10):
+		await physics_frame
+	var fresh: Node2D = current_scene
+	_check(fresh != null and fresh != main, "(d) the scene reloads on R")
+	_check(
+		gs.records == 0 and not gs.is_completed and gs.run_time < 0.5,
+		"(d) the run state resets (clock restarted from zero)"
+	)
+	var fresh_overlay: CanvasLayer = fresh.get_node("CompletionOverlay")
+	_check(not fresh_overlay.visible, "(d) the overlay hides again")
+	var fresh_player: CharacterBody2D = fresh.get_node("Level01/Spawn/Player")
+	_check(
+		fresh_player.global_position.distance_to(Vector2(150.0, 484.0)) < 1.0,
+		"(d) Lumi respawns at the spawn"
+	)
+
+	# (e) A fresh run completes again.
+	fresh_player.global_position = Vector2(3400.0, 484.0)
+	fresh_player.velocity = Vector2.ZERO
+	await physics_frame
+	await physics_frame
+	Input.action_press("move_right")
+	for i in range(90):
+		if gs.is_completed:
+			break
+		await physics_frame
+	Input.action_release("move_right")
+	_check(gs.is_completed and fresh_overlay.visible, "(e) a fresh run completes again")
+
 	if _failures == 0:
 		print("COMPLETION PASS")
 		quit(0)

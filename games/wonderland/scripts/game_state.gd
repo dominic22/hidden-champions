@@ -39,6 +39,15 @@ func end_wonder() -> void:
 	wonder_ended.emit()
 
 
+func reset_run() -> void:
+	# Restart (E5): back to a clean run before the scene reloads.
+	records = 0
+	is_completed = false
+	run_time = 0.0
+	if active_wonder != &"":
+		end_wonder()
+
+
 func _process(delta: float) -> void:
 	if not is_completed:
 		run_time += delta

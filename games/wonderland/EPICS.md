@@ -194,7 +194,7 @@ bullet yet.
     doc's Completion criteria.
   - Acceptance: `-s res://tests/test_<completion>.gd` prints its PASS line —
     overlay shows on trigger, counters correct.
-- [ ] **Restart action** · owner: senior game developer · status: todo · mvp: in
+- [x] **Restart action** · owner: senior game developer · status: done · mvp: in
   - Scope: R restarts level 01 from the overlay — scene reload, GameState
     counters reset.
   - Acceptance: same `-s res://tests/test_<completion>.gd` run — restart
