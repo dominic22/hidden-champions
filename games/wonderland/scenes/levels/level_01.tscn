@@ -20,6 +20,9 @@
 [ext_resource type="PackedScene" path="res://scenes/critters/brambling.tscn" id="18_critter"]
 [ext_resource type="PackedScene" path="res://scenes/platforms/moving_platform.tscn" id="19_ferry"]
 [ext_resource type="PackedScene" path="res://scenes/platforms/crumbling_platform.tscn" id="20_crumble"]
+[ext_resource type="Script" path="res://scripts/ambient_trees.gd" id="21_trees"]
+[ext_resource type="Script" path="res://scripts/ambient_flora.gd" id="22_flora"]
+[ext_resource type="Script" path="res://scripts/ambient_butterflies.gd" id="23_butterflies"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
 colors = PackedColorArray(0.78, 0.85, 0.95, 1, 0.96, 0.89, 0.82, 1)
@@ -112,6 +115,17 @@ shape = SubResource("Rect_east")
 [node name="TerrainVisual" type="Node2D" parent="EastGround"]
 script = ExtResource("2_terrain")
 size = Vector2(2500, 120)
+
+[node name="AmbientTrees" type="Node2D" parent="."]
+position = Vector2(0, 500)
+script = ExtResource("21_trees")
+
+[node name="AmbientFlora" type="Node2D" parent="."]
+position = Vector2(0, 500)
+script = ExtResource("22_flora")
+
+[node name="AmbientButterflies" type="Node2D" parent="."]
+script = ExtResource("23_butterflies")
 
 [node name="Checkpoint3" parent="." instance=ExtResource("16_checkpoint")]
 position = Vector2(3650, 470)

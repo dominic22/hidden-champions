@@ -5,7 +5,7 @@ extends Node2D
 ## exported so the level can stretch the drift east (round 2) — the
 ## defaults keep the original meadow band byte-for-byte.
 
-@export var petal_count := 22
+@export var petal_count := 30
 @export var band_top := 60.0
 @export var band_height := 720.0
 @export var band_center := 1700.0

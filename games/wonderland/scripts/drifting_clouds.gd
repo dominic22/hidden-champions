@@ -4,7 +4,7 @@ extends Node2D
 ## within it as it drifts.
 
 @export var band_width := 2000.0
-@export var cloud_count := 5
+@export var cloud_count := 8
 
 var _time := 0.0
 

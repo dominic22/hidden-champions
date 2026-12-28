@@ -320,7 +320,7 @@ Maps to README "Art pass".
     effects stay code-drawn; missing props keep their code-drawn look.
   - Acceptance: full suite green in sprite mode (behavior + collision
     untouched); import + smoke clean.
-- [ ] **Round-3 ambient forest pass** · owner: senior graphic designer · status: todo
+- [x] **Round-3 ambient forest pass** · owner: senior graphic designer · status: done
   - Scope: the code-drawn answer to "still looking really empty" — ambient
     trees, background foliage, fireflies/butterflies, more cloud cover; all
     deterministic `_draw` scripts, phase-locked, zero per-frame randomness;
