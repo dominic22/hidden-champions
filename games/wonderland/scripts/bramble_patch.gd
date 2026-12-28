@@ -5,7 +5,13 @@ extends Area2D
 ## always available. Not burnable — fireballs fly straight through (no
 ## `thorns` group membership) and the patch never fades or regrows.
 
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/bramble_patch.png"
+
 @export var patch_width := 60.0
+
+var _painted: Texture2D
+var _paint_checked := false
 
 @onready var _shape: CollisionShape2D = $CollisionShape2D
 
@@ -28,9 +34,20 @@ func _physics_process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	var half := patch_width * 0.5
+	if _paint() != null:
+		var tile_h := float(_painted.get_height())
+		draw_texture_rect(_painted, Rect2(-half, -tile_h * 0.5, patch_width, tile_h), true)
+		var strands := int(patch_width / 12.0)
+		for i in range(strands):
+			if i % 2 != 0:
+				continue
+			var t := (i + 0.5) / float(strands)
+			var x := -half + t * patch_width
+			draw_circle(Vector2(x, -4.0), 1.2, Palette.EMBER_RED)
+		return
 	# A painterly tangle phase-locked to the node's x — the layout is
 	# deterministic per placement and never animates.
-	var half := patch_width * 0.5
 	var base_x := global_position.x
 	var strands := int(patch_width / 12.0)
 	for i in range(strands):
@@ -48,3 +65,10 @@ func _draw() -> void:
 		# A few sage leaves caught in the tangle.
 		if i % 3 == 0:
 			draw_circle(Vector2(x + 3.0, 2.0), 2.0, Palette.SAGE_GREEN)
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted

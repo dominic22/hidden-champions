@@ -3,11 +3,11 @@ extends Node2D
 ## land / push — the transient jump and land beats come from the player's
 ## jumped/landed signal seams; the rest is polled from the parent body.
 ##
-## Visual modes: painted PNG frames from assets/lumi/ (E2, cropped from
-## visuals/02-hero.png) when they exist — fall reuses the jump frame and push
-## reuses the run frame, the concept sheet's honest mapping — with the
-## code-drawn chibi kept as the fallback when the PNGs are absent. The player
-## script still drives this node's scale for facing flip + squash & stretch.
+## Visual modes: painted PNG frames from assets/lumi/ when they exist.
+## Each state loads its own file; fall and push fall back to jump and run
+## until those frames land. The code-drawn chibi stays only when no frame
+## is present. The player script still drives this node's scale for facing
+## flip + squash & stretch.
 
 const LAND_TIME := 0.18
 const FEET_Y := 16.0
@@ -17,10 +17,13 @@ const FRAME_PATHS := {
 	&"idle": "res://assets/lumi/idle.png",
 	&"run": "res://assets/lumi/run.png",
 	&"jump": "res://assets/lumi/jump.png",
+	&"fall": "res://assets/lumi/fall.png",
 	&"land": "res://assets/lumi/land.png",
-	# The concept sheet has no fall or push frames — the closest honest maps.
-	&"fall": "res://assets/lumi/jump.png",
-	&"push": "res://assets/lumi/run.png",
+	&"push": "res://assets/lumi/push.png",
+}
+const FRAME_REMAP := {
+	&"fall": &"jump",
+	&"push": &"run",
 }
 
 var state: StringName = &"idle"
@@ -38,9 +41,16 @@ func _ready() -> void:
 	_player.landed.connect(_on_landed)
 	for key: StringName in FRAME_PATHS:
 		var path: String = FRAME_PATHS[key]
-		if not ResourceLoader.exists(path):
-			return
-		_textures[key] = load(path)
+		if ResourceLoader.exists(path):
+			_textures[key] = load(path)
+	for key: StringName in FRAME_REMAP:
+		if _textures.has(key):
+			continue
+		var remap: StringName = FRAME_REMAP[key]
+		if _textures.has(remap):
+			_textures[key] = _textures[remap]
+	if _textures.is_empty():
+		return
 	_sprite = Sprite2D.new()
 	_sprite.name = &"LumiSprite"
 	_sprite.centered = false
@@ -82,8 +92,8 @@ func _apply_frame() -> void:
 	# which switches off 2D physics interpolation for it — it then steps at
 	# the 60 Hz physics tick against the smoothly interpolated camera and
 	# judders on screen while running.
-	var tex: Texture2D = _textures[state]
-	if _sprite.texture == tex:
+	var tex: Texture2D = _textures.get(state, _textures.get(&"idle"))
+	if tex == null or _sprite.texture == tex:
 		return
 	_sprite.texture = tex
 	_sprite.scale = Vector2.ONE * SPRITE_SCALE

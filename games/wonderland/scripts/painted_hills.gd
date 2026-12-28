@@ -9,6 +9,9 @@ extends Node2D
 const WASH_COUNT := 4
 const WASH_ALPHA := 0.18
 const RIDGE_STEP := 12.0
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const FAR_PATH := "res://assets/backdrop/hills_far.png"
+const NEAR_PATH := "res://assets/backdrop/hills_near.png"
 
 @export var band_width := 2000.0
 @export var horizon_y := 140.0
@@ -16,8 +19,13 @@ const RIDGE_STEP := 12.0
 @export var hill_color := Color(0.66, 0.75, 0.63)
 @export var haze_color := Color(0.96, 0.89, 0.82)
 
+var _band: Texture2D
+var _paint_checked := false
+
 
 func _draw() -> void:
+	if _painted_band():
+		return
 	# The silhouette: a sum of sines, all with an integer number of cycles
 	# across the band, so x=0 and x=band match exactly.
 	var base_profile := func(x: float) -> float:
@@ -71,3 +79,15 @@ func _draw() -> void:
 		var y: float = horizon_y + base_profile.call(x)
 		var r := 2.0 + absf(fmod(sin(i * 12.9898) * 43758.5453, 1.0)) * 2.5
 		draw_circle(Vector2(x, y + 1.0), r, Color(hill_color, 0.55))
+
+
+func _painted_band() -> bool:
+	if not _paint_checked:
+		_paint_checked = true
+		var path := NEAR_PATH if int(band_width) == 2200 else FAR_PATH
+		_band = PAINTED.load_texture(path)
+	if _band == null or _band.get_width() != int(band_width):
+		return false
+	# Ridge baseline is painted on the contract row, which matches horizon_y.
+	draw_texture(_band, Vector2.ZERO)
+	return true

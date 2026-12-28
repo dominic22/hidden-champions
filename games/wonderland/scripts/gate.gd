@@ -5,8 +5,12 @@ extends StaticBody2D
 
 const FRAME := Rect2(-15.0, -50.0, 30.0, 100.0)
 const STRANDS := 4
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/vine_gate.png"
 
 var is_open := false
+var _painted: Texture2D
+var _paint_checked := false
 
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 
@@ -22,6 +26,9 @@ func open() -> void:
 
 
 func _draw() -> void:
+	if _paint() != null:
+		PAINTED.draw_centered(self, _painted)
+		return
 	var olive := Palette.CLOAK_OLIVE
 	var olive_dark := Color(0.27, 0.36, 0.19)
 	# Vertical strands, slightly wavy — the warp of the weave.
@@ -61,3 +68,10 @@ func _draw() -> void:
 	# The frame's wooden rails, top and bottom.
 	draw_rect(Rect2(-15.0, -52.0, 30.0, 4.0), Palette.BOOT_BROWN)
 	draw_rect(Rect2(-15.0, 48.0, 30.0, 4.0), Palette.BOOT_BROWN)
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted

@@ -9,11 +9,17 @@ extends Area2D
 
 signal lit
 
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/torch.png"
+const CUP_ANCHOR := Vector2(24.0, 66.0)
+
 @export var order_index := 0
 
 var is_lit := false
 
 var _time := 0.0
+var _painted: Texture2D
+var _paint_checked := false
 
 
 func light() -> void:
@@ -42,19 +48,23 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# Stone stand from the cup down to the ground contact (30 px below).
-	draw_line(Vector2(0.0, 4.0), Vector2(0.0, 24.0), Palette.BOOT_BROWN, 5.0)
-	draw_circle(Vector2(0.0, 24.0), 6.0, Palette.BOOT_BROWN)
-	draw_circle(Vector2(-2.5, 22.0), 2.0, Palette.SAGE_GREEN)
-	draw_circle(Vector2(2.5, 23.5), 1.5, Palette.SAGE_GREEN)
+	if _paint() != null:
+		# Cup mouth at canvas (24, 66) sits on the node origin.
+		draw_texture(_painted, -CUP_ANCHOR)
+	else:
+		# Stone stand from the cup down to the ground contact (30 px below).
+		draw_line(Vector2(0.0, 4.0), Vector2(0.0, 24.0), Palette.BOOT_BROWN, 5.0)
+		draw_circle(Vector2(0.0, 24.0), 6.0, Palette.BOOT_BROWN)
+		draw_circle(Vector2(-2.5, 22.0), 2.0, Palette.SAGE_GREEN)
+		draw_circle(Vector2(2.5, 23.5), 1.5, Palette.SAGE_GREEN)
+		# The lantern cup around the flame (the flame is the origin).
+		draw_circle(Vector2(0.0, 3.0), 5.0, Palette.BOOT_BROWN)
+		draw_circle(Vector2(0.0, 4.0), 3.5, Palette.INK_DARK)
 	# The chain order, gold pips on the pedestal — the readable order cue
 	# (unchained stands, order_index 0, stay bare).
 	for i in range(order_index):
 		var pip_x := (float(i) - float(order_index - 1) / 2.0) * 5.0
 		draw_circle(Vector2(pip_x, 17.0), 1.5, Palette.FLAME_GOLD)
-	# The lantern cup around the flame (the flame is the origin).
-	draw_circle(Vector2(0.0, 3.0), 5.0, Palette.BOOT_BROWN)
-	draw_circle(Vector2(0.0, 4.0), 3.5, Palette.INK_DARK)
 	if is_lit:
 		draw_circle(Vector2.ZERO, 11.0, Color(Palette.EMBER_ORANGE, 0.35))
 		var flame := 4.5 + sin(_time * 18.0) * 0.8
@@ -62,3 +72,10 @@ func _draw() -> void:
 		draw_circle(Vector2(0.0, 1.5), 2.0, Palette.EMBER_ORANGE)
 	else:
 		draw_circle(Vector2(0.0, 1.5), 2.0, Palette.INK_DARK)
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted

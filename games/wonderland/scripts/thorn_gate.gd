@@ -6,7 +6,12 @@ extends StaticBody2D
 
 signal burned
 
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/thorn_gate.png"
+
 var is_burned := false
+var _painted: Texture2D
+var _paint_checked := false
 
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 
@@ -24,6 +29,9 @@ func burn() -> void:
 
 
 func _draw() -> void:
+	if _paint() != null:
+		PAINTED.draw_centered(self, _painted)
+		return
 	# Three twisted vine strands, sinuous like overgrown brambles.
 	for strand in range(3):
 		var x0 := -12.0 + strand * 12.0
@@ -43,3 +51,10 @@ func _draw() -> void:
 		var angle := TAU * i / 4.0 + 0.6
 		var dot := Vector2(cos(angle) * 9.0, -30.0 + i * 20.0)
 		draw_circle(dot, 1.2, Color(Palette.EMBER_ORANGE, 0.5))
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted

@@ -7,11 +7,21 @@ extends Node2D
 
 const LIP := 6.0  # grass band thickness
 const BLADE_SPACING := 14.0
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const GRASS_PATH := "res://assets/terrain/grass_strip.png"
+const EARTH_PATH := "res://assets/terrain/earth_tile.png"
+const GRASS_OVERHANG := 12.0
 
 @export var size := Vector2(200.0, 40.0)
 
+var _grass: Texture2D
+var _earth: Texture2D
+var _paint_checked := false
+
 
 func _draw() -> void:
+	if _painted_terrain():
+		return
 	var half := Vector2(size.x / 2.0, size.y / 2.0)
 	var phase := global_position.x * 0.05
 	var depth := clampf(size.y / 40.0, 0.6, 1.0)
@@ -74,6 +84,24 @@ func _draw() -> void:
 		Color(0.20, 0.15, 0.09, 0.35 * depth),
 		2.0
 	)
+
+
+func _painted_terrain() -> bool:
+	if not _paint_checked:
+		_paint_checked = true
+		_grass = PAINTED.load_texture(GRASS_PATH)
+		_earth = PAINTED.load_texture(EARTH_PATH)
+	if _grass == null or _earth == null:
+		return false
+	var half := Vector2(size.x / 2.0, size.y / 2.0)
+	var top := -half.y
+	var earth_top := top + GRASS_OVERHANG
+	var earth_h := size.y - GRASS_OVERHANG
+	if earth_h > 0.0:
+		draw_texture_rect(_earth, Rect2(-half.x, earth_top, size.x, earth_h), true)
+	var strip_h := float(_grass.get_height())
+	draw_texture_rect(_grass, Rect2(-half.x, earth_top - strip_h, size.x, strip_h), true)
+	return true
 
 
 func _hash(value: float) -> float:

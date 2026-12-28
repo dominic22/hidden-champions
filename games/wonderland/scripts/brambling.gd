@@ -10,6 +10,8 @@ const GRAVITY := 1500.0
 # The player's capsule half-height (player.tscn) — the stomp reads the
 # capsule bottom against the critter's centerline.
 const PLAYER_HALF_HEIGHT := 16.0
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/brambling.png"
 
 @export var speed := 60.0
 @export var patrol_half := 60.0
@@ -20,6 +22,8 @@ var _spawn_x := 0.0
 var _dir := 1
 var _time := 0.0
 var _pop_tween: Tween
+var _painted: Texture2D
+var _paint_checked := false
 
 @onready var _body_shape: CollisionShape2D = $CollisionShape2D
 @onready var _hurt: Area2D = $Hurt
@@ -100,6 +104,13 @@ func _draw() -> void:
 	# headless frames stay identical for a given position.
 	var bob := sin(global_position.x * 0.3) * 1.5
 	var up := Vector2(0.0, -bob)
+	if _paint() != null:
+		PAINTED.draw_centered(self, _painted, up)
+		var blink := 1.0 if sin(_time * 2.2) < 0.85 else 0.2
+		if blink < 1.0:
+			draw_circle(up + Vector2(-3.5, -1.0), 1.8, Palette.SAGE_GREEN)
+			draw_circle(up + Vector2(3.5, -1.0), 1.8, Palette.SAGE_GREEN)
+		return
 	# Mossy round body: sage cascade with a lit crescent.
 	draw_circle(up, 12.0, Palette.SAGE_GREEN)
 	draw_circle(up + Vector2(0.0, 3.0), 9.0, Palette.CLOAK_OLIVE)
@@ -113,3 +124,10 @@ func _draw() -> void:
 	var blink := 1.0 if sin(_time * 2.2) < 0.85 else 0.2
 	draw_circle(up + Vector2(-3.5, -1.0), 1.6 * blink, Palette.INK_DARK)
 	draw_circle(up + Vector2(3.5, -1.0), 1.6 * blink, Palette.INK_DARK)
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted

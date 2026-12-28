@@ -82,6 +82,18 @@ func _run() -> void:
 	Input.action_release("move_right")
 	_check(visual.state == &"push", "(d) push while shoving the boulder")
 
+	# Painted frames, once delivered, must differ from the old remaps.
+	if ResourceLoader.exists("res://assets/lumi/fall.png"):
+		_check(
+			visual._textures[&"fall"] != visual._textures[&"jump"],
+			"(e) fall uses its own painted frame"
+		)
+	if ResourceLoader.exists("res://assets/lumi/push.png"):
+		_check(
+			visual._textures[&"push"] != visual._textures[&"run"],
+			"(e) push uses its own painted frame"
+		)
+
 	if _failures == 0:
 		print("LUMI ANIM PASS")
 		quit(0)

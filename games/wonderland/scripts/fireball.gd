@@ -7,6 +7,9 @@ extends Area2D
 ## other solid body despawns the fireball. Collision stays on the
 ## repo-wide default layer/mask 1 — the player is excluded by group, not mask.
 
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/fireball.png"
+
 @export var speed := 420.0
 @export var lifetime := 1.2
 
@@ -14,6 +17,8 @@ var direction := Vector2.RIGHT
 
 var _age := 0.0
 var _flicker := 0.0
+var _painted: Texture2D
+var _paint_checked := false
 
 
 func _ready() -> void:
@@ -37,8 +42,18 @@ func _draw() -> void:
 	# Flame gold core, dark orange mid, translucent crimson halo with a flicker.
 	var halo := 7.0 + sin(_flicker * 30.0) * 0.8
 	draw_circle(Vector2.ZERO, halo, Color(Palette.EMBER_RED, 0.45))
+	if _paint() != null:
+		PAINTED.draw_centered(self, _painted)
+		return
 	draw_circle(Vector2.ZERO, 5.0, Palette.EMBER_ORANGE)
 	draw_circle(Vector2.ZERO, 3.0, Palette.FLAME_GOLD)
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted
 
 
 func _on_body_entered(body: Node2D) -> void:

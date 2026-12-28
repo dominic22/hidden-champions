@@ -7,11 +7,15 @@ extends Area2D
 ## torch — and critters leave it be: only the player squashes.
 
 const SQUASH_TIME := 0.12
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/mushroom.png"
 
 @export var regrow_time := 0.5
 
 var _squash := 0.0
 var _tween: Tween
+var _painted: Texture2D
+var _paint_checked := false
 
 
 func _ready() -> void:
@@ -35,6 +39,13 @@ func _set_squash(value: float) -> void:
 
 
 func _draw() -> void:
+	if _paint() != null:
+		draw_set_transform(
+			Vector2(0.0, 8.0), 0.0, Vector2(1.0 + _squash * 0.6, 1.0 - _squash * 0.7)
+		)
+		PAINTED.draw_centered(self, _painted, Vector2(0.0, -8.0))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	# The stem: a sage stalk from the ground line up toward the cap,
 	# shortening as the cap flattens onto it.
 	var stem_top := 7.0 - _squash * 5.0
@@ -60,3 +71,10 @@ func _draw() -> void:
 		1.6
 	)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted

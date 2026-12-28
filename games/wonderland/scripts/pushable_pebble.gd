@@ -9,6 +9,11 @@ extends RigidBody2D
 ## pinned, never a platform.
 
 const SHOVE_IMPULSE := 60.0
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/pebble.png"
+
+var _painted: Texture2D
+var _paint_checked := false
 
 
 func _ready() -> void:
@@ -29,9 +34,19 @@ func _on_body_entered(body: Node2D) -> void:
 
 
 func _draw() -> void:
+	if _paint() != null:
+		PAINTED.draw_centered(self, _painted)
+		return
 	# A warm-grey river stone with a cream crown, an ink speck and the
 	# moss fleck on its shoulder.
 	draw_circle(Vector2.ZERO, 5.0, Color(0.52, 0.47, 0.41))
 	draw_circle(Vector2(-1.5, -1.6), 2.2, Color(Palette.TUNIC_CREAM, 0.4))
 	draw_circle(Vector2(2.0, 1.2), 0.6, Palette.INK_DARK)
 	draw_circle(Vector2(1.8, -2.4), 1.1, Palette.SAGE_GREEN)
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted

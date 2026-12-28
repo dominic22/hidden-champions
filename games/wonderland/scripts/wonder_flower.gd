@@ -21,10 +21,14 @@ const KIND_COLORS := {
 }
 const FALLBACK_KIND := &"strength"
 const WONDER_BURST := preload("res://scripts/wonder_burst.gd")
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const BLOOM_ANCHOR := Vector2(48.0, 110.0)
 
 @export var wonder_name: StringName = &"strength"
 
 var _time := 0.0
+var _painted: Texture2D
+var _paint_checked := false
 
 
 func _ready() -> void:
@@ -45,6 +49,12 @@ func _draw() -> void:
 	# Breathing soft glow behind the bloom.
 	var breathe := 1.0 + sin(_time * 1.6) * 0.08
 	draw_circle(Vector2(0.0, -14.0), 15.0 * breathe, glow)
+	if _paint() != null:
+		# Bloom center at canvas (48, 110) lands on the node-local bloom.
+		draw_texture(_painted, Vector2(0.0, -14.0) - BLOOM_ANCHOR)
+		var sparkle := 0.6 + sin(_time * 3.0) * 0.4
+		draw_circle(Vector2(-1.2, -15.4), 0.7, Color(1.0, 1.0, 0.95, sparkle))
+		return
 	# Stem, gently curved, with two leaves.
 	draw_line(Vector2(0, 6), Vector2(0, -6), Palette.SAGE_GREEN, 3.0)
 	draw_circle(Vector2(-3.5, 1.0), 2.4, Palette.SAGE_GREEN)
@@ -83,3 +93,11 @@ func _on_body_entered(body: Node2D) -> void:
 
 func _kind_colors() -> Dictionary:
 	return KIND_COLORS.get(wonder_name, KIND_COLORS[FALLBACK_KIND])
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		var path := "res://assets/props/flower_%s.png" % String(wonder_name)
+		_painted = PAINTED.load_texture(path)
+	return _painted

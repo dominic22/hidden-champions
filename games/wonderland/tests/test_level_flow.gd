@@ -110,6 +110,14 @@ func _run() -> void:
 			records += 1
 	_check(records == 9, "nine vinyl records are placed")
 
+	# Painted hill bands, once delivered, must match the parallax mirror widths.
+	if ResourceLoader.exists("res://assets/backdrop/hills_far.png"):
+		var far: Texture2D = load("res://assets/backdrop/hills_far.png")
+		_check(far.get_width() == 2000, "far hills are exactly 2000 px wide")
+	if ResourceLoader.exists("res://assets/backdrop/hills_near.png"):
+		var near: Texture2D = load("res://assets/backdrop/hills_near.png")
+		_check(near.get_width() == 2200, "near hills are exactly 2200 px wide")
+
 	if _failures == 0:
 		print("LEVEL FLOW PASS")
 		quit(0)

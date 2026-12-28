@@ -8,6 +8,11 @@ const PILLAR_X := 46.0
 const PILLAR_W := 22.0
 const PILLAR_H := 160.0
 const GROUND_Y := 100.0
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/wonder_gate.png"
+
+var _painted: Texture2D
+var _paint_checked := false
 
 
 func _ready() -> void:
@@ -23,6 +28,9 @@ func _draw() -> void:
 	# The glow of the vista opening beyond the arch.
 	draw_circle(Vector2(0.0, 10.0), 44.0, Color(Palette.FLAME_GOLD, 0.10))
 	draw_circle(Vector2(0.0, 10.0), 28.0, Color(Palette.FLAME_GOLD, 0.08))
+	if _paint() != null:
+		PAINTED.draw_bottom_center(self, _painted, Vector2(0.0, GROUND_Y))
+		return
 	# Stone pillars with cap and base stones.
 	for side: float in [-1.0, 1.0]:
 		var px := side * PILLAR_X
@@ -44,3 +52,10 @@ func _draw() -> void:
 		Vector2(0.0, GROUND_Y - PILLAR_H - 12.0), PILLAR_X, PI, TAU, 24, Palette.TUNIC_CREAM, 10.0
 	)
 	draw_circle(Vector2(0.0, GROUND_Y - PILLAR_H - 12.0 - PILLAR_X + 4.0), 6.0, Palette.FLAME_GOLD)
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted

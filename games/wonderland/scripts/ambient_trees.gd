@@ -6,11 +6,17 @@ extends Node2D
 ## horizon. Every detail is phase-locked to the tree's world position —
 ## no randomness, stable in headless runs.
 
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/tree.png"
+const PAINTED_HEIGHT := 190.0
+
 @export var start_x := -100.0
 @export var end_x := 6000.0
 @export var tree_spacing := 450.0
 
 var _time := 0.0
+var _painted: Texture2D
+var _paint_checked := false
 
 
 func _process(delta: float) -> void:
@@ -25,6 +31,13 @@ func _draw() -> void:
 		var phase := base_x * 0.021
 		var scale := 0.85 + _hash(phase * 1.3) * 0.45
 		var sway := sin(_time * 0.6 + phase) * 2.0
+		if _paint() != null:
+			var draw_h := PAINTED_HEIGHT * scale
+			var draw_w := draw_h * float(_painted.get_width()) / float(_painted.get_height())
+			draw_texture_rect(
+				_painted, Rect2(base_x - draw_w * 0.5 + sway, -draw_h, draw_w, draw_h), false
+			)
+			continue
 		var trunk_h := 150.0 * scale
 
 		# Gnarled trunk: two kinked boot-brown segments rooted with a foot,
@@ -66,6 +79,13 @@ func _draw() -> void:
 			var glint_y := crown.y - 26.0 * scale + sin(phase * 2.9 + glint) * 8.0 * scale
 			var glint_col := Palette.BERET_YELLOW if glint == 1 else Palette.TUFT_YELLOW
 			draw_circle(Vector2(glint_x, glint_y), 2.2, glint_col)
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted
 
 
 func _hash(value: float) -> float:

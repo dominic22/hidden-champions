@@ -5,9 +5,13 @@ extends Area2D
 ## Lofi music is the treasure of this world.
 
 const SPARKLE_BURST := preload("res://scripts/pickup_sparkle.gd")
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/vinyl.png"
 
 var _time := 0.0
 var _base_y := 0.0
+var _painted: Texture2D
+var _paint_checked := false
 
 
 func _ready() -> void:
@@ -23,6 +27,10 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if _paint() != null:
+		PAINTED.draw_centered(self, _painted)
+		_draw_shine()
+		return
 	# Warm-black disc body — the night-lofi tone.
 	draw_circle(Vector2.ZERO, 9.0, Color(0.15, 0.13, 0.11, 1.0))
 	# Grooves: concentric rings at reading depth, cream at low alpha.
@@ -34,6 +42,10 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 0.8, Color(0.12, 0.11, 0.10))
 	# A print mark on the label — the detail that reads the spin.
 	draw_circle(Vector2(2.0, 0.0), 0.5, Color(0.80, 0.60, 0.0))
+	_draw_shine()
+
+
+func _draw_shine() -> void:
 	# The painted shine: drawn at the world-fixed angle by compensating for
 	# this node's rotation, so it gleams from the top-left while the disc
 	# spins under it.
@@ -43,6 +55,13 @@ func _draw() -> void:
 		Vector2.ZERO, 7.2, shine_angle - 0.5, shine_angle + 0.5, 6, Color(1.0, 1.0, 0.95, 0.5), 1.6
 	)
 	draw_circle(shine, 0.8, Color(1.0, 1.0, 0.95, 0.35))
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted
 
 
 func _on_body_entered(body: Node2D) -> void:

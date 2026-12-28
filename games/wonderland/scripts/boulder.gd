@@ -4,7 +4,12 @@ extends RigidBody2D
 ## crescent, weathering cracks and mossy patches. Golden aura while
 ## Strength is active.
 
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/boulder.png"
+
 var _aura_on := false
+var _painted: Texture2D
+var _paint_checked := false
 
 
 func _process(_delta: float) -> void:
@@ -18,6 +23,9 @@ func _draw() -> void:
 	if _aura_on:
 		draw_circle(Vector2.ZERO, 22.0, Color(0.95, 0.85, 0.35, 0.16))
 		draw_circle(Vector2.ZERO, 19.0, Color(0.95, 0.85, 0.35, 0.22))
+	if _paint() != null:
+		PAINTED.draw_centered(self, _painted)
+		return
 	# Stone body — warm earth tone sampled from the puzzle reference.
 	draw_circle(Vector2.ZERO, 16.0, Color(0.62, 0.486, 0.329, 1.0))  # 9E7C54
 	# Depth: a darker band along the lower edge of the sphere.
@@ -44,3 +52,10 @@ func _draw() -> void:
 	draw_circle(Vector2(-2.0, 9.0), 2.6, Color(0.36, 0.50, 0.34, 0.9))
 	draw_circle(Vector2(8.0, -6.0), 2.0, Color(0.478, 0.62, 0.455, 0.8))
 	draw_circle(Vector2(-9.0, 0.0), 1.6, Color(0.36, 0.50, 0.34, 0.75))
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted

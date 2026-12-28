@@ -6,6 +6,9 @@ extends Node2D
 ## bioluminescence. All motion is a pure function of the accumulated run
 ## time — no randomness, no clocks.
 
+const PAINTED := preload("res://scripts/painted_prop.gd")
+const PAINT_PATH := "res://assets/props/butterfly.png"
+
 @export var butterfly_count := 6
 @export var band_center := 2950.0
 @export var band_half_width := 3050.0
@@ -17,6 +20,8 @@ extends Node2D
 @export var firefly_band_half_width := 300.0
 
 var _time := 0.0
+var _painted: Texture2D
+var _paint_checked := false
 
 
 func _process(delta: float) -> void:
@@ -34,6 +39,11 @@ func _draw() -> void:
 			+ sin(_time * (0.9 + _hash(i * 2.6) * 0.5) + i * 2.3) * 26.0
 		)
 		var flap := absf(sin(_time * 11.0 + i * 3.7))
+		if _paint() != null:
+			draw_set_transform(Vector2(x, y), 0.0, Vector2(0.55 + flap * 0.45, 1.0))
+			PAINTED.draw_centered(self, _painted)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			continue
 		var col := Palette.TUNIC_CREAM
 		if i % 3 == 1:
 			col = Palette.BLUSH_PINK
@@ -59,6 +69,13 @@ func _draw() -> void:
 		draw_circle(Vector2(fx, fy), 5.5, Color(Palette.EMBER_ORANGE, 0.10 + pulse * 0.12))
 		draw_circle(Vector2(fx, fy), 2.2, Color(Palette.FLAME_GOLD, 0.25 + pulse * 0.35))
 		draw_circle(Vector2(fx, fy), 1.0, Color(Palette.FLAME_GOLD, 0.4 + pulse * 0.4))
+
+
+func _paint() -> Texture2D:
+	if not _paint_checked:
+		_paint_checked = true
+		_painted = PAINTED.load_texture(PAINT_PATH)
+	return _painted
 
 
 func _hash(value: float) -> float:
