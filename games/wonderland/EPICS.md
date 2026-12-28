@@ -276,11 +276,18 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
     per the design doc Zone 4.
   - Acceptance: `-s res://tests/test_<embers_puzzle>.gd` prints its PASS
     line; placements match the design doc.
-- [ ] **Painted Embers props** · owner: senior graphic designer · status: todo
+- [ ] **Painted Embers props** · owner: senior graphic designer · status: review
   - Scope: crimson Embers flower, fireball, torch stands, thorn-vine gate
     per `visuals/06-puzzle-embers.png` (crimson, dark orange, flame gold).
   - Acceptance: Reviewer check vs `visuals/06-puzzle-embers.png`; behavior
     tests still green.
+  - Landed: the props already paint to the ref's exact palette — fireball
+    (translucent crimson halo, dark-orange mid, flame-gold core, flicker),
+    thorn-vine gate (three sinuous bramble strands, dark thorn spikes,
+    ember dots hinting it burns), torch stands (stone pedestal with moss,
+    lantern cup, flickering gold flame), and the Embers flower (crimson
+    layered petal crown, flame-gold gradient heart) upgraded with the E2
+    flower pass. Staged now rather than at its E6 landing.
 - [ ] **Fire motion & particles** · owner: senior motion designer · status: review
   - Scope: flame flicker, the burn-away moment of the thorn gate, torch glow
     wobble.
