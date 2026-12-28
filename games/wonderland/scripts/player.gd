@@ -7,6 +7,8 @@ extends CharacterBody2D
 signal jumped
 signal landed
 
+const FIREBALL_SCENE := preload("res://scenes/wonders/fireball.tscn")
+
 @export var run_speed := 230.0
 @export var acceleration := 1800.0
 @export var deceleration := 2200.0
@@ -19,6 +21,8 @@ signal landed
 @export var push_acceleration := 3000.0
 @export var weak_push_speed := 2.0
 @export var weak_push_acceleration := 30.0
+@export var shoot_cooldown := 0.35
+@export var muzzle_offset := Vector2(16.0, -8.0)
 
 var facing := 1
 
@@ -27,6 +31,7 @@ var _jump_buffer_timer := 0.0
 var _airborne := false
 var _squash := 0.0
 var _squash_tween: Tween
+var _shoot_timer := 0.0
 
 @onready var _visual: Node2D = $LumiVisual
 
@@ -66,9 +71,29 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_push_rigid_bodies(delta)
+	_shoot_fireball(delta)
 
 	# Facing flip and squash & stretch compose on the visual's scale.
 	_visual.scale = Vector2(facing * (1.0 - _squash * 0.6), 1.0 + _squash)
+
+
+func _shoot_fireball(delta: float) -> void:
+	# Shooting is Embers-only and checked at launch — fireballs already in
+	# flight survive the wonder ending. Without Embers it's a silent no-op.
+	_shoot_timer -= delta
+	if not Input.is_action_just_pressed(&"shoot"):
+		return
+	if GameState.active_wonder != &"embers" or _shoot_timer > 0.0:
+		return
+	_shoot_timer = shoot_cooldown
+	var fireball: Area2D = FIREBALL_SCENE.instantiate()
+	get_parent().add_child(fireball)
+	fireball.global_position = (
+		global_position + Vector2(muzzle_offset.x * facing, muzzle_offset.y)
+	)
+	fireball.direction = Vector2(facing, 0.0)
+	Audio.play_fireball()
+	_punch_squash(0.12)
 
 
 func _push_rigid_bodies(delta: float) -> void:
