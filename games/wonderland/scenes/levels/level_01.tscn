@@ -242,9 +242,34 @@ position = Vector2(2150, 0)
 [node name="BloomstonePath" parent="." instance=ExtResource("7_bloomstone")]
 position = Vector2(2750, 0)
 
+[node name="Brambling2" parent="." instance=ExtResource("18_critter")]
+position = Vector2(2660, 488)
+patrol_half = 60.0
+
+[node name="BloomstoneHop" type="StaticBody2D" parent="."]
+position = Vector2(2700, 450)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BloomstoneHop"]
+shape = SubResource("Rect_perch")
+
+[node name="TerrainVisual" type="Node2D" parent="BloomstoneHop"]
+script = ExtResource("2_terrain")
+size = Vector2(140, 20)
+
+[node name="Checkpoint2" parent="." instance=ExtResource("16_checkpoint")]
+position = Vector2(2850, 470)
+
 [node name="EmbersFlower" parent="." instance=ExtResource("5_wonder")]
 position = Vector2(2900, 464)
 wonder_name = &"embers"
+
+[node name="Brambles2" parent="." instance=ExtResource("17_bramble")]
+position = Vector2(2990, 490)
+patch_width = 60.0
+
+[node name="Brambling3" parent="." instance=ExtResource("18_critter")]
+position = Vector2(3450, 488)
+patrol_half = 70.0
 
 [node name="Record4" parent="." instance=ExtResource("4_vinyl")]
 position = Vector2(3310, 460)

@@ -169,7 +169,7 @@ Maps to README "Vertical slice".
     shaking → gone → regen, deterministic from the touch frame); the cycle is
     platforming physics, not a countdown clock.
   - Acceptance: new `tests/test_crumbling.gd` PASS (3 ok); suite green.
-- [ ] **Round-3 zone ramp 3–4** · owner: senior game developer · status: todo
+- [x] **Round-3 zone ramp 3–4** · owner: senior game developer · status: done
   - Scope: the tutorial's first stakes — zone 3 Brambles1 + Brambling1 (the
     stomp perch hop over its patrol) + Checkpoint1; zone 4 Brambles2 under
     Embers + Brambling2 + Checkpoint2.

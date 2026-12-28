@@ -1,8 +1,10 @@
 extends SceneTree
 ## Headless test: the round-3 checkpoint system — a fall respawns at the
 ## spawn with a heart lost, the lantern lights and refills hearts on touch,
-## falls then respawn at its marker, death regrows picked wonder flowers,
-## and the respawn state survives the death flow.
+## falls then respawn at its marker, death regrows picked wonder flowers
+## and revives killed critters, the respawn state survives the death flow,
+## a second lantern moves the point east, and re-touching an earlier lit
+## lantern never moves it back.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_checkpoints.gd
 
@@ -151,6 +153,51 @@ func _run() -> void:
 			and absf(brambling.global_position.y - 488.0) < 1.0
 		),
 		"(f) the death flow revives a killed Brambling1 at its spawn"
+	)
+
+	# (g) Touching Checkpoint2 moves the respawn point east: a KILL_Y fall
+	# after it respawns at CP2's marker, one heart lost.
+	var cp2: Area2D = level.get_node("Checkpoint2")
+	var cp2_marker: Vector2 = cp2.get_node("Respawn").global_position
+	player.global_position = Vector2(2790.0, 484.0)
+	player.velocity = Vector2.ZERO
+	await physics_frame
+	Input.action_press("move_right")
+	var cp2_lit := false
+	for i in range(90):
+		await physics_frame
+		if cp2.is_lit:
+			cp2_lit = true
+			break
+	Input.action_release("move_right")
+	player.global_position = Vector2(cp2_marker.x, 1300.0)
+	for i in range(5):
+		await physics_frame
+	_check(
+		cp2_lit and gs.hearts == 2 and player.global_position.distance_to(cp2_marker) < 3.0,
+		"(g) a fall after Checkpoint2 respawns at its marker"
+	)
+
+	# (h) The eastward-only rule: walk back west and re-touch the lit
+	# Checkpoint1 — hearts refill (the touch registers) but the respawn
+	# point never moves back. A fall still returns to CP2.
+	player.global_position = Vector2(1090.0, 484.0)
+	player.velocity = Vector2.ZERO
+	await physics_frame
+	Input.action_press("move_left")
+	var re_touched := false
+	for i in range(90):
+		await physics_frame
+		if gs.hearts == 3:
+			re_touched = true
+			break
+	Input.action_release("move_left")
+	player.global_position = Vector2(marker.x, 1300.0)
+	for i in range(5):
+		await physics_frame
+	_check(
+		re_touched and gs.hearts == 2 and player.global_position.distance_to(cp2_marker) < 3.0,
+		"(h) re-touching an earlier lantern never moves the respawn point back"
 	)
 
 	if _failures == 0:

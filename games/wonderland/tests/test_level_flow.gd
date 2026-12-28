@@ -24,6 +24,9 @@ func _run() -> void:
 		"MeadowHop1": Vector2(1225, 450),
 		"MeadowHop2": Vector2(1700, 450),
 		"Brambles1": Vector2(1400, 490),
+		"Brambles2": Vector2(2990, 490),
+		"BloomstoneHop": Vector2(2700, 450),
+		"Checkpoint2": Vector2(2850, 470),
 		"Record4": Vector2(3310, 460),
 		"Record5": Vector2(1560, 460),
 		"Record6": Vector2(4199, 291),
@@ -49,14 +52,23 @@ func _run() -> void:
 			"%s sits at the design doc position" % node_name
 		)
 
-	# The patrolling critter cannot take an exact placement pin — it walks
-	# a pixel a frame off its spawn. Pin its first-tick position: within a
-	# whisker of the spawn x, exactly on its resting line.
-	var brambling: CharacterBody2D = level.get_node("Brambling1")
-	_check(
-		absf(brambling.position.x - 1225.0) <= 3.0 and absf(brambling.position.y - 488.0) <= 1.0,
-		"Brambling1 patrols from its design doc spawn"
-	)
+	# The patrolling critters cannot take exact placement pins — they walk
+	# a pixel a frame off their spawns. Pin their first-tick positions:
+	# within a whisker of the spawn x, exactly on the resting line.
+	var critter_spawns := {
+		"Brambling1": 1225.0,
+		"Brambling2": 2660.0,
+		"Brambling3": 3450.0,
+	}
+	for critter_name in critter_spawns:
+		var critter: CharacterBody2D = level.get_node(critter_name)
+		_check(
+			(
+				absf(critter.position.x - critter_spawns[critter_name]) <= 3.0
+				and absf(critter.position.y - 488.0) <= 1.0
+			),
+			"%s patrols from its design doc spawn" % critter_name
+		)
 
 	# Nine records in the level.
 	var records := 0
