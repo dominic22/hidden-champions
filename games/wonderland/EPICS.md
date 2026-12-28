@@ -237,7 +237,7 @@ Maps to README "Vertical slice".
   The `edf601d` baseline repair (death-flow hardening) landed before the round;
   the plan gate's sequencing holds — round 4 executed first, and the
   chute × slide pairing stays in-round (the chute-slide compound check below).
-- [ ] **Round-5 rolling hills terrain** · owner: senior game developer · status: todo
+- [x] **Round-5 rolling hills terrain** · owner: senior game developer · status: done
   - Scope: the shared ground-top seam and the sloped-collision builder — new
     `scripts/terrain_profile.gd` (the full-level control table, smoothstep
     interpolation) + `scripts/hill_terrain.gd` (one continuous
