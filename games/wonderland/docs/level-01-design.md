@@ -553,7 +553,7 @@ randomness (the house rule).
   pits; a ground walker simply misses Record11). `CanopyPlateau1`
   (6760–6880, top 420) and `CanopyPlateau2` (6970–7080, top 430), both
   cliff-flanked and flower/vine-reached; `BounceFlower2` (6720, 492)
-  reaches plateau 1 (rise 82 — jump-impossible, flower-sanctioned);
+  reaches plateau 1 (rise 80 — jump-impossible, flower-sanctioned);
   `Vine1` (anchor (6935, 280), strand ~60, sway ±36, period 4.5) hangs
   its grab handle at ~(6935, 340) between the plateaus.
 - **Beats**: bounce up to plateau 1 → jump east off its edge into the

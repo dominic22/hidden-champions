@@ -235,7 +235,9 @@ pin their `origin`, critters their first-tick spawn band, records their count.
    - **Zone 11 — The Canopy Climb, 6640…7080** (optional record route; the ground lane
      continues under — falls land on ground, no pits): **`CanopyPlateau1`** 6760…6880
      top 420, **`CanopyPlateau2`** 6970…7080 top 430 (both cliff-flanked, flower/vine
-     reached); **`BounceFlower2` (6720, 492)** (rise 82 → plateau 1); **`Vine1`**
+     reached); **`BounceFlower2` (6720, 492)** (rise 80 → plateau 1 — the flattened
+      zone-11 base at 500 minus the plateau top 420; the original 82 predates the
+      profile flattening); **`Vine1`**
      anchor (6935, 280), strand ~60, sway ±36, period 4.5 — grab handle at ~(6935, 340):
      jump east from CanopyPlateau1's edge (apex capsule top 336.5 overlaps the handle's
      324–356 circle), ride the sway, release east onto CanopyPlateau2;
@@ -585,7 +587,7 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   ground lane continues under (falls land on the flat 500 base — no pits; the zone is the
   optional route, the ground walker simply misses Record11). `TerrainProfile` gains
   the zone-11 rows. `test_hill_country.gd` appends: (e) BounceFlower2 → land on
-  CanopyPlateau1 (rise 82, jump-impossible, flower-sanctioned); (f) jump east from
+  CanopyPlateau1 (rise 80, jump-impossible, flower-sanctioned); (f) jump east from
   CanopyPlateau1's edge → grabbed by Vine1, carried 120 frames with the analytic sway
   (± 2 px), release with jump → land on CanopyPlateau2; (g) walk plateau 2 and
   collect Record11. `test_level_flow.gd`: +6 placements → 56 ok; record count → 11.
