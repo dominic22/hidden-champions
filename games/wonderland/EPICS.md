@@ -28,9 +28,10 @@ Owner roles:
 
 ## MVP definition of done
 
-- Level 01 completable start→end in ~3–5 min; all 5 records findable; both
-  puzzles (Garden Gatekeeper + Bloomstone Path) teachable without text; both
-  wonder flowers used. (`docs/level-01-design.md`, Completion criteria.)
+- Level 01 completable start→end in ~8–12 min; all 9 records findable; all
+  puzzles (Garden Gatekeeper, Bloomstone Path, Twin Gates, Lantern Hollow)
+  teachable without text; both wonder kinds used. (`docs/level-01-design.md`,
+  Completion criteria.)
 - Zero flat placeholder rects left in level 01 — painterly style matching
   `visuals/` reviewed side-by-side.
 - Full Lumi animation set with squash & stretch.
@@ -84,10 +85,32 @@ Maps to README "Vertical slice".
 - [ ] **Playtest tuning pass** · owner: senior game developer · status: review
   - Scope: walk the level start→end per the design doc flow; tune tunables in
     `scripts/player.gd` if any jump feels tight; no layout reworks.
-  - Acceptance: Reviewer check — full run matches the design doc's
-    ~3–5 min target with no dead ends; full test suite green.
+  - Acceptance: Reviewer check — full run matches the design doc's target with
+    no dead ends; full test suite green.
   - Static reachability pre-checked: every grove platform rise is 55px vs the
     67.5px jump apex, gaps 80px vs ~99px of jump range plus coyote grace.
+  - Round-2 finding (2026-12-28 playtest): the level is too easy and too
+    short — superseded by the four east-extension items below; the pass
+    re-runs over the extended level at sign-off.
+- [ ] **East extension — Tinderwood Steps ascent** · owner: senior game developer · status: todo
+  - Scope: east ground to x=6000 and the Zone 6 precision ascent per
+    `docs/level-01-design.md` (rises 58→62, gaps 78→76) plus
+    `tests/test_traversal.gd`.
+  - Acceptance: `test_traversal` prints its PASS line (5 ok, 3× consecutive
+    runs); `test_level_flow` green at 12 ok-lines.
+- [ ] **East extension — Twin Gates puzzle** · owner: senior game developer · status: todo
+  - Scope: the Zone 7 sequential Embers→Strength double gate (burn the thorn
+    gate, then boulder→plinth→vine gate); `tests/test_twin_gates.gd`.
+  - Acceptance: `test_twin_gates` PASS (6 ok); `test_gates` 16 ok.
+- [ ] **East extension — Lantern Hollow torch door** · owner: senior game developer · status: todo
+  - Scope: the Zone 8 four-torch vine gate with two Embers flowers
+    (soft-lock-free by construction); `tests/test_lantern_door.gd`.
+  - Acceptance: `test_lantern_door` PASS (6 ok); `test_gates` 20 ok.
+- [ ] **East extension — Long Meadow + Wonder Gate relocation** · owner: senior game developer · status: todo
+  - Scope: Zone 9 finale with Record9 on the Perch, Wonder Gate to (5900,400),
+    records total counted from the scene; completion baselines shift.
+  - Acceptance: `test_completion` PASS (12 ok, `Records: x/9`);
+    `test_traversal` 7 ok; `test_level_flow` 21 ok.
 
 ## E2 Painterly hero & world art pass
 
@@ -170,6 +193,38 @@ Maps to README "Art pass".
     color — the counter and countdown now sit in friendly cream pills.
     Rides directly on the labels, so the node tree, `scripts/hud.gd`, and
     the `HUD/RecordLabel` test path are all untouched.
+- [ ] **Art asset contract** · owner: senior graphic designer · status: todo
+  - Scope: `docs/art-asset-contract.md` — per-area file layout, naming,
+    dimensions, anchors, static-vs-strip, and the style language of the shared
+    refs; the user paints PNG assets against this checked-in spec.
+  - Acceptance: doc greps — every referenced script path real; every asset
+    file named with a dimension and an anchor rule.
+- [ ] **Painted Lumi set** · owner: senior graphic designer · status: todo
+  - Scope: user-gated on `assets/lumi/` PNG delivery (six states incl. fall +
+    push); per-file loader replaces the all-or-nothing one in
+    `scripts/lumi_visual.gd`; the code-drawn chibi stays the zero-texture
+    fallback.
+  - Acceptance: `test_lumi_anim` PASS (9 ok once all six land, 7 before);
+    full suite green in sprite mode.
+- [ ] **Painted terrain strips** · owner: senior graphic designer · status: todo
+  - Scope: user-gated on `assets/terrain/{grass_strip,earth_tile}.png`; PNG
+    mode in `scripts/terrain_visual.gd` with the painterly `_draw` as
+    fallback; every terrain user picks it up from the one script.
+  - Acceptance: full suite green; import + smoke clean; fallback branch
+    preserved.
+- [ ] **Painted backdrop layers** · owner: senior graphic designer · status: todo
+  - Scope: user-gated on `assets/backdrop/{hills_far,hills_near,sky}.png`
+    (band widths exactly 2000/2200 px for motion_mirroring); PNG mode in
+    `scripts/painted_hills.gd` + new `scripts/sky_sprite.gd`; the code paint
+    stays fallback.
+  - Acceptance: `test_level_flow` PASS (23 ok post-delivery — both band-width
+    checks); smoke clean.
+- [ ] **Painted prop sprites** · owner: senior graphic designer · status: todo
+  - Scope: user-gated on `assets/props/` (any subset); shared
+    `scripts/painted_prop.gd` helper wired into the nine prop scripts; live
+    effects stay code-drawn; missing props keep their code-drawn look.
+  - Acceptance: full suite green in sprite mode (behavior + collision
+    untouched); import + smoke clean.
 
 ## E3 Motion & juice pass
 
@@ -312,12 +367,18 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
     total); the main smoke and level scene run clean at `--fixed-fps 60`.
     Headless runs pin the fixed timestep, not wall-clock render speed —
     on-screen 60 fps rides with the user playtest checklist item below.
-- [ ] **Style consistency review** · owner: senior game developer · status: todo
+- [ ] **Style consistency review** · owner: senior game developer · status: review
   - Scope: side-by-side of the running level against `visuals/` — hero,
-    world, motion, audio; each role signs off its remit; findings become
-    in-review items in E2–E4.
+    world, motion, audio; each role signs off its remit; findings become new
+    items in E1–E4 (they intentionally start `todo`, not `review`).
   - Acceptance: Reviewer check — four-role sign-off recorded here (statuses
     flipped to `done` with the sign-off commit).
+  - Findings (2026-12-28 review): (1) the art still reads far from
+    `visuals/` — every area needs several iterations; resolution: the user
+    paints PNG assets against the E2 art-path contract, with the code-drawn
+    art as automatic fallback. (2) the level is too easy and too short;
+    resolution: the E1 east-extension items — four zones, four more
+    records, harder. The four-role sign-off lands after round 2.
 - [ ] **Playtest checklist + README ticks** · owner: senior game developer · status: todo
   - Scope: fresh-eyes playtest per the design doc's Completion criteria;
     tick the README roadmap boxes that the slice actually ships.
