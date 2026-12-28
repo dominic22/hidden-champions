@@ -77,12 +77,17 @@ func _apply_frame() -> void:
 	# Swap the frame and anchor its feet at the capsule bottom, centered.
 	# Sprite2D.offset lands in pre-scale local space, so the anchor is
 	# expressed in texture pixels: parent-space placement = offset * scale.
-	if _sprite.texture != _textures[state]:
-		_sprite.texture = _textures[state]
+	# The scale/offset writes ride the texture swap and nothing else: writing
+	# them every render frame flags the sprite as moved outside physics,
+	# which switches off 2D physics interpolation for it — it then steps at
+	# the 60 Hz physics tick against the smoothly interpolated camera and
+	# judders on screen while running.
+	var tex: Texture2D = _textures[state]
+	if _sprite.texture == tex:
+		return
+	_sprite.texture = tex
 	_sprite.scale = Vector2.ONE * SPRITE_SCALE
-	_sprite.offset = Vector2(
-		-_sprite.texture.get_width() / 2.0, FEET_Y / SPRITE_SCALE - _sprite.texture.get_height()
-	)
+	_sprite.offset = Vector2(-tex.get_width() / 2.0, FEET_Y / SPRITE_SCALE - tex.get_height())
 
 
 func _on_jumped() -> void:

@@ -18,18 +18,16 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 
 GameState="*res://scripts/game_state.gd"
 Audio="*res://scripts/audio.gd"
-DebugCapture="*res://tests/capture_boot.gd"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
-window/dpi/allow_hidpi=true
 
 [physics]
 
-common/physics_interpolation=true
+common/physics_interpolation=false
 
 [input]
 
