@@ -307,18 +307,27 @@ wonder_name = &"embers"
 [node name="Record8" parent="." instance=ExtResource("4_vinyl")]
 position = Vector2(5340, 412)
 
-[node name="Perch" type="StaticBody2D" parent="."]
-position = Vector2(5700, 450)
+[node name="Checkpoint6" parent="." instance=ExtResource("16_checkpoint")]
+position = Vector2(5600, 470)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Perch"]
-shape = SubResource("Rect_perch")
+[node name="BrambleField" parent="." instance=ExtResource("17_bramble")]
+position = Vector2(5705, 490)
+patch_width = 90.0
 
-[node name="TerrainVisual" type="Node2D" parent="Perch"]
-script = ExtResource("2_terrain")
-size = Vector2(140, 20)
+[node name="Brambling5" parent="." instance=ExtResource("18_critter")]
+position = Vector2(5705, 488)
+patrol_half = 40.0
+
+[node name="GauntletElevator" parent="." instance=ExtResource("19_ferry")]
+position = Vector2(5700, 428)
+amplitude = Vector2(0, 26)
+period = 5.0
+
+[node name="Crumble9" parent="." instance=ExtResource("20_crumble")]
+position = Vector2(5830, 388)
 
 [node name="Record9" parent="." instance=ExtResource("4_vinyl")]
-position = Vector2(5700, 410)
+position = Vector2(5820, 343)
 
 [node name="WonderGate" parent="." instance=ExtResource("8_gate")]
 position = Vector2(5900, 400)

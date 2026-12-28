@@ -3,9 +3,10 @@ extends SceneTree
 ## rework (zone 6): the rise-58 catch of StepsP1, the ferry caught from
 ## its west swing (rise 60, landing on its moving top), the crumbling
 ## ledge caught from the ferry's east swing (rise 62), Record6 collected
-## on the ledge before it gives way, the no-input crumble drop landing
-## safe on the ground west of the zone 7 thorn gate site, and the Long
-## Meadow Perch (zone 9, rise 60) reachable with its Record9.
+## on the ledge before it gives way, and the no-input crumble drop
+## landing safe on the ground west of the zone 7 thorn gate site. (The
+## Long Meadow Perch checks are gone with the Perch — the round-3
+## gauntlet, pinned by test_gauntlet.gd, replaces it.)
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_traversal.gd
 
@@ -98,23 +99,6 @@ func _run() -> void:
 		),
 		"the crumble drop lands safe west of the thorn gate (x=%.0f)" % player.global_position.x
 	)
-
-	# (f) ground -> Perch, rise 60, from the east. The perch is walk-under,
-	# not a wall, and the lantern gate's east face leaves only 45 px west
-	# of it — too tight for the jump's rise band — so the route is the
-	# intended one: run under the perch toward the Wonder Gate, then hop
-	# back up from beyond its east face.
-	await _hop(level, player, 5850.0, 484.0, "Perch", -1)
-
-	# (g) Record9 waits west of the landing — walk to it (Record6 + Record9).
-	Input.action_press("move_left")
-	for i in range(40):
-		await physics_frame
-		if gs.records == 2:
-			break
-	Input.action_release("move_left")
-	await physics_frame
-	_check(gs.records == 2, "Record9 collected on the Perch (records=%d)" % gs.records)
 
 	if _failures == 0:
 		print("TRAVERSAL PASS")

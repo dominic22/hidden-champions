@@ -120,6 +120,8 @@ Maps to README "Vertical slice".
     on it.
   - Acceptance: `test_traversal` PASS (7 ok, incl. the Perch hop and both
     east records); `test_level_flow` 21 ok with nine records placed.
+  - Round 3 supersedes the Perch — the Long Meadow gauntlet (below)
+    removes it; its traversal pins moved to `test_gauntlet.gd`.
 - [x] **East extension — Wonder Gate relocation + records total** · owner: senior game developer · status: done
   - Scope: Wonder Gate to (5900, 400); the records total counted from the
     scene (`Records: x/9`); completion baselines shift east.
@@ -196,13 +198,13 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_torch_chain.gd` PASS (3 ok);
     `test_lantern_door` green with the genuine updates ((f) unchanged and
     first); `test_level_flow` 37 ok.
-- [ ] **Round-3 Long Meadow gauntlet** · owner: senior game developer · status: todo
+- [x] **Round-3 Long Meadow gauntlet** · owner: senior game developer · status: done
   - Scope: the Perch is removed (superseded — its geometry is incompatible
     with the gauntlet field); Record9 moves onto the crumbling finale ledge;
     the BrambleField + GauntletElevator chain + the finale sprint; the
     completion trigger fires on the ledge.
   - Acceptance: new `tests/test_gauntlet.gd` PASS (4 ok);
-    `test_level_flow` 41 ok; `test_completion_trigger` 6 ok and
+    `test_level_flow` 42 ok; `test_completion_trigger` 6 ok and
     `test_completion` 13 ok at the new bounds.
 
 ## E2 Painterly hero & world art pass

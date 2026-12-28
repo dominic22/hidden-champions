@@ -46,7 +46,10 @@ func _run() -> void:
 		"EmbersFlower8a": Vector2(5060, 464),
 		"EmbersFlower8b": Vector2(5250, 464),
 		"Record8": Vector2(5340, 412),
-		"Record9": Vector2(5700, 410),
+		"Checkpoint6": Vector2(5600, 470),
+		"BrambleField": Vector2(5705, 490),
+		"Crumble9": Vector2(5830, 388),
+		"Record9": Vector2(5820, 343),
 		"WonderGate": Vector2(5900, 400),
 	}
 	for node_name in placements:
@@ -68,6 +71,18 @@ func _run() -> void:
 		"Ferry1 oscillates from its design doc anchor"
 	)
 
+	# The gauntlet elevator cannot take an exact placement pin either —
+	# it is underway from its first physics frame. Pin its captured
+	# origin exactly, and the moving position within a frame of drift.
+	var elevator: AnimatableBody2D = level.get_node("GauntletElevator")
+	_check(
+		(
+			elevator.origin.distance_to(Vector2(5700, 428)) < 0.5
+			and elevator.global_position.distance_to(elevator.origin) < 3.0
+		),
+		"GauntletElevator oscillates from its design doc anchor"
+	)
+
 	# The patrolling critters cannot take exact placement pins — they walk
 	# a pixel a frame off their spawns. Pin their first-tick positions:
 	# within a whisker of the spawn x, exactly on the resting line.
@@ -76,6 +91,7 @@ func _run() -> void:
 		"Brambling2": 2660.0,
 		"Brambling3": 3450.0,
 		"Brambling4": 4350.0,
+		"Brambling5": 5705.0,
 	}
 	for critter_name in critter_spawns:
 		var critter: CharacterBody2D = level.get_node(critter_name)

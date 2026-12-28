@@ -842,17 +842,17 @@ commit flips its EPICS item and stages new `.uid` files)
   inside the crumble window; (d) run east along the ledge → `GameState.is_completed`
   within 90 frames (the band catches the sprint on the ledge — decision 11).
   `test_level_flow.gd`: +`BrambleField`, +`GauntletElevator` (bespoke origin check),
-  +`Crumble9`, +`Checkpoint6`, Record9 entry → (5820, 343) → 41 ok. EPICS E1's Long
+  +`Crumble9`, +`Checkpoint6`, Record9 entry → (5820, 343) → 42 ok — amended in task 15: Brambling5 joins the critter spawn dict as well (the round's convention: every patrolling critter takes a spawn-band check, Brambling1–4 all have one; the list above missed the fifth). EPICS E1's Long
   Meadow item notes the Perch supersession (findable in the doc's history).
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_traversal.gd`,
   `tests/test_gauntlet.gd` (new), `tests/test_level_flow.gd`
 - **test_baseline_change (genuine):** `test_traversal` 7 → 5 ok (Perch checks leave —
-  the Perch is removed); `test_gauntlet` NEW — 4 ok; `test_level_flow` 37 → 41 ok
+  the Perch is removed); `test_gauntlet` NEW — 4 ok; `test_level_flow` 37 → 42 ok
   (+4 entries, Record9's entry updated in place). `test_completion`/
   `test_completion_trigger` UNCHANGED and green (the 5770 corridor audit).
 - **Commit:** `feat(wonderland): build the long meadow gauntlet`
 - **Done-check:** `test_gauntlet` exits 0 printing `GAUNTLET PASS` with 4 ok (≤ ~760
-  frames; 3× runs); `test_traversal` 5 ok; `test_level_flow` 41 ok; `test_completion`
+  frames; 3× runs); `test_traversal` 5 ok; `test_level_flow` 42 ok; `test_completion`
   13 ok + `test_completion_trigger` 6 ok both unchanged and green; suite green; EPICS
   flip.
 
