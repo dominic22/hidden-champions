@@ -112,11 +112,21 @@ Maps to README "Art pass".
     (documented in `scripts/lumi_visual.gd`). Sprite mode scales at 0.105
     with feet anchored to the capsule bottom; the code-drawn chibi remains
     as the automatic fallback when the PNGs are absent.
-- [ ] **Painterly terrain tileset** · owner: senior graphic designer · status: todo
+- [ ] **Painterly terrain tileset** · owner: senior graphic designer · status: review
   - Scope: replace the flat `scripts/terrain_visual.gd` rects with organic
     grass edges, tufts and moss per `visuals/01-gameplay.png`.
   - Acceptance: zero flat placeholder rects visible in level 01 (Reviewer
     check vs `visuals/01-gameplay.png`); `tests/test_level.gd` PASS.
+  - Landed: `scripts/terrain_visual.gd` rewritten painterly — undulating
+    sage grass lip with a deep-sage underline, three-blade tufts hanging
+    over the edge (with golden highlights), earth body with depth bands,
+    moss patches and stone specks. The concept set's gameplay mockups are
+    busy collages with no clean croppable terrain strip, so the paint is
+    code-drawn to the reference's sampled greens (`SAGE_DEEP` 3C4F2A,
+    `TUFT_YELLOW` C1C158 added to `palette.gd`); detail is phase-locked to
+    each platform's world position — deterministic, hand-placed feel.
+    All five terrain users (main ground, three grove platforms, Bloomstone
+    puzzle ground) get it from the one script.
 - [ ] **Parallax & sky kit** · owner: senior graphic designer · status: todo
   - Scope: rolling haze-tinted hills, drifting clouds, soft gradient light
     per `visuals/pass-1-storybook/05-world.png`, replacing the two hard-edge
