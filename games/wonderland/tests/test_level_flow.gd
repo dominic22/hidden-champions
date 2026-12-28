@@ -20,6 +20,7 @@ func _run() -> void:
 		"Record1": Vector2(400, 415),
 		"Record2": Vector2(620, 360),
 		"Record3": Vector2(850, 305),
+		"Checkpoint1": Vector2(1050, 470),
 		"Record4": Vector2(3310, 460),
 		"Record5": Vector2(1560, 460),
 		"Record6": Vector2(4199, 291),

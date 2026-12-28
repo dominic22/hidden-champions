@@ -1,0 +1,56 @@
+extends Area2D
+## A wayshrine checkpoint lantern (round 3): an unlit post lantern that
+## blooms warm on touch. Every touch refills hearts; the first touch also
+## lights the lantern and tells the level to move its respawn point here.
+## The warm flicker follows the torch stand's pattern.
+
+signal touched(respawn: Vector2)
+
+var is_lit := false
+
+var _time := 0.0
+
+@onready var _respawn: Marker2D = $Respawn
+
+
+func _ready() -> void:
+	add_to_group("checkpoint")
+	body_entered.connect(_on_body_entered)
+
+
+func _on_body_entered(body: Node2D) -> void:
+	if not body.is_in_group("player"):
+		return
+	# Every touch refills hearts — lanterns are kind.
+	GameState.restore_hearts()
+	if is_lit:
+		return
+	is_lit = true
+	Audio.play_checkpoint()
+	touched.emit(_respawn.global_position)
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if is_lit:
+		queue_redraw()  # warm glow flicker
+
+
+func _draw() -> void:
+	# Post from the lantern head down to the ground (30 px below).
+	draw_line(Vector2(0.0, 2.0), Vector2(0.0, 30.0), Palette.BOOT_BROWN, 4.0)
+	draw_circle(Vector2(0.0, 30.0), 5.0, Palette.BOOT_BROWN)
+	draw_circle(Vector2(-2.0, 28.0), 1.6, Palette.SAGE_GREEN)
+	draw_circle(Vector2(2.5, 29.5), 1.2, Palette.SAGE_GREEN)
+	# Hanging lantern head at the origin.
+	draw_circle(Vector2.ZERO, 9.0, Palette.BOOT_BROWN)
+	draw_circle(Vector2.ZERO, 6.5, Palette.INK_DARK)
+	if is_lit:
+		var glow := 13.0 + sin(_time * 3.0) * 1.2
+		draw_circle(Vector2.ZERO, glow, Color(Palette.FLAME_GOLD, 0.22))
+		var flame := 4.5 + sin(_time * 18.0) * 0.7
+		draw_circle(Vector2.ZERO, flame, Palette.FLAME_GOLD)
+		draw_circle(Vector2(0.0, 1.5), 2.2, Palette.EMBER_ORANGE)
+	else:
+		draw_circle(Vector2(0.0, 1.5), 2.0, Palette.INK_DARK)

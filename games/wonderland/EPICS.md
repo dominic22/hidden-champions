@@ -139,7 +139,7 @@ Maps to README "Vertical slice".
     replaced, death, or restart; the HUD pill shows the active wonder by name.
   - Acceptance: `test_wonder` PASS (3 ok — the expiry check rewritten as the
     switching check); all five `start_wonder` call sites updated; suite green.
-- [ ] **Round-3 checkpoint lanterns + fall-out respawn + flower regrow** · owner: senior game developer · status: todo
+- [x] **Round-3 checkpoint lanterns + fall-out respawn + flower regrow** · owner: senior game developer · status: done
   - Scope: six wayshrine lanterns (unlit → warm glow on touch, hearts refill
     on every touch), fall-out respawns at the last touched lantern instead of
     the spawn, wonder flowers regrow for re-acquisition; reverses the

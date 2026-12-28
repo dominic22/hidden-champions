@@ -99,7 +99,10 @@ lantern (see Hearts & checkpoints).
   refills hearts and moves the respawn point (only eastward — re-touching
   an earlier lantern never moves it back). Fall-outs (KILL_Y) cost one
   heart and respawn at the last touched lantern, or at the spawn if none
-  has been touched yet.
+  has been touched yet. The lantern's respawn marker sits 34 px west of
+  the post — deliberately outside the lantern's r-18 trigger circle, so a
+  respawn teleport can never read as a fresh touch (refills happen only
+  when the player deliberately walks in).
 - **Wonder-flower regrow**: flowers are no longer single-use — on death the
   level re-instantiates any picked flower (the level snapshots every
   `WonderFlower` child at `_ready`), so re-acquisition is always possible.

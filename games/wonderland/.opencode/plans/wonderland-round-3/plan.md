@@ -128,7 +128,12 @@ gate — ten questions approved as proposed, one amendment: stomping added to de
    child) glows warm when lit. Touch = `hearts restored + checkpoint chime`; the level's
    `_respawn_point` moves only eastward (`pos.x > _respawn_point.x`), so walking back
    west never regresses it. Placements: CP1 (1050), CP2 (2850), CP3 (3650), CP4 (4445),
-   CP5 (5020), CP6 (5600) — all at node y 470, respawn marker global y 484. This
+   CP5 (5020), CP6 (5600) — all at node y 470, respawn marker global y 484. The
+   marker sits at local (-34, 14) — deliberately **west of and outside the r-18
+   trigger circle**: an in-circle marker (the original (0,14)) let the physics
+   server's teleport-lagged overlap tracking re-fire `body_entered` on the next
+   fall-respawn and refill the heart the fall had just cost (found by test (e));
+   respawns never sit inside a trigger. This
    **reverses the post-MVP "soft checkpoints" backlog line** (EPICS.md) — round 3 ships
    it, including **wonder-flower regrow on death** (the level snapshots every
    `WonderFlower` child's scene/position/`wonder_name` at `_ready` — no `duration` any
@@ -475,7 +480,7 @@ commit flips its EPICS item and stages new `.uid` files)
   plays `play_checkpoint`, emits `touched` with the `Respawn` marker's global position;
   drawn: post from local +2…+30, hanging lantern head at the origin, unlit ember dot →
   lit flame-gold flicker) + `scenes/props/checkpoint_lantern.tscn` (CircleShape2D r 18
-  at the head, `Marker2D "Respawn"` at (0,14) → global y 484). `scripts/level.gd`:
+  at the head, `Marker2D "Respawn"` at (-34,14) outside the trigger circle → global (x-34, 484)). `scripts/level.gd`:
   `_respawn_point` init = spawn; connect all `checkpoint` group nodes in `_ready`;
   `_on_checkpoint_touched(pos)` moves the point only eastward; snapshot every
   `WonderFlower` child (name → scene preload + position + `wonder_name` — no
