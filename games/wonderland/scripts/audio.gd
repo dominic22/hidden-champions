@@ -15,6 +15,9 @@ var _fireball_player: AudioStreamPlayer
 var _flame_player: AudioStreamPlayer
 var _music_player: AudioStreamPlayer
 var _ambience_player: AudioStreamPlayer
+var _footstep_player: AudioStreamPlayer
+var _jump_player: AudioStreamPlayer
+var _land_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -40,6 +43,15 @@ func _ready() -> void:
 	_ambience_player.volume_db = -8.0
 	add_child(_ambience_player)
 	_ambience_player.play()
+	_footstep_player = AudioStreamPlayer.new()
+	_footstep_player.stream = _build_thud(0.05, 0.18, 0.12)
+	add_child(_footstep_player)
+	_jump_player = AudioStreamPlayer.new()
+	_jump_player.stream = _build_sweep(280.0, 480.0, 0.12, 0.2)
+	add_child(_jump_player)
+	_land_player = AudioStreamPlayer.new()
+	_land_player.stream = _build_thud(0.09, 0.3, 0.08)
+	add_child(_land_player)
 
 
 func play_pickup() -> void:
@@ -56,6 +68,18 @@ func play_fireball() -> void:
 
 func play_flame() -> void:
 	_flame_player.play()
+
+
+func play_footstep() -> void:
+	_footstep_player.play()
+
+
+func play_jump() -> void:
+	_jump_player.play()
+
+
+func play_land() -> void:
+	_land_player.play()
 
 
 func _build_whoosh(duration: float, volume: float) -> AudioStreamWAV:
@@ -301,3 +325,51 @@ func _mix_chirp(data: PackedByteArray, start: int) -> void:
 			var env := sin(PI * t)
 			var sample := sin(TAU * freq * float(i) / MUSIC_RATE) * env * 0.08
 			_add_to_sample(data, base + i, sample)
+
+
+func _build_thud(duration: float, volume: float, damp: float) -> AudioStreamWAV:
+	# A soft thump — lowpassed noise under a fast decay. A smaller damp
+	# means a deeper thud: landings rumble lower than footsteps.
+	var sample_rate := 22050
+	var num := int(duration * sample_rate)
+	var data := PackedByteArray()
+	data.resize(num * 2)
+	var low := 0.0
+	for i in range(num):
+		var t := float(i) / float(num)
+		var noise := randf() * 2.0 - 1.0
+		low += (noise - low) * damp
+		var sample := low * (1.0 - t) * volume
+		var int16 := int(clampf(sample, -1.0, 1.0) * 32767.0)
+		data.encode_s16(i * 2, int16)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func _build_sweep(
+	start_freq: float, end_freq: float, duration: float, volume: float
+) -> AudioStreamWAV:
+	# A gentle upward sine sweep — the little "hup" of a jump, never shrill.
+	var sample_rate := 22050
+	var num := int(duration * sample_rate)
+	var data := PackedByteArray()
+	data.resize(num * 2)
+	var phase := 0.0
+	for i in range(num):
+		var t := float(i) / float(num)
+		var freq := lerpf(start_freq, end_freq, t)
+		phase += TAU * freq / float(sample_rate)
+		var env := sin(PI * t)
+		var sample := sin(phase) * env * volume
+		var int16 := int(clampf(sample, -1.0, 1.0) * 32767.0)
+		data.encode_s16(i * 2, int16)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = data
+	return wav

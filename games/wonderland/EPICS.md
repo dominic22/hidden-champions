@@ -170,7 +170,7 @@ soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
   - Scope: wind, birdsong, brook per the design doc's zone audio beats,
     layered under the beat.
   - Acceptance: Reviewer check; headless smoke clean.
-- [ ] **Movement SFX** · owner: senior acoustic designer · status: todo
+- [ ] **Movement SFX** · owner: senior acoustic designer · status: review
   - Scope: footsteps, jump, land — soft, never shrill.
   - Acceptance: `tests/test_player_movement.gd` PASS (behavior unchanged);
     Reviewer check.

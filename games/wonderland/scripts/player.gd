@@ -10,6 +10,8 @@ signal landed
 const FIREBALL_SCENE := preload("res://scenes/wonders/fireball.tscn")
 const DUST_PUFF := preload("res://scripts/dust_puff.gd")
 
+const STEP_INTERVAL := 0.26
+
 @export var run_speed := 230.0
 @export var acceleration := 1800.0
 @export var deceleration := 2200.0
@@ -34,6 +36,7 @@ var _airborne := false
 var _squash := 0.0
 var _squash_tween: Tween
 var _shoot_timer := 0.0
+var _step_timer := 0.0
 
 @onready var _visual: Node2D = $LumiVisual
 
@@ -51,6 +54,7 @@ func _physics_process(delta: float) -> void:
 			_airborne = false
 			landed.emit()
 			_spawn_dust_puff()
+			Audio.play_land()
 		move_and_slide()
 		_compose_visual_scale()
 		return
@@ -68,6 +72,15 @@ func _physics_process(delta: float) -> void:
 			landed.emit()
 			_punch_squash(-0.35)
 			_spawn_dust_puff()
+			Audio.play_land()
+		# Footsteps while running, silent when easing to a stop.
+		if absf(velocity.x) > 50.0:
+			_step_timer -= delta
+			if _step_timer <= 0.0:
+				_step_timer = STEP_INTERVAL
+				Audio.play_footstep()
+		else:
+			_step_timer = 0.0
 	else:
 		_airborne = true
 		_coyote_timer -= delta
@@ -83,6 +96,7 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer_timer = 0.0
 		jumped.emit()
 		_punch_squash(0.25)
+		Audio.play_jump()
 
 	if Input.is_action_just_released(&"jump") and velocity.y < 0.0:
 		velocity.y *= jump_cut_multiplier
