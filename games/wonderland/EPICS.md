@@ -127,12 +127,21 @@ Maps to README "Art pass".
     each platform's world position — deterministic, hand-placed feel.
     All five terrain users (main ground, three grove platforms, Bloomstone
     puzzle ground) get it from the one script.
-- [ ] **Parallax & sky kit** · owner: senior graphic designer · status: todo
+- [ ] **Parallax & sky kit** · owner: senior graphic designer · status: review
   - Scope: rolling haze-tinted hills, drifting clouds, soft gradient light
     per `visuals/pass-1-storybook/05-world.png`, replacing the two hard-edge
     `Polygon2D` hill layers.
   - Acceptance: Reviewer check vs `visuals/pass-1-storybook/05-world.png`;
     headless smoke clean.
+  - Landed: `scripts/painted_hills.gd` replaces both `Polygon2D` hill
+    layers — sine-sum ridge profiles (all wavelengths divide the band, so
+    the hills wrap seamlessly under parallax mirroring), a warm haze glow
+    along the ridge, an opaque body with translucent depth washes ramping
+    toward the base, and a tree-line speckle (spacing divides the band
+    exactly). The reference is a four-vignette collage with no croppable
+    sky strip, so the paint is code-drawn to its style. The existing
+    drifting clouds and gradient sky stay. Level smoke clean; screenshot
+    probe confirms the tone ramp (A8BFA1 ridge → 64845F base).
 - [ ] **Painted puzzle & pickup props** · owner: senior graphic designer · status: todo
   - Scope: boulder, rune plinth, vine gate per
     `visuals/05-puzzle-strength.png`; wonder flowers per `visuals/04-wonders.png`;
