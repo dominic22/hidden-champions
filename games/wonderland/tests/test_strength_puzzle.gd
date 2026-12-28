@@ -2,7 +2,8 @@ extends SceneTree
 ## Headless test for the Garden Gatekeeper puzzle:
 ## (a) a Strength push moves the boulder, (b) without Strength it barely
 ## budges, (c) the boulder resting on the plinth opens the gate.
-## Run: godot --headless --path games/wonderland --fixed-fps 60 -s res://tests/test_strength_puzzle.gd
+## Run: godot --headless --path games/wonderland --fixed-fps 60
+##      -s res://tests/test_strength_puzzle.gd
 
 const ASSEMBLY := "res://scenes/puzzle/garden_gatekeeper.tscn"
 const PLAYER_SCENE := "res://scenes/player/player.tscn"
@@ -41,8 +42,7 @@ func _run() -> void:
 	_check(pushed, "(a) strength push advances the boulder")
 
 	# (b) No Strength: same contact, the boulder stays under 8 px.
-	gs.active_wonder = &""
-	gs.wonder_remaining = 0.0
+	gs.end_wonder()
 	boulder.global_position = Vector2(0.0, 484.0)
 	boulder.linear_velocity = Vector2.ZERO
 	boulder.angular_velocity = 0.0

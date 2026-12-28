@@ -21,6 +21,14 @@ func start_wonder(wonder: StringName, duration: float) -> void:
 	wonder_started.emit(wonder)
 
 
+func end_wonder() -> void:
+	if active_wonder == &"":
+		return
+	active_wonder = &""
+	wonder_remaining = 0.0
+	wonder_ended.emit()
+
+
 func _process(delta: float) -> void:
 	if active_wonder == &"":
 		return
