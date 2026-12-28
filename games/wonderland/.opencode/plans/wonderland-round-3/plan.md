@@ -10,8 +10,10 @@ Hollow and a Long Meadow finale gauntlet — plus a code-drawn ambience pass (tr
 butterflies/fireflies, more clouds), interactive props, and a difficulty-curve rewrite of
 `docs/level-01-design.md`. Two user decisions shape all of it: **wonders become
 permanent** ("effects shouldn't have a time limit") and **there are no timers anywhere**
-— no wonder countdown, no torch burn-out. The painted-PNG art path stays user-gated
-exactly as-is; only the contract doc grows rows for the new props.
+— no wonder countdown, no torch burn-out. The 2026-12-28 plan gate then resolved all
+eleven open questions — ten approved as proposed, one amendment: **the Brambling gains
+stomping** (a second kill verb beside the Embers fireball). The painted-PNG art path
+stays user-gated exactly as-is; only the contract doc grows rows for the new props.
 
 ## Non-goals
 
@@ -22,9 +24,10 @@ exactly as-is; only the contract doc grows rows for the new props.
   reworded honestly for the new fall cost, not for pits.
 - **No new wonder kinds; the two existing wonders become permanent** (user decision — the
   8 s windows and the HUD countdown are gone; a wonder ends only by switching, death, or
-  restart). No stomping mechanic and no Strength-vs-enemy interaction — Embers stays the
-  only kill verb, so `scripts/player.gd`'s movement tuning stays untouched (its 5 pinned
-  checks hold).
+  restart). **Two kill verbs (2026-12-28 gate amendment):** the Embers fireball and the
+  stomp; Strength never interacts with critters (no bonk). `scripts/player.gd` gains
+  only the stomp-bounce seam (one const + one tiny method, task 6) — its movement tuning
+  stays untouched (the 5 pinned checks hold).
 - **No countdown clocks anywhere** (user decision): no torch burn-out timers — the
   Lantern Hollow's round-3 depth is the west→east order chain, not a clock. The moving
   platforms' sine phase and the crumbling ledges' touch→regen cycles are platforming
@@ -98,7 +101,8 @@ into feature tasks (the torch-light cue already reuses the flame crackle — the
 snuff cue reuses it again); placements pinned in `test_level_flow.gd`'s dict; the tuning
 protocol (±4 px inside the band, doc + plan amended in the same commit).
 
-## Settled design decisions (the forks, grounded)
+## Settled design decisions (the forks, grounded; confirmed at the 2026-12-28 user
+gate — ten questions approved as proposed, one amendment: stomping added to decision 5)
 
 1. **Hearts — 3, text pill, one damage API.** `GameState` gains `hearts := 3`,
    `max_hearts := 3`, `hearts_changed` + `player_died` signals, `lose_heart()` /
@@ -106,8 +110,8 @@ protocol (±4 px inside the band, doc + plan amended in the same commit).
    pinned in `test_completion`, whose restart check folds into task 3, 12 → 13 ok).
    HUD: a `HeartsLabel` pill ("Hearts: %d") at
    `offset_left 190, offset_top 24` beside the records pill, same rounded skin (the
-   ♥-glyph alternative is rejected: default-font coverage risk on the web path — open
-   question 1). Damage interface: hazards/enemies call `player.take_damage(source_x)` —
+   ♥-glyph alternative is rejected: default-font coverage risk on the web path;
+   approved as proposed at the gate — question 1). Damage interface: hazards/enemies call `player.take_damage(source_x)` —
    the player owns i-frames (`INVULN_TIME 1.0 s`, sine-flicker on `LumiVisual.modulate.a`,
    deterministic) + hurt knockback (`KNOCKBACK_X 180` away from the source,
    `KNOCKBACK_Y −260` pop). `GameState.lose_heart()` emits `player_died` at 0; the player
@@ -136,21 +140,40 @@ protocol (±4 px inside the band, doc + plan amended in the same commit).
    lantern if alive, or the death flow if not (which also restores to 3 — dying is the
    full reset, intended). `test_level.gd`'s spawn-respawn assertion survives: with no
    lantern touched the point is still the spawn.
-5. **Enemy — one kind, the Brambling.** A round mossy bramble-ball (deep sage body, dark
-   thorn spikes, blinking cream eyes — the thorn gate's language, phase-locked waddle
-   bob). `CharacterBody2D` + hurt `Area2D` (r 16) polling overlapping player bodies each
-   physics frame (re-triggers after i-frames; the player's guard makes it a no-op
-   mid-i-frames). Ground patrol at 60 px/s between `spawn_x ± patrol_half`, flip at
-   extents or walls. Contact = `take_damage(critter.x)`. **Killable by fireball only**:
-   `fireball.gd` gains a `critter` group branch — `body.die()`, **ball spent** (no
-   pierce; consistent with thorn/torch spending). **No stomping, no Strength bonk** —
-   Embers is the only kill verb, jumping is the dodge (and MeadowHop1 teaches
-   platform-dodging). `die()`: dead flag + collision off + fade/shrink tween (stays
-   node-alive) + pop cue; `reset()` on player death revives it at its spawn — enemies
-   respawn on death (each attempt is fresh). With permanent Embers (decision 16) every
-   critter east of a flower is snipeable from range — **dodge-or-kill is the enemy
-   model**; the pre-swap stretches (zone 3 before any flower, zone 7's approach before
-   `EmbersFlower7`) are dodge-only by geometry.
+5. **Enemy — one kind, the Brambling — two kill verbs (gate amendment: stomping
+   added).** A round mossy bramble-ball (deep sage body, dark thorn spikes, blinking
+   cream eyes — the thorn gate's language, phase-locked waddle bob).
+   `CharacterBody2D` + hurt `Area2D` (CircleShape2D r 16, offset to local (0, −8)
+   toward the head) polling overlapping player bodies each physics frame, branching
+   **stomp before damage** (damage re-triggers after i-frames; the player's guard
+   makes it a no-op mid-i-frames). **The stomp — deterministic and frame-exact:** the
+   overlapping player is falling (`velocity.y > 0.0`) AND its capsule bottom is
+   above the critter's centerline → `die()` (the shared squash/fade death + pop cue)
+   + `player.stomp_bounce()` sets `velocity.y = STOMP_BOUNCE (−300 → 30 px apex)` in
+   the stomp frame — the only new seam in `player.gd`, no tuning touched. The
+   head-offset is what makes it race-free: the hurt circle's overlap begins 12 px
+   before a falling capsule can touch the body (circle top = center − 24 vs body top
+   = center − 12), so the player is always classified while genuinely falling —
+   landing on the body can never zero the velocity condition first (the game's
+   fastest stomp-relevant fall ≈ 8 px/frame < the 12 px pre-contact band).
+   **Anything else is contact damage:** `take_damage(critter.x)` (i-frames apply; the
+   stomp branch needs none — landing on a critter always kills); a ground walk-in
+   may read mid-gravity `velocity.y > 0` but its capsule bottom sits below the
+   centerline → damage. **The fireball (unchanged):** `fireball.gd` gains a `critter`
+   group branch — `body.die()`, **ball spent** (no pierce; consistent with
+   thorn/torch spending). **Strength never interacts** (no bonk); jumping and
+   platforms remain the dodge (MeadowHop1 teaches platform-dodging — and is the
+   stomp perch, task 10). Ground patrol at 60 px/s between `spawn_x ± patrol_half`,
+   flip at extents or walls. `die()`: dead flag + collision off + fade/shrink tween
+   (stays node-alive) + pop cue; `reset()` on player death revives it at its spawn —
+   enemies respawn on death (each attempt is fresh). With permanent Embers (decision
+   16) every critter east of a flower is also snipeable from range — **dodge-or-kill
+   is the enemy model: the stomp free, the fireball ranged**; the pre-flower
+   stretches (zone 3 before any flower, zone 7's approach before `EmbersFlower7`)
+   are stomp-or-dodge, never defenseless. **Honest difficulty note:** the stomp is
+   the free kill verb — no Embers needed — so encounters land slightly easier than
+   the fireball-only design; the ramp compensates via placement/counts exactly as
+   already planned (decision 13's distribution stands).
 6. **Hazards — permanent on-ground bramble patches, not burnable.** `Area2D`
    (rect `patch_width × 20` on the ground band, shape duplicated + resized per instance)
    polling overlapping players each physics frame: one heart + knockback away from the
@@ -164,9 +187,14 @@ protocol (±4 px inside the band, doc + plan amended in the same commit).
    1/60 headless → frame-exact; never `Time.get_ticks_msec()`); `sync_to_physics` carries
    riders. Zone 6: **Ferry1** (3983, 393), amplitude (55,0), period 5 — replaces StepsP2
    (same catch height, top 383). Zone 9: **GauntletElevator** (5700, 428), amplitude
-   (0,40), period 5 — top oscillates 378…458: the ground catch (rise 42) exists only at
-   the low phase — the round's phase-locked hop; Crumble9 (top 373) is unreachable from
-   the ground (rise 127 > band), so the elevator is structurally required. The sine phase
+   (0,26), period 5 — top oscillates 392–444: the ground catch (rise 56) exists only
+   near the low phase — the round's phase-locked hop; at its lowest the platform's
+   bottom (464) clears both a walking player's head (468, 4 px) and the field
+   critter's body top (476, 12 px) — the amp-40 draft overlapped both (a correction
+   folded with the gate update: the stomp's hurt-circle offset exposed the geometry);
+   Crumble9 (top 373) is unreachable from the ground (rise 127 > band) and from the
+   elevator's low phase (rise 71 > 67.5), so the ride up is structurally required.
+   The sine phase
    is platforming rhythm, NOT a countdown clock (decision 17).
 8. **Crumbling platforms — deterministic from first touch, regen.** StaticBody2D 140×30 +
    `TerrainVisual` + a top-strip Touch `Area2D` (140×8): player stands → 0.8 s shake
@@ -219,15 +247,17 @@ protocol (±4 px inside the band, doc + plan amended in the same commit).
     Z9:1 (the field rider); patches Z3:1, Z4:1, Z9:1 field. Late-ramp difficulty grows
     via precision + the order-chain door + the gauntlet rather than enemy count — the
     Hollow (torch flight lines) and the completion corridor (5770–5900) are structurally
-    critter-free (open question 5 offers the churn-heavy alternative). With permanent
-    Embers the zone-4 pair textures the swap: pre-`EmbersFlower` the critters are
-    dodge-only (Strength can't touch them), post-swap the second becomes killable.
+    critter-free (the 2026-12-28 gate approved this distribution — question 5). With
+    permanent Embers the zone-4 pair textures the swap: pre-`EmbersFlower` the critters
+    are stomp-only (Strength can't touch them, no fireball yet), post-swap the fireball
+    adds the ranged kill on top of the stomp.
 14. **Playtime & DoD:** target ~12–18 min first run (~7–9 repeat); MVP DoD gains
     "hearts + lanterns: a death costs a checkpoint, never progress" and "zero clocks
     anywhere — wonders permanent, no torch timers". The README Vision line "No timers,
     no fail-state pressure" is now half-stale — round 3 adds hearts (fail-state
-    pressure, the kind kind) while removing every clock; the reword (open question 9)
-    must reflect BOTH truths honestly.
+    pressure, the kind kind) while removing every clock; the reword (approved
+    verbatim at the gate — question 9; lands with task 2) must reflect BOTH truths
+    honestly.
 15. **Audio (folded into feature tasks, round-2 precedent):** `play_hurt`
     (`_build_sweep(320→160)`) + `play_death` (`_build_sweep(220→70, 0.5 s)`) in task 3;
     `play_checkpoint` (`_build_note_seq` G4→D5) in task 5; `play_critter_pop`
@@ -254,8 +284,8 @@ protocol (±4 px inside the band, doc + plan amended in the same commit).
     **The moving platforms' sine phase and the crumbling ledges' touch→shake→regen
     cycles are platforming physics the user explicitly requested for difficulty — they
     are NOT countdown clocks and stay; no later pass "fixes" them.** The README Vision
-    reword (open question 9) states both truths: hearts exist (kind ones), clocks are
-    gone.
+    reword (approved at the gate — question 9; lands with task 2) states both truths:
+    hearts exist (kind ones), clocks are gone.
 
 ## Task breakdown (one commit each; 18 tasks — systems before the level reworks that
 consume them; all `backend` — game code and docs, no ui/ design cycle; every task's
@@ -268,7 +298,9 @@ commit flips its EPICS item and stages new `.uid` files)
   `test_completion` restart-check fold, 12 → 13 ok), "Round-3 permanent wonders — no
   expiry, no countdown" (task 4, the `test_wonder` switching rewrite; notes the user
   decision), "Round-3 checkpoint lanterns + fall-out respawn + flower regrow" (task 5,
-  `test_checkpoints`), "Round-3 Brambling enemy" (task 6, `test_brambling`), "Round-3
+  `test_checkpoints`), "Round-3 Brambling enemy" (task 6, `test_brambling`; scope
+  notes the two kill verbs — Embers fireball with the ball spent, and the stomp with
+  the player bounce — the gate amendment), "Round-3
   bramble patches" (task 7, `test_brambles`), "Round-3 moving platforms" (task 8,
   `test_moving_platform`), "Round-3 crumbling platforms" (task 9, `test_crumbling`),
   "Round-3 zone ramp 3–4" (tasks 10–11), "Round-3 Tinderwood rework — ferry + crumbling
@@ -311,16 +343,19 @@ commit flips its EPICS item and stages new `.uid` files)
     and crumble regen cycles are physics, not clocks; they stay.
   - **Difficulty curve section:** per-zone ramp table — Z1–2 gentle; Z3 first hazards
     (Brambles1 1370–1430 + Brambling1 1150–1300, MeadowHop platforms as the dodge
-    route); Z4 hazard under Embers (Brambles2 2960–3020 + Brambling2 2600–2720 +
-    Brambling3 3380–3520) + BloomstoneHop, and the swap texture (dodge-only before the
-    Embers flower, killable after); Z6 precision (Ferry1 + Crumble1 replace StepsP2/P3
+    route and the stomp perch); Z4 hazard under Embers (Brambles2 2960–3020 +
+    Brambling2 2600–2720 + Brambling3 3380–3520) + BloomstoneHop, and the swap texture
+    (stomp-only before the Embers flower — the fireball adds the ranged kill after);
+    Z6 precision (Ferry1 + Crumble1 replace StepsP2/P3
     at identical numbers; the crumble is the descent; **P1's rise corrected 58 → 57**);
     Z7 the guard (4315–4385, reach 4401 — 11 px clear of the gates-test settle) before
     the sequential puzzle; Z8 the order-chain door (pips 1–4, catch-and-snuff, latch;
     permanent Embers + regrow keep it lock-free); Z9 the gauntlet (BrambleField
-    5660–5750 with Brambling5 riding it, GauntletElevator (5700,428) amp (0,40)/period 5,
-    Crumble9 (5830,388), Record9 (5820,343), Perch removed and why, the on-ledge
-    completion at x≈5880, and the honest note that the brave ground route costs hearts).
+    5660–5750 with Brambling5 riding it, GauntletElevator (5700,428) amp (0,26)/period 5
+    (the low phase clears both the critter and a walking head — the ground lane never
+    blocks), Crumble9 (5830,388), Record9 (5820,343), Perch removed and why, the
+    on-ledge completion at x≈5880, and the honest note that the brave ground route
+    costs hearts).
   - **Checkpoints & hearts section:** 3 hearts; i-frames 1.0 s + knockback; lantern
     placements CP1–CP6 (1050/2850/3650/4445/5020/5600, node y 470); refill on touch +
     on death; eastward-only respawn point; fall-out = 1 heart; flower regrow on death.
@@ -335,11 +370,11 @@ commit flips its EPICS item and stages new `.uid` files)
   - **Placements table:** all new nodes with exact numbers (the table in this plan);
     Record9's move; the wonder-flower respawn note. **Playtime:** ~12–18 / ~7–9.
   - **"How it's tested":** the 8 new test files + the rewritten traversal/lantern_door
-    + the `test_wonder` switching check. **README Vision reword** per open question 9
-    (proposed wording in the plan; the doc references it, the README edit itself lands
-    with this task pending the question's approval).
-- **Files:** `docs/level-01-design.md`, `README.md` (Vision line only, pending open
-  question 9's approval — the task records the reword and the doc references it)
+    + the `test_wonder` switching check. **README Vision reword — approved verbatim at
+    the gate (question 9):** "No clocks anywhere — wander at your own pace. Hearts
+    are few and lanterns are kind: a mistake costs a moment, never the run." (the
+    README edit lands with this task; the design doc references the decision).
+- **Files:** `docs/level-01-design.md`, `README.md` (the approved Vision reword only)
 - **Commit:** `docs(wonderland): overhaul level 01 design for round 3`
 - **test_baseline_change:** none.
 - **Done-check:** `grep -c "Checkpoint\|Brambling\|Brambles" docs/level-01-design.md` ≥
@@ -463,37 +498,70 @@ commit flips its EPICS item and stages new `.uid` files)
   `test_level_flow` 22 ok; `test_level` still exits 0; suite green; gates clean; EPICS
   flip.
 
-### Task 6 — the Brambling enemy
-- **What:** the round's one enemy kind, wired into fireball routing + death resets.
+### Task 6 — the Brambling enemy (two kill verbs: fireball + stomp)
+- **What:** the round's one enemy kind, wired into fireball routing, the stomp seam
+  and death resets (gate amendment: stomping added).
 - **Steps:** new `scripts/brambling.gd` (CharacterBody2D, group `critter`; exports
   `speed := 60.0`, `patrol_half := 60.0`; `_spawn_x` captured at `_ready`; `_dir`;
   `is_dead`; `_physics_process`: gravity, patrol between extents (flip at bounds or
-  `is_on_wall`), move_and_slide; hurt `Area2D` child polls overlapping bodies → player
-  → `take_damage(global_position.x)`; `die()`: `is_dead`, both collision shapes off
-  (`set_deferred`), shrink+fade tween → invisible, `play_critter_pop`; `reset()`
-  revive at spawn. `scenes/critters/brambling.tscn` (CircleShape2D r 12 + hurt
-  CircleShape2D r 16). `_draw`: mossy round body (sage cascade, lit crescent), dark
-  thorn spikes around the crown, two eyes with a deterministic blink, waddle bob
-  phase-locked to its own x. `scripts/fireball.gd`: in `_on_body_entered`, before the
-  fall-through — `if body.is_in_group("critter"): body.die(); queue_free(); return`
-  (ball spent, no pierce). `scripts/level.gd`: `_reset_critters()` in the death flow
+  `is_on_wall`), move_and_slide; hurt `Area2D` child — CircleShape2D r 16 at local
+  (0, −8), toward the head — polls overlapping player bodies each physics frame with
+  the **stomp-before-damage branch**: stomp = `body.velocity.y > 0.0` AND the
+  player's capsule bottom above the critter's centerline → `die()` +
+  `player.stomp_bounce()`; any other overlap → `take_damage(global_position.x)`
+  (i-frames apply; the stomp branch needs none); the head offset is load-bearing:
+  overlap begins 12 px before a falling capsule can touch the body (circle top =
+  center − 24 vs body top = center − 12), so the stomp is always classified while
+  the player is still falling — landing on the body can never zero the velocity
+  condition first (decision 5's race-free argument); `die()`: `is_dead`, both
+  collision shapes off (`set_deferred`), shrink+fade tween → invisible,
+  `play_critter_pop` (shared by both kill verbs — no new cue); `reset()` revive at
+  spawn. `scenes/critters/brambling.tscn` (CircleShape2D r 12 + the offset hurt
+  CircleShape2D r 16 — the horizontal reach is unchanged by the vertical offset, so
+  task 13's 4401/4412 clearance numbers stand). `_draw`: mossy round body (sage
+  cascade, lit crescent), dark thorn spikes around the crown, two eyes with a
+  deterministic blink, waddle bob phase-locked to its own x. `scripts/player.gd`:
+  the stomp's one seam — `const STOMP_BOUNCE := -300.0` (30 px apex at gravity 1500)
+  before vars (gdlint) + `func stomp_bounce() -> void: velocity.y = STOMP_BOUNCE`;
+  no tuning change, none of the 5 pinned movement checks touched; the only caller
+  is the critter's stomp branch, and a locked player (`is_dead`/`is_completed`) is
+  settled at zero velocity, so the seam cannot fire for them.
+  `scripts/fireball.gd`: in `_on_body_entered`, before the fall-through —
+  `if body.is_in_group("critter"): body.die(); queue_free(); return` (ball spent,
+  no pierce). `scripts/level.gd`: `_reset_critters()` in the death flow
   (`get_tree().get_nodes_in_group("critter")` → `reset()`). Audio:
-  `play_critter_pop` (`_build_thud(0.06, 0.22, 0.3)`). New `tests/test_brambling.gd`
-  (synthetic: ground + critter + player): (a) patrol — moves ≥ 10 px and turns around
-  within its bounds (small `patrol_half` export set by the test); (b) walking into it
-  costs a heart + knockback; (c) a fireball kills it AND the ball is freed (spent, no
-  pierce); (d) the dead critter no longer damages (walk over the spot — hearts
-  unchanged). No level placements yet (zone tasks place them).
+  `play_critter_pop` (`_build_thud(0.06, 0.22, 0.3)`); the stomp kill reuses it. New
+  `tests/test_brambling.gd` (synthetic: ground + critter + player; `critter.reset()`
+  + `gs.restore_hearts()` between the damage/kill checks so each starts from 3
+  hearts, live critter): (a) patrol — moves ≥ 10 px and turns around within its
+  bounds (small `patrol_half` export set by the test); (b) walking into it costs a
+  heart + knockback — the not-a-stomp ground case (capsule bottom below the
+  centerline → damage regardless of mid-gravity velocity jitter); (c) a fireball
+  kills it AND the ball is freed (spent, no pierce); (d) the dead critter no longer
+  damages (walk over the spot — hearts unchanged); (e) the stomp — teleport 40 px
+  above with `velocity.y = 100.0` (already falling — immune to the player/critter
+  physics order), fall on → critter `is_dead` AND hearts still 3 AND the player
+  bounced (`velocity.y < 0.0` the frame after — the branch flipped a fall into an
+  upward bounce; a misclassification would instead have cost a heart); (f) a rising
+  touch is NOT a stomp — teleport overlapping from the side with
+  `velocity.y = -450.0` → heart lost, critter alive (the same branch also guards
+  the falling side-touch: capsule bottom below the centerline). No level placements
+  yet (zone tasks place them).
 - **Files:** `scripts/brambling.gd` (new), `scenes/critters/brambling.tscn` (new),
-  `scripts/fireball.gd`, `scripts/level.gd`, `scripts/audio.gd`,
+  `scripts/player.gd`, `scripts/fireball.gd`, `scripts/level.gd`, `scripts/audio.gd`,
   `tests/test_brambling.gd` (new)
-- **test_baseline_change (genuine):** `test_brambling` NEW — 4 ok-lines. `test_fireball`
-  stays 4 (no critters in its synthetic scene; the routing change is pinned where it
-  is exercised — `test_brambling` (c) on a real critter scene).
-- **Commit:** `feat(wonderland): add the brambling enemy`
-- **Done-check:** `test_brambling` exits 0 printing `BRAMLING PASS` with 4 ok;
-  `test_fireball` 4 ok unchanged; suite green; gates clean; EPICS flips (E1 enemy +
-  E4 cues items).
+- **test_baseline_change (genuine):** `test_brambling` NEW — 6 ok-lines (old → new:
+  4 → 6 — the gate's stomp amendment added (e) the stomp+bounce check and (f) the
+  not-a-stomp rising touch before the task ever ran). `test_fireball` stays 4 (no
+  critters in its synthetic scene; the routing change is pinned where it is
+  exercised — `test_brambling` (c) on a real critter scene).
+  `test_player_movement` stays 5 — the bounce seam adds one const + one method, no
+  tuning change, no pinned assertion touched.
+- **Commit:** `feat(wonderland): add the brambling enemy with stomp kills`
+- **Done-check:** `test_brambling` exits 0 printing `BRAMLING PASS` with 6 ok (run 3×
+  — the stomp classification is order-immune and now pinned); `test_player_movement`
+  5 ok unchanged; `test_fireball` 4 ok unchanged; suite green; gates clean; EPICS
+  flips (E1 enemy + E4 cues items).
 
 ### Task 7 — bramble patches
 - **What:** the ground hazard zones.
@@ -567,7 +635,8 @@ commit flips its EPICS item and stages new `.uid` files)
   (1400, 490), `patch_width 60` → spans 1370–1430 (jumpable); `Brambling1` at
   (1225, 488), `patrol_half 75` → patrols 1150–1300; `MeadowHop1` 140×20 at
   (1225, 450) top 440 — directly over the patrol, 8 px walk-under, the safe dodge
-  route (rise-60 hop, the Perch precedent); `MeadowHop2` 140×20 at (1700, 450).
+  route and the stomp perch (drop from it onto Brambling1 — the free kill; rise-60
+  hop, the Perch precedent); `MeadowHop2` 140×20 at (1700, 450).
   StaticBody2D + `TerrainVisual` children like the Perch. `test_level_flow.gd`: add
   the four placements → 26 ok. `test_checkpoints.gd`: add the level-scene revive check
   (+1): kill Brambling1 with a fireball, die by damage, respawn → Brambling1 alive at
@@ -594,8 +663,9 @@ commit flips its EPICS item and stages new `.uid` files)
   `test_checkpoints.gd`: +2 — (g) a KILL_Y fall after touching CP2 respawns at CP2;
   (h) walking back west and re-touching CP1 does NOT move the point back (fall again
   → still CP2) — the eastward-only rule pinned. With permanent wonders the pair also
-  teaches the swap (decision 13): pre-`EmbersFlower` the critters are dodge-only
-  (Strength holds), post-swap the second is killable — no code needed, a doc note.
+  teaches the swap (decision 13): pre-`EmbersFlower` the critters are stomp-only
+  (Strength holds, no fireball yet), post-swap the fireball adds the ranged kill on
+  top of the stomp — no code needed, a doc note.
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_level_flow.gd`,
   `tests/test_checkpoints.gd`
 - **test_baseline_change (genuine):** `test_level_flow` 26 → 31 ok (+5 placements:
@@ -727,9 +797,14 @@ commit flips its EPICS item and stages new `.uid` files)
   5770 stay 20 px clear; `test_lantern_door`'s (d) window (5590, 5660) stays valid);
   `Brambling5` at (5705, 488) `patrol_half 40` → rides the field 5665–5745
   (critters are bramble-immune — thematic); `GauntletElevator` (instance of
-  `moving_platform.tscn`) at (5700, 428), `amplitude (0, 40)`, `period 5.0` →
-  column 5650–5750 hovering over the field, top oscillating 378–458 — the ground
-  catch (rise 42) exists only at the low phase; `Crumble9` (instance of
+  `moving_platform.tscn`) at (5700, 428), `amplitude (0, 26)`, `period 5.0` →
+  column 5650–5750 hovering over the field, top oscillating 392–444 — the ground
+  catch (rise 56) exists only near the low phase (and from the low top Crumble9's
+  rise is 71 > 67.5: the ride up is required); the platform's bottom at its lowest
+  (464) clears a walking player's head (468) by 4 px and the field critter's body
+  top (476) by 12 px — the amp-40 draft overlapped both (a correction folded with
+  the gate update: the stomp's hurt-circle offset exposed the geometry);
+  `Crumble9` (instance of
   `crumbling_platform.tscn`) at (5830, 388) → span 5760–5900, top 373 (unreachable
   from the ground: rise 127 > band; a 10 px gap from the elevator's east extreme,
   no collision overlap at any phase); `Checkpoint6` at (5600, 470) (post-room between
@@ -740,8 +815,8 @@ commit flips its EPICS item and stages new `.uid` files)
   her; the east drop is flavor, not the trigger). `tests/test_traversal.gd`: remove
   (f)/(g) (the Perch is gone — genuine) → 5 ok. New `tests/test_gauntlet.gd`:
   (a) open the lantern door fast (four flight-line balls, in order), settle at
-  (5615, 484), poll the elevator's low phase (`position.y >= 466`), run east + jump →
-  land on the elevator's top; (b) ride to the high phase (`position.y <= 390`), run
+  (5615, 484), poll the elevator's low phase (`position.y >= 450`), run east + jump →
+  land on the elevator's top; (b) ride to the high phase (`position.y <= 406`), run
   east + jump → land on Crumble9; (c) run east and collect Record9 (records == 1)
   inside the crumble window; (d) run east along the ledge → `GameState.is_completed`
   within 90 frames (the band catches the sprint on the ledge — decision 11).
@@ -826,7 +901,8 @@ commit flips its EPICS item and stages new `.uid` files)
   (same table shape: file, canvas, anchor, what stays code-drawn) and extend the
   delivery checklist:
   - `props/brambling.png` 96×96, centered — the round body (~r 12) on the origin;
-    blink, waddle bob and the death poof stay code-drawn (the sprite rides the node).
+    blink, waddle bob and the death poof (shared by both kill verbs) stay code-drawn
+    (the sprite rides the node).
   - `props/bramble_patch.png` 128×32, **seamless horizontally** (tiles across
     `patch_width` via `draw_texture_rect` tile=true); ember dots stay code-drawn.
   - `props/checkpoint_lantern.png` 48×96 — post + housing only, canvas bottom →
@@ -878,16 +954,29 @@ commit flips its EPICS item and stages new `.uid` files)
   with the max-jump graze noted above.
 - **Fireball-eating enemies:** a critter in a torch lane eats the shot. The Hollow
   (5060–5570) is critter-free and patch-free for exactly this reason; the two
-  zone-4 critters sit outside the 2900–3150 flight corridor. With permanent Embers
-  the player can always shoot — snipeable critters are the accepted model
-  (decision 5); the precision systems, not kill-verb scarcity, carry the ramp.
+  zone-4 critters sit outside the 2900–3150 flight corridor. Two kill verbs
+  (decision 5): every critter is stompable for free (the gate amendment) and, with
+  permanent Embers, every critter east of a flower is also snipeable — encounters
+  land slightly easier than the fireball-only design, and the ramp's placements and
+  precision systems, not kill-verb scarcity, carry it. **Stomp mechanics:** the hurt
+  circle (r 16, offset (0,−8) toward the head) overlaps a falling capsule 12 px
+  before body contact is possible (circle top = center − 24 vs body top =
+  center − 12), so the classification always happens mid-fall — at the game's
+  fastest stomp-relevant fall (≈ 8 px/frame) the pre-contact band still spans ≥ 1
+  poll frame, regardless of the player/critter `_physics_process` order in the
+  scene tree; `die()` defers its shape-off, so the bounce (30 px apex,
+  `STOMP_BOUNCE −300`) never clips; the bounce apex sits far under the unjumpable
+  jump apex 67.5 (MARGIN 25 and band-top 50 pins stand), and the ≥ 25 px
+  critter-vs-settle clearance keeps critters away from gates anyway; a locked player
+  (`is_dead`/`is_completed`) is settled at zero velocity, so the stomp branch cannot
+  fire during death or completion.
 - **Frame budgets (all ≤ 900):** traversal ~710 (poll windows dominate: worst-case
   150 frames per ferry phase); gauntlet ~760 (elevator low-poll 150 + high-ride
   150); lantern_door ~450 worst case (the burn-out waits never existed;
   `_wait_spent` early-breaks dominate); torch_chain ~80; wonder ~140 (the expiry
-  wait is gone); hearts ~330; checkpoints ~350; brambling/brambles/moving/crumbling
-  ~200–400 each. Release valve before weakening anything: split the file or trim a
-  poll window.
+  wait is gone); hearts ~330; checkpoints ~350; brambling ~350 (the stomp-fall and
+  rising-touch setups), brambles/moving/crumbling ~200–400 each. Release valve
+  before weakening anything: split the file or trim a poll window.
 - **The i-frames economy:** patches re-trigger every ~1 s — the 100 px field costs
   ONE heart when sprinted (0.43 s < 1 s window) — the ground route is light stakes
   by construction; the chain is the no-damage route.
@@ -927,42 +1016,63 @@ commit flips its EPICS item and stages new `.uid` files)
   test_checkpoints (h)); touching a lantern mid-check (e.g. the gates-test settle
   at 4422 near CP4) is harmless — lanterns never damage or block.
 
-## Open questions for the user (plan gate — approve/adjust each)
+## Open questions — RESOLVED at the 2026-12-28 user gate
+
+All 11 were put to the user. **Ten approved exactly as proposed.** **One amendment —
+question 3: the Brambling gains STOMPING** (a second kill verb alongside the Embers
+fireball, which keeps its ball-spent rule; folded into decision 5 and task 6; the
+round's only baseline change from the gate: `test_brambling` 4 → 6 ok). The plan above
+already incorporates every decision — the questions remain below as the record of what
+was asked and what was decided.
 
 1. **Hearts:** 3 hearts; HUD as a "Hearts: 3" rounded pill beside the records pill
    (text, not glyphs — the ♥ glyph is a default-font coverage risk on the web path);
    refill at lanterns + on death, no heart pickups; i-frames 1.0 s with knockback.
    Approve, or prefer glyph/icon hearts?
+   **Resolved: approved as proposed.**
 2. **Checkpoint form:** the wayshrine lantern (unlit → warm glow on touch) at
    (1050/2850/3650/4445/5020/5600) — six lanterns, hearts refill on every touch.
    Approve the form + count, or adjust spacing?
+   **Resolved: approved as proposed.**
 3. **Enemy:** ONE kind — the Brambling (a round bramble-ball critter, dark thorn
    spikes, blinking eyes), ground patrol 60 px/s, contact damage, **fireball-killable
    with the ball spent; no stomping; no Strength interaction** (Embers is the only
    kill verb; jumping/platforms dodge). Approve, or add a stomp?
+   **Resolved: approved with the amendment — ADD STOMPING.** Two kill verbs: the
+   fireball (ball spent, unchanged) and the stomp — a falling player whose capsule
+   bottom is above the critter's centerline kills it with the shared squash/fade and
+   bounces (a small upward velocity set in the stomp frame); every other touch still
+   damages; Strength still never interacts. See decision 5 + task 6;
+   `test_brambling` 4 → 6 ok.
 4. **Hazards & pits:** on-ground bramble patches only — **no pits** (ground stays
    continuous; falls land on ground; KILL_Y edges cost 1 heart + lantern respawn).
    Approve, or do you want true pits in select zones next round?
+   **Resolved: approved as proposed** (no pits this round).
 5. **Enemy density:** critters Z3:1, Z4:2, Z7:1, Z9:1 — honest about the pinned-test
    corridors (the Hollow's torch lanes and the 5770–5900 finale corridor are
    structurally enemy-free). More late-zone enemies would mean genuine test churn —
    accept the distribution, or accept the churn?
+   **Resolved: approved as proposed** (the distribution stands).
 6. **Zone 6:** StepsP2 → a moving ferry, StepsP3 → a crumbling ledge at identical
    numbers; the crumble is the descent. Approve the rework?
+   **Resolved: approved as proposed.**
 7. **Zone 8 — the order-chain door:** the four torches light west→east (gold pips
    1–4 on the stands; a wrong-order shot's flame catches and gutters, snuffing the
    lit ones; the door latches open at four). **No timers anywhere.** Approve the
    chain, or prefer decoy torches?
+   **Resolved: approved as proposed** (the chain, not decoys).
 8. **Zone 9 — the Perch is removed** (its geometry is incompatible with the
    gauntlet field; Record9 moves onto the crumbling finale ledge; the finale sprint
    completes ON the ledge — the gate band overlaps its east tip, and the input lock
    settles Lumi there). Approve the Perch's removal?
+   **Resolved: approved as proposed.**
 9. **Playtime & README Vision:** target ~12–18 min first run (~7–9 repeat). Round 3
    adds hearts (fail-state pressure — the kind kind) while removing every clock, so
    the README's "No timers, no fail-state pressure" is half-stale. Proposed reword:
    "No clocks anywhere — wander at your own pace. Hearts are few and lanterns are
    kind: a mistake costs a moment, never the run." Approve the reword, or keep the
    old line with an asterisk?
+   **Resolved: approved as proposed** — the reword lands verbatim with task 2.
 10. **Permanent wonders:** the 8 s windows and the HUD countdown are gone — wonders
     last until replaced, death, or restart. This makes wonder choice the tactical
     resource (the Twin Gates forces Strength over Embers, which makes the Hollow's
@@ -970,8 +1080,11 @@ commit flips its EPICS item and stages new `.uid` files)
     snipeable (dodge-or-kill is the enemy model; precision carries the ramp). If
     you later want kill-pressure back, that's a next-round enemy design
     (shielded/dodge-only critters) — not a timer restore. Approve the model?
+    **Resolved: approved as proposed** (question 3's amendment broadens the
+    "snipeable" line to two kill verbs — decision 5 states the model honestly).
 11. **Names:** the Brambling, wayshrine lanterns, the order-chain door, the Long
     Meadow gauntlet — placeholders; rename freely.
+    **Resolved: approved as proposed** (the placeholders stand).
 
 ## Verification plan (all commands from the game root; gates run after every task
 that touches the listed area)
@@ -991,11 +1104,13 @@ that touches the listed area)
   4, shoot 5, embers_puzzle 8, level_flow 41, completion_trigger 6, completion 13
   (the hearts-reset restart check lands with task 3), lumi_anim 7, gates 20,
   traversal 5, twin_gates 6, lantern_door 7 (the order-chain rewrite lands at task
-  14), hearts 7, checkpoints 8, brambling 4, brambles 4, moving_platform 3,
+  14), hearts 7, checkpoints 8, brambling 6 (the gate's stomp amendment — old → new:
+  4 → 6), brambles 4, moving_platform 3,
   crumbling 3, torch_chain 3, gauntlet 4; level + collectibles bare PASS (level's
   two hidden assertions still hold). The five `start_wonder` call-site tests keep
   their baselines at task 4. Stability runs 3× for traversal, gauntlet,
-  moving_platform. The whole 16-test suite + smoke re-verified green at `64fa69c`
+  moving_platform, brambling (the stomp frame is order-immune and pinned). The whole
+  16-test suite + smoke re-verified green at `64fa69c`
   before the round starts.
 - Smoke (every task): `godot --headless --path . --fixed-fps 60 --quit-after 120 >
   /tmp/smoke.txt 2>&1; echo $?` → 0 and zero `^(SCRIPT ERROR|ERROR):` (never pipe
@@ -1003,7 +1118,8 @@ that touches the listed area)
   `64fa69c`'s capture-autoload removal).
 - Repo hygiene: one commit per task, Conventional Commits scope `wonderland`; never
   push; never stage `review/`; the plan file is git-tracked before task 1 (the
-  round-3 verification + no-timers update lands as its own docs commit) and is
+  round-3 verification + no-timers update and the 2026-12-28 gate fold land as their
+  own docs commits) and is
   amended in-task when physics/build reality disproves a spec (record the
   correction in the same commit, round-2 precedent); EPICS statuses flip in the
   completing commits.
@@ -1021,11 +1137,12 @@ that touches the listed area)
   fresh torches, idempotency, closed-at-three, unjumpable gates elsewhere), (e)'s
   crossing proof flips honestly, and the ~450-frame budget has huge slack — the
   split-file escape hatch stays just in case.
-- **Permanent wonders change the difficulty model:** every critter east of a flower
-  is snipeable and no puzzle can pressure via expiry. The ramp answers with
-  precision systems and the forced-swap chain (decision 16); if the user wants
-  kill-pressure back, that's a next-round enemy design (shields/dodge-only), never a
-  timer restore.
+- **Permanent wonders + the stomp change the difficulty model:** every critter east
+  of a flower is snipeable, and with the gate's stomping amendment every critter is
+  stompable for free — encounters land slightly easier than the fireball-only design.
+  The ramp compensates via placement/counts, precision systems and the forced-swap
+  chain (decisions 5, 13, 16); if the user wants kill-pressure back, that's a
+  next-round enemy design (shields/dodge-only), never a timer restore.
 - **Enemy/patch interference with pinned tests** is the round's sharpest edge — every
   placement carries its clearance numbers (the zone-7 guard's 11 px is the honest
   exception); if a suite test flakes mid-round, the fix is to move the hazard (not
@@ -1039,7 +1156,8 @@ that touches the listed area)
   opaque, the valve is the visual (a brighter next-expected halo), never a clock.
 - **Baseline churn is itemized per task** — every change is a genuine behavior
   change (new placements, the moved record, the removed Perch, the order-chain door,
-  the hearts reset, the permanent-wonders switch); MARGIN 25, band-top 50,
+  the hearts reset, the permanent-wonders switch, the gate's stomp checks); MARGIN
+  25, band-top 50,
   `Records: x/9`, the (f)-first order, the nine-record total and movement's 5 pins
   are never weakened.
 - **Perf headroom:** three new ambient redraw nodes + two movers + five critters +
