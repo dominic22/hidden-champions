@@ -161,7 +161,7 @@ gamefeel ethos, layered onto the shipped systems. Complements the README
 swapped in before sign-off (plan-gate decision). Maps to README "Lofi
 soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
 
-- [ ] **Procedural lofi loop** · owner: senior acoustic designer · status: todo
+- [ ] **Procedural lofi loop** · owner: senior acoustic designer · status: review
   - Scope: dusty piano chords, soft drums, vinyl crackle looping cleanly;
     extends `scripts/audio.gd`.
   - Acceptance: headless smoke clean; Reviewer check — loop is seamless and

@@ -1,13 +1,19 @@
 extends Node
 ## Procedural audio — no binary assets (user-approved at plan gate).
-## Two tiny 16-bit PCM AudioStreamWAV chimes are built in _ready:
-## a bright blip for record pickups, a warmer flourish for wonders.
+## Small 16-bit PCM AudioStreamWAV sounds are built in _ready: pickup and
+## wonder chimes, a fireball whoosh, a flame crackle, and the procedural lofi
+## loop that plays from boot until the produced loop swaps in (E4).
 ## Headless runs use the Dummy audio driver and play silently.
+
+const MUSIC_RATE := 11025
+const MUSIC_BPM := 72.0
+const MUSIC_BARS := 4
 
 var _pickup_player: AudioStreamPlayer
 var _wonder_player: AudioStreamPlayer
 var _fireball_player: AudioStreamPlayer
 var _flame_player: AudioStreamPlayer
+var _music_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -23,6 +29,11 @@ func _ready() -> void:
 	_flame_player = AudioStreamPlayer.new()
 	_flame_player.stream = _build_crackle(0.3, 0.55)
 	add_child(_flame_player)
+	_music_player = AudioStreamPlayer.new()
+	_music_player.stream = _build_lofi_loop()
+	_music_player.volume_db = -3.0
+	add_child(_music_player)
+	_music_player.play()
 
 
 func play_pickup() -> void:
@@ -102,3 +113,120 @@ func _build_chime(base_freq: float, duration: float, volume: float) -> AudioStre
 	wav.stereo = false
 	wav.data = data
 	return wav
+
+
+func _build_lofi_loop() -> AudioStreamWAV:
+	# Four bars of dusty lofi at ~72 BPM (visuals/09-night-lofi.png): soft
+	# jazz pads (Fmaj7 → Em7 → Dm7 → Cmaj7), a mellow kick and brushed
+	# snare, whisper hats, and the vinyl crackle of the medium itself.
+	# Every voice fades to exactly zero at its bar line, so the loop wraps
+	# without a seam. Rendered at a muffled 11025 Hz on purpose — the dust
+	# is the vibe.
+	var beat := 60.0 / MUSIC_BPM
+	var bar_len := beat * 4.0
+	var bar_samples := int(bar_len * MUSIC_RATE)
+	var total := bar_samples * MUSIC_BARS
+	var data := PackedByteArray()
+	data.resize(total * 2)
+
+	# Chord pads: each note is a sine plus a slightly detuned shadow.
+	var chords: Array[Array] = [
+		[174.61, 220.00, 261.63, 329.63],  # Fmaj7
+		[164.81, 196.00, 246.94, 293.66],  # Em7
+		[146.83, 174.61, 220.00, 261.63],  # Dm7
+		[130.81, 164.81, 196.00, 246.94],  # Cmaj7
+	]
+	var rad_per_sample := TAU / MUSIC_RATE
+	for bar_index in range(MUSIC_BARS):
+		var base := bar_index * bar_samples
+		var chord: Array = chords[bar_index]
+		var f0: float = chord[0]
+		var f1: float = chord[1]
+		var f2: float = chord[2]
+		var f3: float = chord[3]
+		var d0 := f0 * 1.003
+		var d1 := f1 * 1.003
+		var d2 := f2 * 1.003
+		var d3 := f3 * 1.003
+		for i in range(bar_samples):
+			var t_sec := float(i) / MUSIC_RATE
+			var t_rad := float(i) * rad_per_sample
+			var env := minf(t_sec / 0.03, 1.0) * pow(1.0 - t_sec / bar_len, 1.6)
+			var sample := (
+				(sin(f0 * t_rad) + sin(f1 * t_rad) + sin(f2 * t_rad) + sin(f3 * t_rad)) * 0.22
+			)
+			sample += (sin(d0 * t_rad) + sin(d1 * t_rad) + sin(d2 * t_rad) + sin(d3 * t_rad)) * 0.13
+			sample *= env
+			var int16 := int(clampf(sample, -1.0, 1.0) * 32767.0)
+			data.encode_s16((base + i) * 2, int16)
+
+	# Drums: kick on 1 & 3, brushed snare on 2 & 4, hats on the 8ths.
+	for bar_index in range(MUSIC_BARS):
+		var bar_time := float(bar_index) * bar_len
+		for beat_index in range(4):
+			var beat_time := bar_time + beat_index * beat
+			if beat_index == 0 or beat_index == 2:
+				_mix_kick(data, beat_time)
+			else:
+				_mix_snare(data, beat_time)
+			_mix_hat(data, beat_time, true)
+			_mix_hat(data, beat_time + beat * 0.5, false)
+
+	# Vinyl crackle scattered through the loop, clear of the wrap point.
+	for pop_index in range(160):
+		var pos := int(randf() * float(total - 1000)) + 500
+		var amp := (randf() * 2.0 - 1.0) * 0.09
+		for k in range(3):
+			_add_to_sample(data, pos + k, amp * (1.0 - float(k) / 3.0))
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = MUSIC_RATE
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = total
+	wav.data = data
+	return wav
+
+
+func _mix_kick(data: PackedByteArray, start_time: float) -> void:
+	# A mellow low thump sweeping down into the body of the kick.
+	var num := int(0.15 * MUSIC_RATE)
+	var start := int(start_time * MUSIC_RATE)
+	for i in range(num):
+		var t := float(i) / MUSIC_RATE
+		var env := pow(1.0 - t / 0.15, 2.0)
+		var freq := 100.0 - 55.0 * (t / 0.15)
+		var sample := sin(TAU * freq * t) * env * 0.5
+		_add_to_sample(data, start + i, sample)
+
+
+func _mix_snare(data: PackedByteArray, start_time: float) -> void:
+	# A soft brush tick — noise under a fast decay, never a snap.
+	var num := int(0.09 * MUSIC_RATE)
+	var start := int(start_time * MUSIC_RATE)
+	for i in range(num):
+		var t := float(i) / float(num)
+		var sample := (randf() * 2.0 - 1.0) * (1.0 - t) * 0.12
+		_add_to_sample(data, start + i, sample)
+
+
+func _mix_hat(data: PackedByteArray, start_time: float, accented: bool) -> void:
+	# A whisper hat tick, quieter on the off-8ths.
+	var num := int(0.03 * MUSIC_RATE)
+	var start := int(start_time * MUSIC_RATE)
+	var gain := 0.05 if accented else 0.03
+	for i in range(num):
+		var t := float(i) / float(num)
+		var sample := (randf() * 2.0 - 1.0) * (1.0 - t) * gain
+		_add_to_sample(data, start + i, sample)
+
+
+func _add_to_sample(data: PackedByteArray, index: int, value: float) -> void:
+	# Mix one float sample into the 16-bit buffer, clamped.
+	if index < 0 or index * 2 + 1 >= data.size():
+		return
+	var cur := data.decode_s16(index * 2)
+	var mixed := int(clampf(float(cur) + value * 32767.0, -32767.0, 32767.0))
+	data.encode_s16(index * 2, mixed)
