@@ -454,8 +454,8 @@ Maps to README "Art pass".
     `SAGE_DEEP` tone band (no `draw_polyline` left in the script). The
     Brambling's two eye dots and HUD ink text stay untouched. Probed in
     painted and force-fallback worlds, lit and unlit states.
-- [ ] **Painterly-push organic fallback trees** · owner: senior graphic
-  designer · status: todo
+- [x] **Painterly-push organic fallback trees** · owner: senior graphic
+  designer · status: done
   - Scope: fallback-only quality pass on `scripts/ambient_trees.gd` — the
     geometric code canopy becomes asymmetric multi-lobe shapes with tone
     layers and gnarled tapering trunks, no outline strokes; the painted
@@ -463,6 +463,18 @@ Maps to README "Art pass".
     within ±20% of the painted footprint.
   - Acceptance: full suite green; force-fallback probes before/after;
     painted-mode crops unchanged.
+  - Landed: the fallback treeline reads organic — five to seven
+    hash-scattered lobes per canopy in the reference's tone language (the
+    mid green forms the silhouette, the deep tone reads as underside
+    shadow sunk low, the bright tone is a sun-side crown; a translucent
+    sun-wash gives the directional light), and the trunk is a filled
+    tapering quad-strip polygon with hash-driven leans (never the
+    near-zero leans a bare sin() lands), a root flare, a bark streak and
+    a knot. Zero outline strokes, zero `INK_DARK`; every variation from
+    the position-locked `_hash` idiom — deterministic. Probed in the
+    force-fallback world: asymmetric silhouettes, continuous taper, no
+    rims; the painted branch's diff is byte-identical and the painted
+    crop is unchanged.
 
 ## E3 Motion & juice pass
 
