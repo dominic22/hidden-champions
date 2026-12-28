@@ -134,7 +134,7 @@ Maps to README "Art pass".
 gamefeel ethos, layered onto the shipped systems. Complements the README
 "Art pass" bullet.
 
-- [ ] **Lumi animation state machine** · owner: senior motion designer · status: todo
+- [ ] **Lumi animation state machine** · owner: senior motion designer · status: review
   - Scope: idle/run/jump/fall/land/push states driven off the existing
     `jumped`/`landed` signal seams in `scripts/player.gd`; squash & stretch
     stays.

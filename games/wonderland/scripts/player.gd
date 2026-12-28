@@ -25,6 +25,7 @@ const FIREBALL_SCENE := preload("res://scenes/wonders/fireball.tscn")
 @export var muzzle_offset := Vector2(16.0, -8.0)
 
 var facing := 1
+var is_pushing := false
 
 var _coyote_timer := 0.0
 var _jump_buffer_timer := 0.0
@@ -37,6 +38,7 @@ var _shoot_timer := 0.0
 
 
 func _physics_process(delta: float) -> void:
+	is_pushing = false
 	if GameState.is_completed:
 		# Past the Wonder Gate the run is over: input locks and Lumi settles
 		# in place under whatever gravity and squash remain.
@@ -119,6 +121,7 @@ func _push_rigid_bodies(delta: float) -> void:
 		var col := get_slide_collision(i)
 		var other := col.get_collider()
 		if other is RigidBody2D and absf(col.get_normal().x) > 0.5:
+			is_pushing = true
 			_push_body(other, delta)
 
 
