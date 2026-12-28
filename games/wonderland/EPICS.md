@@ -28,7 +28,7 @@ Owner roles:
 
 ## MVP definition of done
 
-- Level 01 completable start→end in ~12–18 min; all 9 records findable; all
+- Level 01 completable start→end in ~14–20 min; all 12 records findable; all
   puzzles (Garden Gatekeeper, Bloomstone Path, Twin Gates, Lantern Hollow)
   teachable without text; both wonder kinds used. (`docs/level-01-design.md`,
   Completion criteria.)
@@ -230,6 +230,73 @@ Maps to README "Vertical slice".
     walk-offs end standing with coyote intact, fast landings re-arm it,
     and `revive()` clears the flag; `test_crouch_slide` 20 ok (3×
     deterministic), full suite green.
+- Round 5 (2026-12-28 playtest): "still a bit short and empty and doesn't have
+  a lot of different elements" — the world-variety pass (rolling hills, chute
+  roads, bounce flowers & grab-vines, ambient density, three new zones east of
+  the gauntlet with the Wonder Gate moved east to make room; records 9 → 12).
+  The `edf601d` baseline repair (death-flow hardening) landed before the round;
+  the plan gate's sequencing holds — round 4 executed first, and the
+  chute × slide pairing stays in-round (the chute-slide compound check below).
+- [ ] **Round-5 rolling hills terrain** · owner: senior game developer · status: todo
+  - Scope: the shared ground-top seam and the sloped-collision builder — new
+    `scripts/terrain_profile.gd` (the full-level control table, smoothstep
+    interpolation) + `scripts/hill_terrain.gd` (one continuous
+    `ConcavePolygonShape2D` sampled every ~8 px, overlapping the flat base);
+    hills are additive from const profiles — no pit anywhere, no clocks, no
+    per-frame randomness; proven synthetically before any level placement
+    (`tests/test_hills.gd`).
+  - Acceptance: `test_hills` PASS (4 ok — walk-over tracking, cliff-not-floor,
+    the flat-500 fallback seam, determinism), run 3×; full suite green.
+- [ ] **Round-5 chute roads** · owner: senior game developer · status: todo
+  - Scope: the ice-slide feel as pure friction physics — player tunables
+    `chute_acceleration` / `chute_max_speed` / `chute_steer`, the aboard flag
+    off the floor collider's `is_chute(x)`, along-slope gain from the floor
+    normal, steering replaces the axis clamp, jump-off always works; zero-input
+    boarding stays true. Builds on round 4's slide verb: a momentum slide
+    onto a chute face compounds the entry speed — the compound check pins
+    the plan-gate sequencing.
+  - Acceptance: new `tests/test_chute.gd` PASS (7 ok, incl. (g) the
+    slide-onto-chute compound, capped at `chute_max_speed`), run 3×;
+    `test_player_movement` stays 5 ok.
+- [ ] **Round-5 springy bounce flowers** · owner: senior game developer · status: todo
+  - Scope: new `scripts/bounce_flower.gd` + `scenes/props/bounce_flower.tscn`
+    (Area2D, no solid collision) with the geometric landing guard and the
+    launch impulse — the sanctioned way past rises the jump band forbids; the
+    player's `bounce()` seam reuses the stomp squash; never within 300 px of
+    a gate band.
+  - Acceptance: new `tests/test_bounce_flower.gd` PASS (7 ok, incl. the
+    walk-past guard, the gate-clearance placement rule, fireball routing),
+    run 3×; `test_player_movement` stays 5 ok.
+- [ ] **Round-5 swaying grab-vines** · owner: senior game developer · status: todo
+  - Scope: new `scripts/grab_vine.gd` + `scenes/props/grab_vine.tscn` — the
+    phase-locked swaying handhold (absolute-phase sine, the moving-platform
+    pattern): hang, ride the sway, release with the handle's analytic velocity
+    plus the jump impulse; damage/death/completion clear the grab; Lumi's
+    visual gains the `grab` state (see E3).
+  - Acceptance: new `tests/test_grab_vine.gd` PASS (7 ok — the sway ride,
+    momentum release, the dangling-ghost guards), run 3×;
+    `test_lumi_anim` grows to 13 ok (E3 below).
+- [ ] **Round-5 west meadow mound** · owner: senior game developer · status: todo
+  - Scope: the ONE west addition the clearance audit allows — `MeadowMound`
+    (span 1445–1615, crest 476 at 1530) over the flat `Ground` rect, clear of
+    both MeadowHop walk-unders and every pinned west corridor; the
+    `TerrainProfile` node lands with the level's west control rows.
+  - Acceptance: `test_hills` grows to 7 ok (the mound walk-over, the Record5
+    pickup over the rise, the profile table pinned); `test_level_flow`
+    +1 placement pin.
+- [ ] **Round-5 east extension — zones 10–12 + Wonder Gate relocation** · owner: senior game developer · status: todo
+  - Scope: three zones east of the gauntlet (6000…7620) — the Rolling Meadow
+    (zone 10), the Canopy Climb (zone 11, the optional record route), the
+    Long Chute (zone 12) — plus Checkpoint7/8/9 and Records10/11/12; the
+    Wonder Gate moves east (5900 → 7540), so the completion baselines move
+    with it and round-3's on-the-ledge gauntlet finale is superseded — the
+    chute run is the new finale, recorded in the design doc the way round 3
+    recorded the Perch's removal.
+  - Acceptance: new `tests/test_hill_country.gd` PASS (8 ok — the gauntlet
+    exit, the chutes, both flowers, the vine catch, the record sweeps, the
+    on-the-flat completion); `test_gauntlet` (d) genuinely rewrites (the
+    sprint EXITS east, no completion); `test_completion` /
+    `test_completion_trigger` / `test_level_flow` re-pin at the new bounds.
 
 ## E2 Painterly hero & world art pass
 
@@ -475,6 +542,22 @@ Maps to README "Art pass".
     force-fallback world: asymmetric silhouettes, continuous taper, no
     rims; the painted branch's diff is byte-identical and the painted
     crop is unchanged.
+- [ ] **Round-5 ambient density extension** · owner: senior graphic designer · status: todo
+  - Scope: the round-3 pass (ambient forest + interactive props) EXTENDS —
+    the dressing follows the terrain profile (`TerrainProfile.ground_top_at`
+    with the flat-500 fallback), the new zones fill in, the ambient counts
+    grow east to x=7620 (bands, butterflies/fireflies, clouds, petals) and
+    `SquashMushroom5/6` + `PushablePebble5/6` land on the new flat shelves;
+    all deterministic `_draw`, phase-locked, position-locked hashes.
+  - Acceptance: full suite green (dressing is never pinned); import + smoke
+    clean; side-by-side user QA vs `visuals/01-gameplay.png`.
+- [ ] **Round-5 art contract addendum** · owner: senior graphic designer · status: todo
+  - Scope: a "Round-5 addendum" to `docs/art-asset-contract.md` —
+    paintable-later rows for every new visual (bounce flower, grab vine,
+    the terrain slope-reuse note, Lumi's grab remap) in the same table
+    shape; the delivery checklist grows; nothing lands this round.
+  - Acceptance: doc greps — every new round-5 visual named with a canvas and
+    an anchor rule; every referenced script path real.
 
 ## E3 Motion & juice pass
 
@@ -486,19 +569,26 @@ gamefeel ethos, layered onto the shipped systems. Complements the README
   - Scope: idle/run/jump/fall/land/push states driven off the existing
     `jumped`/`landed` signal seams in `scripts/player.gd`; squash & stretch
     stays. Round 4 appends crouch/slide to the state list (polled off the
-    player's new `is_crouched`/`is_sliding`, priority above push).
+    player's new `is_crouched`/`is_sliding`, priority above push). Round 5
+    appends the `grab` state at the head of the priority chain
+    (grab > airborne > push > run > idle — a grabbed Lumi hangs off the
+    floor, so an airborne-first chain would swallow the pose), painted
+    remap `grab → jump.png` until painted.
   - Acceptance: `-s res://tests/test_<lumi_anim>.gd` prints its PASS line
     (11 ok at the round-4 merge — round 4's (e) crouch check also pins
     the painted path active via the `LumiSprite != null` assertion, and
     (g)'s delivered-frame conditionals pass for the painted fall/push;
-    the state checks alone pass in either visual mode);
+    the state checks alone pass in either visual mode; 13 ok with round
+    5's grab check — the round-entry tree already runs 12: round 4's
+    task-4 checks plus the user's painted fall/push/run-strip checks);
     Reviewer check — chunky, expressive, squash & stretch everywhere.
 - [ ] **Dust & sparkle feedback** · owner: senior motion designer · status: review
   - Scope: landing dust puffs, pickup sparkles, wonder-pickup burst.
   - Acceptance: Reviewer check; headless smoke clean.
 - [ ] **Ambient world motion** · owner: senior motion designer · status: review
   - Scope: swaying grass and flowers, drifting clouds, floating petals per
-    `visuals/01-gameplay.png`.
+    `visuals/01-gameplay.png`. Round 5 joins the grab-vine sway and the
+    chute-ride feel to this item's motion pass.
   - Acceptance: Reviewer check; headless smoke clean.
 - [ ] **Camera feel & parallax tuning** · owner: senior motion designer · status: review
   - Scope: smoothing, gentle look-ahead, parallax scales tuned to the new
@@ -545,6 +635,14 @@ soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
     tasks; flips when all four cues exist (the Brambling task).
   - Acceptance: full suite green; smoke clean; Reviewer check — the cues read
     softly, never shrill.
+- [ ] **Round-5 traversal cues** · owner: senior acoustic designer · status: todo
+  - Scope: the round's traversal sounds — the chute hiss is ONE new stream
+    (`play_slide` via the existing `_build_whoosh` builder), fired once on
+    boarding; the bounce reuses `play_boing`, the vine grab reuses
+    `play_creak`, and the release plays the existing jump cue. Soft, never
+    shrill; headless runs are silent by the Dummy driver.
+  - Acceptance: flips at the chute task (E1's item — `play_slide` exists);
+    full suite green; smoke clean; Reviewer check.
 
 ## E5 MVP loop gates
 
