@@ -21,6 +21,9 @@ func _run() -> void:
 		"Record2": Vector2(620, 360),
 		"Record3": Vector2(850, 305),
 		"Checkpoint1": Vector2(1050, 470),
+		"MeadowHop1": Vector2(1225, 450),
+		"MeadowHop2": Vector2(1700, 450),
+		"Brambles1": Vector2(1400, 490),
 		"Record4": Vector2(3310, 460),
 		"Record5": Vector2(1560, 460),
 		"Record6": Vector2(4199, 291),
@@ -45,6 +48,15 @@ func _run() -> void:
 			node != null and node.position == placements[node_name],
 			"%s sits at the design doc position" % node_name
 		)
+
+	# The patrolling critter cannot take an exact placement pin — it walks
+	# a pixel a frame off its spawn. Pin its first-tick position: within a
+	# whisker of the spawn x, exactly on its resting line.
+	var brambling: CharacterBody2D = level.get_node("Brambling1")
+	_check(
+		absf(brambling.position.x - 1225.0) <= 3.0 and absf(brambling.position.y - 488.0) <= 1.0,
+		"Brambling1 patrols from its design doc spawn"
+	)
 
 	# Nine records in the level.
 	var records := 0

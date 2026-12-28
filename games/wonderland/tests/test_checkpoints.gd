@@ -107,6 +107,52 @@ func _run() -> void:
 		"(e) after the death a fall still respawns at the lantern"
 	)
 
+	# (f) The death flow revives a killed Brambling1 at its spawn — kill
+	# it with a fireball, then die by damage and respawn.
+	gs.restore_hearts()
+	var brambling: CharacterBody2D = level.get_node("Brambling1")
+	player.global_position = Vector2(1120.0, 484.0)
+	player.velocity = Vector2.ZERO
+	await physics_frame
+	await physics_frame
+	gs.start_wonder(&"embers")
+	await physics_frame
+	Input.action_press("shoot")
+	await physics_frame
+	Input.action_release("shoot")
+	var killed := false
+	for i in range(60):
+		await physics_frame
+		if brambling.is_dead:
+			killed = true
+			break
+	# The three hits knock the player east (away from the lit lantern at
+	# 1050, whose every touch refills hearts) — the dead critter cannot
+	# hurt, and the brambles start 250 px east of here.
+	player.take_damage(player.global_position.x - 50.0)
+	for i in range(66):
+		await physics_frame
+	player.take_damage(player.global_position.x - 50.0)
+	for i in range(66):
+		await physics_frame
+	player.take_damage(player.global_position.x - 50.0)
+	var revived_f := false
+	for i in range(120):
+		await physics_frame
+		if not player.is_dead and gs.hearts == 3:
+			revived_f = true
+			break
+	_check(
+		(
+			killed
+			and revived_f
+			and not brambling.is_dead
+			and absf(brambling.global_position.x - 1225.0) < 10.0
+			and absf(brambling.global_position.y - 488.0) < 1.0
+		),
+		"(f) the death flow revives a killed Brambling1 at its spawn"
+	)
+
 	if _failures == 0:
 		print("CHECKPOINTS PASS")
 		quit(0)
