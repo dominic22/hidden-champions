@@ -260,4 +260,4 @@ size = Vector2(140, 20)
 position = Vector2(5700, 410)
 
 [node name="WonderGate" parent="." instance=ExtResource("8_gate")]
-position = Vector2(3525, 400)
+position = Vector2(5900, 400)

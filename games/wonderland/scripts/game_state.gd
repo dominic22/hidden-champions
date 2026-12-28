@@ -7,6 +7,9 @@ signal wonder_ended
 signal level_completed
 
 var records := 0
+# Total records placed in the level; scripts/level.gd counts them from the
+# scene's Record* children at _ready — the scene is the single source.
+var records_total := 0
 var active_wonder: StringName = &""
 var wonder_remaining := 0.0
 var is_completed := false

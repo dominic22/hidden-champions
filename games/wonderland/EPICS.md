@@ -112,7 +112,7 @@ Maps to README "Vertical slice".
     on it.
   - Acceptance: `test_traversal` PASS (7 ok, incl. the Perch hop and both
     east records); `test_level_flow` 21 ok with nine records placed.
-- [ ] **East extension — Wonder Gate relocation + records total** · owner: senior game developer · status: todo
+- [x] **East extension — Wonder Gate relocation + records total** · owner: senior game developer · status: done
   - Scope: Wonder Gate to (5900, 400); the records total counted from the
     scene (`Records: x/9`); completion baselines shift east.
   - Acceptance: `test_completion` PASS (12 ok, `Records: x/9` and the

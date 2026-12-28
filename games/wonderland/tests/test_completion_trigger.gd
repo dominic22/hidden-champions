@@ -34,7 +34,7 @@ func _run() -> void:
 	_check(band_top < apex_bottom - 50.0, "(a) the trigger band is taller than the max jump")
 
 	# (b) Running east through the gate completes the level exactly once.
-	player.global_position = Vector2(3400.0, GROUND_TOP - 16.0)
+	player.global_position = Vector2(5770.0, GROUND_TOP - 16.0)
 	player.velocity = Vector2.ZERO
 	await physics_frame
 	await physics_frame
@@ -67,7 +67,7 @@ func _run() -> void:
 
 	# (d) The east fall edge stays unreachable — no overrun, no respawn.
 	_check(
-		player.global_position.x < 3590.0 and player.global_position.x > 3400.0,
+		player.global_position.x < 5990.0 and player.global_position.x > 5770.0,
 		"(d) the east edge is unreachable past the gate"
 	)
 

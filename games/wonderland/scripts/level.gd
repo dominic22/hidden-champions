@@ -13,6 +13,12 @@ func _ready() -> void:
 	# Boulders can be pushed off cliffs — remember where they started.
 	for body in get_tree().get_nodes_in_group("boulder"):
 		_boulder_spawns[body] = body.global_position
+	# The scene is the single source of the records total — count the
+	# placed records so the overlay reports "x/total" without a hardcoded 5.
+	GameState.records_total = 0
+	for child in get_children():
+		if child is Area2D and child.name.begins_with("Record"):
+			GameState.records_total += 1
 
 
 func _physics_process(_delta: float) -> void:

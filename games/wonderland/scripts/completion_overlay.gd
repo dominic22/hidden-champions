@@ -5,7 +5,7 @@ extends CanvasLayer
 ## restart item; this overlay only reports.
 
 const TIME_FORMAT := "Time: %.1fs"
-const RECORDS_FORMAT := "Records: %d/5"
+const RECORDS_FORMAT := "Records: %d/%d"
 
 @onready var _time_label: Label = $Center/VBox/TimeLabel
 @onready var _records_label: Label = $Center/VBox/RecordsLabel
@@ -18,6 +18,9 @@ func _ready() -> void:
 
 func _on_level_completed() -> void:
 	_time_label.text = TIME_FORMAT % GameState.run_time
-	_records_label.text = RECORDS_FORMAT % GameState.records
+	# maxi keeps the label honest in synthetic scenes with no level to
+	# count from (records_total 0) — the level itself always re-counts 9.
+	var total: int = maxi(GameState.records_total, GameState.records)
+	_records_label.text = RECORDS_FORMAT % [GameState.records, total]
 	visible = true
 	Audio.play_flourish()

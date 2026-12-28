@@ -362,28 +362,25 @@ minimal and rounded (HUD skin is E2).
 
 ## Build notes
 
-**Exists today** (branch `add-wonderland`, through E6 + E5 + round 1): the
-level scene (`scenes/levels/level_01.tscn` — playable ground −100…3600 top
-y=500, three grove platforms, five records, spawn, gradient sky + two
-painted hill layers), the Gatekeeper assembly
+**Exists today** (branch `add-wonderland`, through E6 + E5 + round 2): the
+level scene (`scenes/levels/level_01.tscn` — playable ground −100…6000 top
+y=500, the grove platforms, the Tinderwood Steps, the Lantern Hollow
+platform and the Perch, nine records, spawn, gradient sky + two painted
+hill layers), the Gatekeeper assembly
 (`scenes/puzzle/garden_gatekeeper.tscn`), the Bloomstone Path assembly
 (`scenes/puzzle/bloomstone_path.tscn` — puzzle ground 2700…3600, thorn-vine
-gate, torch stands, fireball), the Wonder Gate
-(`scenes/levels/wonder_gate.tscn`) + completion trigger at (3525, 400) with
-the completion overlay (`scenes/ui/completion_overlay.tscn`) and restart
-action, the wonder flowers (`scenes/wonders/wonder_flower.tscn`), the vinyl
-records (`scenes/collectibles/vinyl_record.tscn`), the scripts behind them,
-and thirteen headless tests under `tests/`.
+gate, torch stands, fireball), the Twin Gates assembly
+(`scenes/puzzle/twin_gates.tscn`), the Lantern Hollow assembly
+(`scenes/puzzle/lantern_hollow.tscn`), the Wonder Gate
+(`scenes/levels/wonder_gate.tscn`) + completion trigger at (5900, 400) with
+the completion overlay (`scenes/ui/completion_overlay.tscn`, records total
+counted from the scene) and restart action, the wonder flowers
+(`scenes/wonders/wonder_flower.tscn`), the vinyl records
+(`scenes/collectibles/vinyl_record.tscn`), the scripts behind them, and
+sixteen headless tests under `tests/`.
 
 **To build** (planned nodes by role — no files exist yet):
 
-- *Round 2* (per `.opencode/plans/wonderland-round-2/plan.md`): the
-  `EastGround` (2500×120 at (4750, 560) → ground 3500…6000), the Tinderwood
-  Steps platforms (StepsP1–P3) + Record6, the Twin Gates assembly at
-  (4450, 0) + its two flowers + Record7, the Lantern Hollow assembly at
-  (5000, 0) + its two flowers + Record8, the Perch + Record9, the Wonder
-  Gate relocation to (5900, 400), and the scene-counted records total —
-  with `test_traversal.gd`, `test_twin_gates.gd`, `test_lantern_door.gd`.
 - *Epic E2 art path* (user-gated, per the contract in
   `docs/art-asset-contract.md`): painted PNGs under `assets/` for Lumi,
   terrain, backdrop, and props — wired area by area with the code-drawn

@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless test: the completion overlay — hidden during the run, shown with
-## the run time and record count when the Wonder Gate completes the level,
-## and the clock frozen at completion.
+## the run time and record count (out of the scene-counted total) when the
+## Wonder Gate completes the level, the clock frozen at completion, and the
+## fresh scene re-counting the records total on restart.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_completion.gd
 
@@ -33,7 +34,7 @@ func _run() -> void:
 		await physics_frame
 
 	# Run east through the Wonder Gate.
-	player.global_position = Vector2(3400.0, 484.0)
+	player.global_position = Vector2(5770.0, 484.0)
 	player.velocity = Vector2.ZERO
 	await physics_frame
 	await physics_frame
@@ -54,7 +55,7 @@ func _run() -> void:
 		time_label.text == "Time: %.1fs" % frozen and frozen > 0.0,
 		"(b) the run time is shown: " + time_label.text
 	)
-	_check(records_label.text == "Records: 2/5", "(b) the records show: " + records_label.text)
+	_check(records_label.text == "Records: 2/9", "(b) the records show: " + records_label.text)
 
 	# (c) The clock stays frozen after completion.
 	for i in range(60):
@@ -77,6 +78,7 @@ func _run() -> void:
 		gs.records == 0 and not gs.is_completed and gs.run_time < 0.5,
 		"(d) the run state resets (clock restarted from zero)"
 	)
+	_check(gs.records_total == 9, "(d) the fresh scene re-counts the records total")
 	var fresh_overlay: CanvasLayer = fresh.get_node("CompletionOverlay")
 	_check(not fresh_overlay.visible, "(d) the overlay hides again")
 	var fresh_player: CharacterBody2D = fresh.get_node("Level01/Spawn/Player")
@@ -86,7 +88,7 @@ func _run() -> void:
 	)
 
 	# (e) A fresh run completes again.
-	fresh_player.global_position = Vector2(3400.0, 484.0)
+	fresh_player.global_position = Vector2(5770.0, 484.0)
 	fresh_player.velocity = Vector2.ZERO
 	await physics_frame
 	await physics_frame
