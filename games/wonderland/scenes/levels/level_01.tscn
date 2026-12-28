@@ -185,8 +185,7 @@ position = Vector2(150, 484)
 
 [node name="Camera2D" type="Camera2D" parent="Spawn/Player" unique_id=292959041]
 script = ExtResource("12_camera")
-position_smoothing_enabled = true
-position_smoothing_speed = 6.0
+position_smoothing_enabled = false
 
 [node name="Record1" parent="." unique_id=1305802585 instance=ExtResource("4_vinyl")]
 position = Vector2(400, 415)

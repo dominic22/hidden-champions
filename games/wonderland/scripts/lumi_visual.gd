@@ -44,6 +44,12 @@ func _ready() -> void:
 	_sprite = Sprite2D.new()
 	_sprite.name = &"LumiSprite"
 	_sprite.centered = false
+	# The painted frames are ~10x their on-screen size (SPRITE_SCALE), so
+	# plain linear filtering undersamples the detail — frozen it reads
+	# sharp, but in motion each frame samples a different slice of texels
+	# and the sprite shimmers into a blur. Mipmapped trilinear picks the
+	# pre-averaged level for the scale and stays stable while walking.
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_sprite)
 	_apply_frame()
 
