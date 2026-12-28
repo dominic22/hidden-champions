@@ -41,8 +41,6 @@ func _ready() -> void:
 		if not ResourceLoader.exists(path):
 			return
 		_textures[key] = load(path)
-	if _textures.is_empty():
-		return
 	_sprite = Sprite2D.new()
 	_sprite.name = &"LumiSprite"
 	_sprite.centered = false
@@ -71,12 +69,13 @@ func _process(delta: float) -> void:
 
 func _apply_frame() -> void:
 	# Swap the frame and anchor its feet at the capsule bottom, centered.
+	# Sprite2D.offset lands in pre-scale local space, so the anchor is
+	# expressed in texture pixels: parent-space placement = offset * scale.
 	if _sprite.texture != _textures[state]:
 		_sprite.texture = _textures[state]
 	_sprite.scale = Vector2.ONE * SPRITE_SCALE
 	_sprite.offset = Vector2(
-		-_sprite.texture.get_width() * SPRITE_SCALE / 2.0,
-		FEET_Y - _sprite.texture.get_height() * SPRITE_SCALE
+		-_sprite.texture.get_width() / 2.0, FEET_Y / SPRITE_SCALE - _sprite.texture.get_height()
 	)
 
 
