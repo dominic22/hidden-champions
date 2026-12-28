@@ -197,7 +197,7 @@ bullet yet.
 - [ ] **Title screen** · owner: senior game developer · status: todo · mvp: out
   - Scope: title/start screen with the key-art mood of
     `visuals/03-key-art.png`. Deferred post-MVP.
-  - Acceptance: (post-MVP) boots straight into level 01 stays MVP behavior.
+  - Acceptance: (post-MVP) boots straight into level 01 remains the MVP behavior.
 - [ ] **Pause** · owner: senior game developer · status: todo · mvp: out
   - Scope: pause menu (Esc). Deferred post-MVP.
   - Acceptance: (post-MVP) no pause in the MVP slice.
