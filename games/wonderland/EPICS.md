@@ -200,7 +200,7 @@ Maps to README "Art pass".
     color — the counter and countdown now sit in friendly cream pills.
     Rides directly on the labels, so the node tree, `scripts/hud.gd`, and
     the `HUD/RecordLabel` test path are all untouched.
-- [ ] **Art asset contract** · owner: senior graphic designer · status: todo
+- [x] **Art asset contract** · owner: senior graphic designer · status: done
   - Scope: `docs/art-asset-contract.md` — per-area file layout, naming,
     dimensions, anchors, static-vs-strip, and the style language of the shared
     refs; the user paints PNG assets against this checked-in spec.
