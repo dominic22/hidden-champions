@@ -15,7 +15,6 @@ var records := 0
 # scene's Record* children at _ready — the scene is the single source.
 var records_total := 0
 var active_wonder: StringName = &""
-var wonder_remaining := 0.0
 var hearts := MAX_HEARTS
 var is_completed := false
 var run_time := 0.0
@@ -51,17 +50,22 @@ func restore_hearts() -> void:
 	hearts_changed.emit()
 
 
-func start_wonder(wonder: StringName, duration: float) -> void:
+func start_wonder(wonder: StringName) -> void:
+	# Round 3: wonders are permanent — they last until replaced, death, or
+	# restart. Picking a flower while another wonder is active ends the
+	# old one first (the switch is one of the three endings), so
+	# wonder_ended fires exactly once per switch.
+	if active_wonder != &"":
+		end_wonder()
 	active_wonder = wonder
-	wonder_remaining = duration
 	wonder_started.emit(wonder)
 
 
 func end_wonder() -> void:
+	# Switching, death, and restart are the only ways a wonder ends.
 	if active_wonder == &"":
 		return
 	active_wonder = &""
-	wonder_remaining = 0.0
 	wonder_ended.emit()
 
 
@@ -77,10 +81,6 @@ func reset_run() -> void:
 
 
 func _process(delta: float) -> void:
+	# The run clock is all that ticks — wonders never expire on their own.
 	if not is_completed:
 		run_time += delta
-	if active_wonder == &"":
-		return
-	wonder_remaining -= delta
-	if wonder_remaining <= 0.0:
-		end_wonder()

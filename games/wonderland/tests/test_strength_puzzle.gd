@@ -32,7 +32,7 @@ func _run() -> void:
 	await physics_frame
 
 	# (a) Strength push: boulder advances > 40 px within 60 physics frames.
-	gs.start_wonder(&"strength", 30.0)
+	gs.start_wonder(&"strength")
 	var start_x := boulder.global_position.x
 	Input.action_press("move_right")
 	for i in range(60):

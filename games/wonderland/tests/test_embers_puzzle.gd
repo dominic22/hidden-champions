@@ -112,7 +112,7 @@ func _run() -> void:
 	player.velocity = Vector2.ZERO
 	await physics_frame
 	await physics_frame
-	gs.start_wonder(&"embers", 30.0)
+	gs.start_wonder(&"embers")
 	await physics_frame
 	Input.action_press("shoot")
 	await physics_frame

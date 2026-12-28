@@ -1,7 +1,8 @@
 extends SceneTree
-## Headless test: the wonder timer starts, emits wonder_started, counts down
-## in _process, and emits wonder_ended exactly once when it expires.
-## Also: an embers-kind wonder flower grants the embers wonder on overlap.
+## Headless test: wonders are permanent (round 3) — start_wonder activates
+## and emits wonder_started; nothing expires on its own (the 2 s wait
+## proves the countdown is gone); and picking an embers flower switches the
+## active wonder, ending the old one exactly once and freeing the flower.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60 -s res://tests/test_wonder.gd
 ## NOTE: resolve autoloads via root.get_node("GameState") — see test_collectibles.gd.
 
@@ -19,19 +20,21 @@ func _run() -> void:
 	gs.wonder_started.connect(_on_wonder_started)
 	gs.wonder_ended.connect(_on_wonder_ended)
 
-	gs.start_wonder(&"strength", 0.5)
+	# (a) The wonder starts.
+	gs.start_wonder(&"strength")
 	await physics_frame
-	var active: bool = gs.active_wonder == &"strength" and _started == 1
+	_check(
+		gs.active_wonder == &"strength" and _started == 1, "wonder starts and emits wonder_started"
+	)
 
-	for i in range(40):  # 0.66 s at fixed 60 fps
+	# (b) 120 frames (2 s — far past the old 0.5 s test window): a wonder
+	# never expires on its own.
+	for i in range(120):
 		await physics_frame
-	var expired: bool = gs.active_wonder == &"" and _ended == 1
+	_check(gs.active_wonder == &"strength" and _ended == 0, "wonders never expire on their own")
 
-	_check(active, "wonder starts and emits wonder_started")
-	_check(expired, "wonder expires and emits wonder_ended exactly once")
-
-	# An embers flower overlapping the player grants the embers wonder
-	# and frees itself (the strength look stays the default in code).
+	# (c) An embers flower overlapping the player switches the active
+	# wonder — the old one ends exactly once — and frees the flower.
 	var player: CharacterBody2D = load("res://scenes/player/player.tscn").instantiate()
 	root.add_child(player)
 	player.position = Vector2(0.0, -300.0)
@@ -41,8 +44,10 @@ func _run() -> void:
 	flower.position = player.position
 	for i in range(5):
 		await physics_frame
-	var granted: bool = gs.active_wonder == &"embers" and not is_instance_valid(flower)
-	_check(granted, "embers flower grants the embers wonder")
+	_check(
+		gs.active_wonder == &"embers" and not is_instance_valid(flower) and _ended == 1,
+		"embers flower switches the active wonder — ends strength exactly once"
+	)
 
 	if _failures == 0:
 		print("WONDER PASS")

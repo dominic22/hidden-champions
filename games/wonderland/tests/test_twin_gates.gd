@@ -66,7 +66,7 @@ func _run() -> void:
 	_check(crept < 8.0, "(c) no-strength nudge stays under 8 px (moved %.2f)" % crept)
 
 	# (d) with Strength, the push advances the boulder east.
-	gs.start_wonder(&"strength", 30.0)
+	gs.start_wonder(&"strength")
 	var start_x2 := boulder.global_position.x
 	Input.action_press("move_right")
 	for i in range(60):

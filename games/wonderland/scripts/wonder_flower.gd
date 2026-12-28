@@ -1,6 +1,7 @@
 extends Area2D
-## A Wonder flower pickup (visuals/04-wonders.png): grants a temporary
-## wonder. Strength is golden — the wonder of tremendous power. Embers is
+## A Wonder flower pickup (visuals/04-wonders.png): grants a lasting
+## wonder (round 3: no expiry — until replaced, death, or restart).
+## Strength is golden — the wonder of tremendous power. Embers is
 ## crimson with a flame-gold heart (visuals/06-puzzle-embers.png).
 ## Bloom colors come from the KIND_COLORS table keyed by wonder_name.
 
@@ -22,7 +23,6 @@ const FALLBACK_KIND := &"strength"
 const WONDER_BURST := preload("res://scripts/wonder_burst.gd")
 
 @export var wonder_name: StringName = &"strength"
-@export var duration := 8.0
 
 var _time := 0.0
 
@@ -72,7 +72,7 @@ func _draw() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
-		GameState.start_wonder(wonder_name, duration)
+		GameState.start_wonder(wonder_name)
 		Audio.play_wonder()
 		var burst: Node2D = WONDER_BURST.new()
 		burst.burst_color = _kind_colors()["petals"]

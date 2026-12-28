@@ -133,7 +133,7 @@ Maps to README "Vertical slice".
     `test_completion` restart check folds the hearts reset (12 → 13 ok).
   - Acceptance: new `tests/test_hearts.gd` PASS (7 ok);
     `test_player_movement` stays 5 ok; suite green.
-- [ ] **Round-3 permanent wonders — no expiry, no countdown** · owner: senior game developer · status: todo
+- [x] **Round-3 permanent wonders — no expiry, no countdown** · owner: senior game developer · status: done
   - Scope: the user decision "effects shouldn't have a time limit" — the 8 s
     wonder windows and the HUD countdown are gone; wonders last until
     replaced, death, or restart; the HUD pill shows the active wonder by name.

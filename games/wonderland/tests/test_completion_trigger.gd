@@ -49,7 +49,7 @@ func _run() -> void:
 
 	# (c) Input is locked: holding right, jump, and shoot does nothing —
 	# not even with the Embers wonder active.
-	gs.start_wonder(&"embers", 30.0)
+	gs.start_wonder(&"embers")
 	await physics_frame
 	Input.action_press("move_right")
 	Input.action_press("jump")

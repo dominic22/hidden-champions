@@ -39,7 +39,7 @@ func _run() -> void:
 	_check(get_nodes_in_group("fireball").is_empty(), "(a) no fireball without the Embers wonder")
 
 	# (b) with Embers: exactly one fireball spawns ahead of the player.
-	gs.start_wonder(&"embers", 30.0)
+	gs.start_wonder(&"embers")
 	await physics_frame
 	Input.action_press("shoot")
 	await physics_frame

@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Minimal HUD: record counter, the hearts pill, and the active-wonder
-## countdown, bound to GameState signals.
+## pill (round 3: the name only — wonders never expire, so there is no
+## countdown), bound to GameState signals.
 
 const FORMAT_STRING := "Records: %d"
 const HEARTS_FORMAT := "Hearts: %d"
@@ -20,14 +21,6 @@ func _ready() -> void:
 	_wonder_label.visible = false
 
 
-func _process(_delta: float) -> void:
-	if _wonder_label.visible:
-		_wonder_label.text = (
-			"%s — %.1fs"
-			% [String(GameState.active_wonder).capitalize(), GameState.wonder_remaining]
-		)
-
-
 func _update_count() -> void:
 	_label.text = FORMAT_STRING % GameState.records
 
@@ -36,7 +29,8 @@ func _update_hearts() -> void:
 	_hearts_label.text = HEARTS_FORMAT % GameState.hearts
 
 
-func _on_wonder_started(_wonder: StringName) -> void:
+func _on_wonder_started(wonder: StringName) -> void:
+	_wonder_label.text = String(wonder).capitalize()
 	_wonder_label.visible = true
 
 
