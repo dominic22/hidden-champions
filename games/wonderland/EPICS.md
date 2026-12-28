@@ -166,7 +166,7 @@ soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
     extends `scripts/audio.gd`.
   - Acceptance: headless smoke clean; Reviewer check — loop is seamless and
     relaxing.
-- [ ] **Ambience layer** · owner: senior acoustic designer · status: todo
+- [ ] **Ambience layer** · owner: senior acoustic designer · status: review
   - Scope: wind, birdsong, brook per the design doc's zone audio beats,
     layered under the beat.
   - Acceptance: Reviewer check; headless smoke clean.

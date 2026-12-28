@@ -14,6 +14,7 @@ var _wonder_player: AudioStreamPlayer
 var _fireball_player: AudioStreamPlayer
 var _flame_player: AudioStreamPlayer
 var _music_player: AudioStreamPlayer
+var _ambience_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -34,6 +35,11 @@ func _ready() -> void:
 	_music_player.volume_db = -3.0
 	add_child(_music_player)
 	_music_player.play()
+	_ambience_player = AudioStreamPlayer.new()
+	_ambience_player.stream = _build_ambience()
+	_ambience_player.volume_db = -8.0
+	add_child(_ambience_player)
+	_ambience_player.play()
 
 
 func play_pickup() -> void:
@@ -230,3 +236,68 @@ func _add_to_sample(data: PackedByteArray, index: int, value: float) -> void:
 	var cur := data.decode_s16(index * 2)
 	var mixed := int(clampf(float(cur) + value * 32767.0, -32767.0, 32767.0))
 	data.encode_s16(index * 2, mixed)
+
+
+func _build_ambience() -> AudioStreamWAV:
+	# The meadow's breath (visuals/01-gameplay.png zone beats): soft wind
+	# under slow gusts, a bright brook flutter, and sparse birdsong trills —
+	# layered under the beat. A one-second crossfade of the tail into the
+	# head lets the noise-based layers loop seamlessly.
+	var duration := 12.0
+	var total := int(duration * MUSIC_RATE)
+	var fade := MUSIC_RATE  # the 1 s crossfade tail
+	var render := total + fade
+	var data := PackedByteArray()
+	data.resize(render * 2)
+	var low := 0.0  # wind lowpass state
+	var prev := 0.0  # brook highpass state
+	for i in range(render):
+		var t := float(i) / MUSIC_RATE
+		# Wind: lowpassed noise under a gust swell whose phase is locked to
+		# the loop length, so it wraps cleanly.
+		var gust := 0.6 + 0.4 * sin(TAU * t / duration)
+		var noise := randf() * 2.0 - 1.0
+		low += (noise - low) * 0.02
+		var wind := low * 0.35 * gust
+		# Brook: bright fluttering noise, quiet and quick.
+		var flutter := 0.5 + 0.5 * sin(TAU * 13.0 * t / duration)
+		var high := noise - prev
+		prev = noise
+		var brook := high * 0.05 * flutter
+		var int16 := int(clampf(wind + brook, -1.0, 1.0) * 32767.0)
+		data.encode_s16(i * 2, int16)
+	# Birdsong: sparse two-note trills through the middle of the loop.
+	for chirp_index in range(5):
+		var start := int((2.0 + randf() * 8.0) * MUSIC_RATE)
+		_mix_chirp(data, start)
+	# Crossfade the tail into the head so the loop wraps without a click.
+	for i in range(fade):
+		var tail := data.decode_s16((total + i) * 2)
+		var head := data.decode_s16(i * 2)
+		var weight := float(fade - i) / float(fade)
+		var mixed := int(clampf(float(head) + float(tail) * weight, -32767.0, 32767.0))
+		data.encode_s16(i * 2, mixed)
+	data.resize(total * 2)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = MUSIC_RATE
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = total
+	wav.data = data
+	return wav
+
+
+func _mix_chirp(data: PackedByteArray, start: int) -> void:
+	# A little two-note birdsong trill — quick upward sine sweeps.
+	for note in range(2):
+		var base := start + note * int(0.12 * MUSIC_RATE)
+		var num := int(0.1 * MUSIC_RATE)
+		var f0 := 2200.0 + randf() * 600.0
+		for i in range(num):
+			var t := float(i) / float(num)
+			var freq := f0 + 900.0 * t
+			var env := sin(PI * t)
+			var sample := sin(TAU * freq * float(i) / MUSIC_RATE) * env * 0.08
+			_add_to_sample(data, base + i, sample)
