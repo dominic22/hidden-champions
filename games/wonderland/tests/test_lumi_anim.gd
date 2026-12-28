@@ -44,7 +44,18 @@ func _run() -> void:
 	for i in range(20):
 		await physics_frame
 	_check(visual.state == &"run", "(b) run while moving")
+	if ResourceLoader.exists("res://assets/lumi/run_1.png"):
+		var seen := {}
+		var sprite: Sprite2D = visual.get_node("LumiSprite")
+		for i in range(36):
+			await physics_frame
+			seen[sprite.texture] = true
+		_check(seen.size() >= 2, "(b) walking cycles through more than one painted frame")
 	Input.action_release("move_right")
+	# The cycle sample walks her onward; put her back on the strip so the
+	# later jump, push, and crouch checks still have floor under them.
+	player.position = Vector2(100.0, GROUND_TOP - 16.0)
+	player.velocity = Vector2.ZERO
 	for i in range(30):
 		await physics_frame
 

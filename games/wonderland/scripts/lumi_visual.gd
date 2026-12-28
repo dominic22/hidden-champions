@@ -7,6 +7,7 @@ extends Node2D
 ## Visual modes: painted PNG frames from assets/lumi/ when they exist.
 ## Each state loads its own file; fall and push fall back to jump and run,
 ## round 4's crouch and slide to land and run, until those frames land.
+## Walking cycles run.png plus any run_1..run_3 frames that are present.
 ## The code-drawn chibi stays only when no frame is present. The player
 ## script still drives this node's scale for facing flip + squash &
 ## stretch.
@@ -14,6 +15,7 @@ extends Node2D
 const LAND_TIME := 0.18
 const FEET_Y := 16.0
 const SPRITE_SCALE := 0.105
+const RUN_FPS := 10.0
 
 const FRAME_PATHS := {
 	&"idle": "res://assets/lumi/idle.png",
@@ -25,6 +27,12 @@ const FRAME_PATHS := {
 	&"crouch": "res://assets/lumi/crouch.png",
 	&"slide": "res://assets/lumi/slide.png",
 }
+const RUN_CYCLE_PATHS := [
+	"res://assets/lumi/run.png",
+	"res://assets/lumi/run_1.png",
+	"res://assets/lumi/run_2.png",
+	"res://assets/lumi/run_3.png",
+]
 # Fallbacks for not-yet-painted states — the loader fills a state from
 # its remap only while the state's own file is missing: fall→jump and
 # push→run (round 3's deliveries made those real), round 4's crouch→land
@@ -42,6 +50,8 @@ var _time := 0.0
 var _land_timer := 0.0
 var _sprite: Sprite2D
 var _textures := {}
+var _run_frames: Array[Texture2D] = []
+var _applied_canvas := Vector2.ZERO
 
 @onready var _player: CharacterBody2D = get_parent()
 
@@ -53,6 +63,11 @@ func _ready() -> void:
 		var path: String = FRAME_PATHS[key]
 		if ResourceLoader.exists(path):
 			_textures[key] = load(path)
+	for path: String in RUN_CYCLE_PATHS:
+		if ResourceLoader.exists(path):
+			_run_frames.append(load(path))
+	if not _run_frames.is_empty() and not _textures.has(&"run"):
+		_textures[&"run"] = _run_frames[0]
 	for key: StringName in FRAME_REMAP:
 		if _textures.has(key):
 			continue
@@ -97,19 +112,31 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+func _frame_texture() -> Texture2D:
+	if state == &"run" and not _run_frames.is_empty():
+		var index := int(_time * RUN_FPS) % _run_frames.size()
+		return _run_frames[index]
+	return _textures.get(state, _textures.get(&"idle"))
+
+
 func _apply_frame() -> void:
 	# Swap the frame and anchor its feet at the capsule bottom, centered.
 	# Sprite2D.offset lands in pre-scale local space, so the anchor is
 	# expressed in texture pixels: parent-space placement = offset * scale.
-	# The scale/offset writes ride the texture swap and nothing else: writing
-	# them every render frame flags the sprite as moved outside physics,
-	# which switches off 2D physics interpolation for it — it then steps at
-	# the 60 Hz physics tick against the smoothly interpolated camera and
-	# judders on screen while running.
-	var tex: Texture2D = _textures.get(state, _textures.get(&"idle"))
-	if tex == null or _sprite.texture == tex:
+	# The scale/offset writes ride a canvas-size change and nothing else:
+	# writing them every render frame flags the sprite as moved outside
+	# physics, which switches off 2D physics interpolation for it — it then
+	# steps at the 60 Hz physics tick against the smoothly interpolated
+	# camera and judders on screen while running.
+	var tex: Texture2D = _frame_texture()
+	if tex == null:
 		return
-	_sprite.texture = tex
+	if _sprite.texture != tex:
+		_sprite.texture = tex
+	var canvas := Vector2(tex.get_width(), tex.get_height())
+	if canvas == _applied_canvas:
+		return
+	_applied_canvas = canvas
 	_sprite.scale = Vector2.ONE * SPRITE_SCALE
 	_sprite.offset = Vector2(-tex.get_width() / 2.0, FEET_Y / SPRITE_SCALE - tex.get_height())
 

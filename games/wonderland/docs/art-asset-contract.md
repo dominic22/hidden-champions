@@ -62,7 +62,8 @@ The refs are the source of truth — these are the notes extracted from them:
 | File | Status | Content |
 | ---- | ------ | ------- |
 | `idle.png` | exists (repaint optional) | standing pose, gentle |
-| `run.png` | exists (repaint optional) | mid-stride, leaning in |
+| `run.png` | exists (repaint optional) | walk cycle frame 0, mid-stride |
+| `run_1.png` … `run_3.png` | optional cycle | the other walk frames; the engine loops every delivered run frame |
 | `jump.png` | exists (repaint optional) | rising, legs tucked |
 | `fall.png` | **new** | descending, legs loose, cloak lifted |
 | `land.png` | exists (repaint optional) | squash beat, knees bent |
@@ -72,8 +73,11 @@ The refs are the source of truth — these are the notes extracted from them:
 
 Rules (the binding ones):
 
-- **One static pose per state** (contract v1). In-state animation strips
-  are a later iteration that would extend the consumer.
+- **One static pose per state**, except walking: `run.png` may be joined
+  by `run_1.png`, `run_2.png`, and `run_3.png`, and the engine cycles
+  every run frame that exists.
+- **No ground under the boots.** Each frame is the character only, on
+  transparent pixels.
 - Use one consistent square canvas for the whole set — **384×384
   recommended**. (The existing four are ragged per-pose crops from the
   hero sheet; the consumer is size-agnostic, but a uniform canvas keeps
