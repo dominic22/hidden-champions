@@ -327,7 +327,7 @@ Maps to README "Art pass".
     painterly per `scripts/palette.gd` and the terrain style language.
   - Acceptance: full suite green; smoke clean; the ambience is deterministic
     (stable in headless runs).
-- [ ] **Round-3 interactive props — squash mushrooms, pushable pebbles** · owner: senior graphic designer · status: todo
+- [x] **Round-3 interactive props — squash mushrooms, pushable pebbles** · owner: senior graphic designer · status: done
   - Scope: readable set dressing with light interaction — squash mushrooms
     (cosmetic squash + boing, NO bounce, no trajectory change) and pushable
     pebbles; placed off every pinned test trajectory.
