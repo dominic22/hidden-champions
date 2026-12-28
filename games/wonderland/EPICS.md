@@ -76,7 +76,7 @@ Maps to README "Vertical slice".
     x≈3525 (max jump apex ≈68px cannot clear it), wired to a completion state.
   - Acceptance: `-s res://tests/test_<completion_trigger>.gd` prints its PASS
     line — trigger fires once, locks input, east edge unreachable past it.
-- [ ] **Unjumpable-gate assertions** · owner: senior game developer · status: todo
+- [x] **Unjumpable-gate assertions** · owner: senior game developer · status: done
   - Scope: pin headless that both gates (Strength vine gate at 2550, thorn
     gate at 3150) have no alternate route — the design doc flags the 100px vs
     ≈68px margin as thin.
@@ -271,6 +271,9 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
 - Night-zone audio mood (`visuals/09-night-lofi.png`).
 - Zone-entry soft checkpoints and wonder-flower respawn — declared out for
   MVP in `docs/level-01-design.md` (Completion criteria, soft-reset notes).
+- Gate sequence-break hardening — a strength-pushed boulder parked at a
+  closed gate can act as a step over it. Harmless for MVP (completion
+  deliberately checks no puzzle state); revisit if gates must be absolute.
 
 ## Epic → README roadmap traceability
 
