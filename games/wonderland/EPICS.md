@@ -383,6 +383,54 @@ Maps to README "Art pass".
     label paths; all motion is deterministic sine/tween presentation behind
     one `REDUCED_MOTION` switch, palette-honest throughout (frost rides
     STONE_GREY, breeze SAGE_GREEN).
+- [ ] **Painterly-push sky — code wash fallback + gradient cleanup** · owner:
+  senior graphic designer · status: todo
+  - Scope: grow the committed consumer `scripts/sky_sprite.gd` (already
+    texture-swapping `assets/backdrop/sky.png` in `_ready()`) into the
+    contract's painted-first `_draw()` shape with a painterly code wash as
+    the fallback; the flat two-stop gradient dies — its warm stop at offset
+    1.0 never rendered (the 1280×900 canvas at y −90 against the 1280×720
+    viewport shows only offsets 0.10–0.90, which is why the fallback sky
+    read flat grey-blue) — plus the viewport clear color and the contract's
+    `sky.png` row recording the PNG's actual size (1600×1067, drawn native
+    1:1).
+  - Acceptance: full suite green at the round-entry baselines; import +
+    smoke clean; screenshot probes — painted sky unchanged, the fallback
+    wash's cream transition at the painted PNG's horizon, no gap at KILL_Y
+    extremes, no default-grey flash at scene load.
+- [ ] **Painterly-push palette retune — probe-sampled world greens** · owner:
+  senior graphic designer · status: todo
+  - Scope: retune `scripts/palette.gd`'s world colors to the committed
+    probe's sampled reference values
+    (`.opencode/plans/wonderland-painterly-push/probe_palette.gd` — its
+    printed output is each changed constant's documented source);
+    hero/world split — `CLOAK_OLIVE` stays the hero cloak, world borrowers
+    (tree crown tier, Brambling under-layer, gate weave, flora bushes,
+    mushroom cap speck) repoint to the new emerald world constants;
+    `INK_DARK` and the fire palette untouched; the hills' fallback washes
+    follow (warm-cool separation inside the existing seamless ridge math —
+    folded here).
+  - Acceptance: full suite green; HUD contrast probe (the cream pill stays
+    readable, ink text unchanged); before/after screenshot probes.
+- [ ] **Painterly-push outline sweep** · owner: senior graphic designer ·
+  status: todo
+  - Scope: the reference has zero hard outlines — dark rims on code-drawn
+    paths become tone layering: the always-visible set first (flora stone
+    speck, unlit torch/lantern flame dots), then the fallback-only set
+    (terrain grass lip underline, pebble pupil, thorn/bramble/Brambling
+    crown spikes → deep-fern tones). Face features (the chibi's and
+    Brambling's eye dots) and HUD ink text stay.
+  - Acceptance: full suite green; probes of torch and lantern stands in
+    BOTH lit and unlit states, normal + force-fallback, before/after.
+- [ ] **Painterly-push organic fallback trees** · owner: senior graphic
+  designer · status: todo
+  - Scope: fallback-only quality pass on `scripts/ambient_trees.gd` — the
+    geometric code canopy becomes asymmetric multi-lobe shapes with tone
+    layers and gnarled tapering trunks, no outline strokes; the painted
+    branch (`tree.png`) stays byte-identical; the drawn envelope stays
+    within ±20% of the painted footprint.
+  - Acceptance: full suite green; force-fallback probes before/after;
+    painted-mode crops unchanged.
 
 ## E3 Motion & juice pass
 
@@ -556,6 +604,18 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
     shouldn't have a time limit" and "no timers at all" — the wonder windows
     and every clock are removed entirely; README's vision line reworded to
     match. The four-role sign-off lands after round 3.
+  - Painterly-push findings (2026-12-28 screenshot review): "still the
+    graphics don't fit" against `visuals/01-gameplay.png` — diagnosis: the
+    fallback sky read flat grey-blue because the committed gradient's warm
+    stop (offset 1.0) sits below the 720p viewport (only offsets 0.10–0.90
+    show); the code palette's greens read muted against the reference's
+    sampled dark-to-lit spread; dark outline strokes are the loudest
+    "vector vs painted" tell. Resolution: two tracks — this code painterly
+    push (E2's four Painterly-push items: sky code-wash fallback + gradient
+    cleanup, probe-sampled palette retune, outline sweep, organic fallback
+    trees) plus the user's ongoing PNG painting per
+    `docs/art-asset-contract.md`, wired on arrival. The four-role sign-off
+    lands after the painterly-push round.
 - [ ] **Playtest checklist + README ticks** · owner: senior game developer · status: todo
   - Scope: fresh-eyes playtest per the design doc's Completion criteria;
     tick the README roadmap boxes that the slice actually ships.
