@@ -290,7 +290,16 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   plan's Context sweep read at the merged tree — the 24-suite table with
   `test_lumi_anim` at round 4's exit count and `test_crouch_slide` joining (25 files,
   all green, incl. `test_checkpoints` 8 ok and `test_torch_chain` 3 ok — the
-  `edf601d` repair).
+  `edf601d` repair). **GATE PASSED (2026-12-28, run by the orchestrator):** at tree
+  `70e1552` (past the plan's written base — round 4 merged `bef59ac` + the user's
+  painted-graphics `97bfbb5`/`b0d77ee` and painterly-push palette/treeline commits),
+  import + smoke clean and the full sweep **25/25 green, zero errors**. Two honest
+  entry deltas vs the plan's written counts, both from the user's parallel commits
+  (never "fixed" by this round): `test_level_flow` runs **44** (the painterly-push
+  pins) and `test_lumi_anim` runs **12** (`b0d77ee`'s painted fall/push/run-strip
+  checks on top of round 4's 9). The downstream arithmetic in tasks 7–11 and the
+  final baselines is amended to ride the observed entry counts (+2 level_flow, +3
+  lumi_anim); `test_crouch_slide` 20 as recorded.
 - **Commit:** none (a verification gate; task 1 is the round's first commit).
 
 ### Task 1 — record round-5 findings in EPICS.md
@@ -487,8 +496,10 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   head (grab > airborne > push > run > idle — the grab check precedes the airborne
   branch: a grabbed Lumi is not on the floor), `FRAME_PATHS` remap `grab → jump.png`
   with the honest comment; code-drawn pose: hands-up hang with a phase-locked swing.
-  `tests/test_lumi_anim.gd`: +1 check — (g) the grab state while hanging → 10 ok
-  (round 4's (e)/(f) crouch/slide checks precede it in the merged suite). New
+  `tests/test_lumi_anim.gd`: +1 check — the grab state while hanging (after the merged
+  suite's twelve) → 13 ok
+  (round 4's (e)/(f) and the user's painted fall/push/run-strip checks precede it in
+  the merged suite). New
   `tests/test_grab_vine.gd` (synthetic: ground + a vine over a gap between two
   platforms): (a) an airborne touch grabs (`is_grabbing`, velocity zeroed, hung at
   handle + 18); (b) the rider is carried with the sway (position tracks the analytic
@@ -504,11 +515,12 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
 - **Commit:** `feat(wonderland): add swaying grab vines`
 - **Classification:** `gameplay`.
 - **test_baseline_change (genuine):** `test_grab_vine` NEW — 7 ok-lines;
-  `test_lumi_anim` 9 → 10 ok (round 4's task 4 grew it 7 → 9; the grab state check
+  `test_lumi_anim` 12 → 13 ok (the round-entry tree runs 12 — round 4's (e)/(f)
+  plus the user's painted fall/push/run-strip checks; the grab state check
   adds one — behavior genuinely changed).
   `test_player_movement` stays 5.
 - **Done-check:** `test_grab_vine` exits 0 printing `GRAB VINE PASS` with 7 ok (3×);
-  `test_lumi_anim` 10 ok (round 4's 9 + the grab check); `test_player_movement` 5; suite green; gates clean; EPICS
+  `test_lumi_anim` 13 ok (the round-entry 12 + the grab check); `test_player_movement` 5; suite green; gates clean; EPICS
   flips (E1 vine + E3 animation scope).
 
 ### Task 8 — the west MeadowMound (the flat run breaks at home)
@@ -523,16 +535,17 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   Record5 is collected by the walk (the pickup circle clears the raised ground — the
   Context audit); (g) `TerrainProfile.ground_top_at(1530.0) == 476.0` and
   `ground_top_at(1650.0) == 500.0` (the table pinned). `test_level_flow.gd`:
-  +`MeadowMound` position pin → 43 ok.
+  +`MeadowMound` position pin → 45 ok (the round-entry tree runs 44).
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_hills.gd`,
   `tests/test_level_flow.gd`
 - **Commit:** `feat(wonderland): raise the west meadow mound`
 - **Classification:** `gameplay` (the slope paint rides task 4's language).
 - **test_baseline_change (genuine):** `test_hills` 4 → 7 ok; `test_level_flow`
-  42 → 43 ok. **No other baseline moves — that is the point of the clearance audit**
+  44 → 45 ok — the round-entry tree's painterly-push pins already sit at 44.
+  **No other baseline moves — that is the point of the clearance audit**
   (`test_gates`, `test_checkpoints`, `test_hearts`, `test_traversal` re-run green
   in the done-check).
-- **Done-check:** `test_hills` 7 ok; `test_level_flow` 43 ok; `test_gates` 20, 
+- **Done-check:** `test_hills` 7 ok; `test_level_flow` 45 ok; `test_gates` 20, 
   `test_checkpoints` 8, `test_hearts` 8, `test_traversal` 5 all unchanged and green;
   suite green; EPICS flip.
 
@@ -551,16 +564,16 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   MeadowPlateau (top 425 — rise 81, the jump cannot); (d) walk the plateau and
   collect Record10. `test_level_flow.gd`: +5 placements (EastGround2 origin-band
   pin, MeadowPlateau, BounceFlower1, Record10, Checkpoint7) + the record count
-  9 → 10 → 48 ok. `test_completion.gd`: "Records: 2/9" → "Records: 2/10";
+  9 → 10 → 50 ok. `test_completion.gd`: "Records: 2/9" → "Records: 2/10";
   `records_total == 9` → 10 (genuine — the scene's total grew).
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_hill_country.gd` (new),
   `tests/test_level_flow.gd`, `tests/test_completion.gd`
 - **Commit:** `feat(wonderland): build the rolling meadow zone`
 - **Classification:** `gameplay`.
 - **test_baseline_change (genuine):** `test_hill_country` NEW — 4 ok-lines;
-  `test_level_flow` 43 → 48 ok; `test_completion` stays 13 ok with its two totals
+  `test_level_flow` 45 → 50 ok; `test_completion` stays 13 ok with its two totals
   updated in place (the scene's records_total is 10 — the count is the behavior).
-- **Done-check:** `test_hill_country` 4 ok (3×); `test_level_flow` 48 ok;
+- **Done-check:** `test_hill_country` 4 ok (3×); `test_level_flow` 50 ok;
   `test_completion` 13 ok reading "Records: 2/10"; `test_gauntlet` still 4 ok (the
   gauntlet chain untouched — the gate has not moved yet); suite green; EPICS flip.
 
@@ -575,16 +588,16 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   CanopyPlateau1 (rise 82, jump-impossible, flower-sanctioned); (f) jump east from
   CanopyPlateau1's edge → grabbed by Vine1, carried 120 frames with the analytic sway
   (± 2 px), release with jump → land on CanopyPlateau2; (g) walk plateau 2 and
-  collect Record11. `test_level_flow.gd`: +6 placements → 54 ok; record count → 11.
+  collect Record11. `test_level_flow.gd`: +6 placements → 56 ok; record count → 11.
   `test_completion.gd`: totals → 2/11 and 11.
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_hill_country.gd`,
   `tests/test_level_flow.gd`, `tests/test_completion.gd`
 - **Commit:** `feat(wonderland): build the canopy climb zone`
 - **Classification:** `gameplay`.
 - **test_baseline_change (genuine):** `test_hill_country` 4 → 7 ok;
-  `test_level_flow` 48 → 54 ok; `test_completion` totals in place (13 ok).
+  `test_level_flow` 50 → 56 ok; `test_completion` totals in place (13 ok).
 - **Done-check:** `test_hill_country` 7 ok (3× — the vine catch is poll-windowed);
-  `test_level_flow` 54 ok; `test_completion` 13 ok reading "Records: 2/11"; suite
+  `test_level_flow` 56 ok; `test_completion` 13 ok reading "Records: 2/11"; suite
   green; EPICS flip.
 
 ### Task 11 — zone 12 build: the Long Chute, the Wonder Gate move, the completion rewrites
@@ -606,7 +619,7 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   re-count stays; `tests/test_completion_trigger.gd` — (b) teleport → (7480, 484),
   (d) east-edge bound 5990 → 7610; `test_level_flow.gd`: +3 new placements
   (ChuteRidge, Checkpoint9, Record12) with the existing WonderGate pin updated in
-  place → (7540, 400) → 57 ok, record count 12.
+  place → (7540, 400) → 59 ok, record count 12.
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_hill_country.gd`,
   `tests/test_gauntlet.gd`, `tests/test_completion.gd`,
   `tests/test_completion_trigger.gd`, `tests/test_level_flow.gd`
@@ -616,10 +629,10 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   `test_gauntlet` 4 ok unchanged in count, (d) genuinely rewritten (the finale
   moved — behavior changed, no assertion weakened: the old (d) asserted completion
   that can no longer happen); `test_completion` 13 ok / `test_completion_trigger`
-  6 ok with corridor numbers updated in place; `test_level_flow` 54 → 57 ok.
+  6 ok with corridor numbers updated in place; `test_level_flow` 56 → 59 ok.
 - **Done-check:** `test_hill_country` 8 ok (3×); `test_gauntlet` 4 ok with the new
   (d); `test_completion` 13 ok reading "Records: 2/12"; `test_completion_trigger`
-  6 ok; `test_level_flow` 57 ok; suite green; EPICS flip.
+  6 ok; `test_level_flow` 59 ok; suite green; EPICS flip.
 
 ### Task 12 — ambient density extension (the landed pass grows east and onto the hills)
 - **What:** the brief's family 4 — the round-3 pass (landed `4da9d53`/`ddddddd`)
@@ -799,8 +812,10 @@ task that touches the listed area)
   landed first (plan-gate resolution 2) — its suites green at its plan's baselines
   (`test_crouch_slide` 20, `test_lumi_anim` 9, `test_player_movement` 5, per its
   merge-prep note) — then the full sweep at the merged tree: the Context table's
-  24 suites plus `test_crouch_slide` (25 files), all green, `test_lumi_anim` read
-  at round 4's exit count, incl. `test_checkpoints` 8 ok and `test_torch_chain`
+  24 suites plus `test_crouch_slide` (25 files), all green — PASSED at `70e1552`
+  with `test_level_flow` read at its entry 44 and `test_lumi_anim` at its entry 12
+  (the observed counts, amended into the task arithmetic), incl.
+  `test_checkpoints` 8 ok and `test_torch_chain`
   3 ok (the `edf601d` repair).
 - **Format/lint (every task touching `.gd`):** `PATH="$HOME/.local/bin:$PATH"
   gdformat <touched .gd files>` then `gdlint <touched .gd files>` → exit 0; re-read
@@ -812,9 +827,9 @@ task that touches the listed area)
   AND zero `^(SCRIPT ERROR|ERROR):` (ObjectDB leak warnings are pre-existing noise).
   Per-task suites and expected ok counts are in each task's done-check. New suites
   run 3× (determinism). Final baselines at round end (30 files): player_movement 5,
-  wonder 3, strength_puzzle 3, fireball 4, shoot 5, embers_puzzle 8, level_flow 57,
+  wonder 3, strength_puzzle 3, fireball 4, shoot 5, embers_puzzle 8, level_flow 59,
   completion_trigger 6, completion 13, crouch_slide 20 (round 4's, untouched this
-  round), lumi_anim 10 (its 9 + the grab check), gates 20, traversal 5,
+  round), lumi_anim 13 (the round-entry 12 + the grab check), gates 20, traversal 5,
   twin_gates 6, lantern_door 7, hearts 8, checkpoints 8, brambling 6, brambles 4,
   moving_platform 3, crumbling 3, torch_chain 3, gauntlet 4 (with the rewritten (d)),
   hills 7, chute 7, bounce_flower 7, grab_vine 7, hill_country 8; level +
