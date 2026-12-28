@@ -81,11 +81,13 @@ Maps to README "Vertical slice".
     gate at 3150) have no alternate route — the design doc flags the 100px vs
     ≈68px margin as thin.
   - Acceptance: `-s res://tests/test_<gates>.gd` prints its PASS line.
-- [ ] **Playtest tuning pass** · owner: senior game developer · status: todo
+- [ ] **Playtest tuning pass** · owner: senior game developer · status: review
   - Scope: walk the level start→end per the design doc flow; tune tunables in
     `scripts/player.gd` if any jump feels tight; no layout reworks.
   - Acceptance: Reviewer check — full run matches the design doc's
     ~3–5 min target with no dead ends; full test suite green.
+  - Static reachability pre-checked: every grove platform rise is 55px vs the
+    67.5px jump apex, gaps 80px vs ~99px of jump range plus coyote grace.
 
 ## E2 Painterly hero & world art pass
 
