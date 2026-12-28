@@ -93,9 +93,9 @@ func _reset_critters() -> void:
 
 func _on_player_died() -> void:
 	# The death cinematic: the wonder ends, Lumi fades out, respawns at the
-	# checkpoint with full hearts, and fades back in. Records, gate
-	# progress, and torch progress all survive — dying costs a moment,
-	# never the run.
+	# checkpoint with full hearts, and fades back in — and the world
+	# restores with the input's return. Records, gate progress, and torch
+	# progress all survive — dying costs a moment, never the run.
 	GameState.end_wonder()
 	var visual: Node2D = _player.get_node("LumiVisual")
 	var fade_out := create_tween()
@@ -103,8 +103,17 @@ func _on_player_died() -> void:
 	await fade_out.finished
 	_move_to_respawn()
 	GameState.restore_hearts()
-	_regrow_flowers()
-	_reset_critters()
 	var fade_in := create_tween()
 	fade_in.tween_property(visual, "modulate:a", 1.0, 0.35)
+	# Input returns when Lumi is fully visible again — reviving mid-fade
+	# let the player walk while still fading back in.
+	await fade_in.finished
+	# The world restores with the return, never in the teleport frame:
+	# a bloom reborn there read the player's stale pre-teleport transform
+	# at the death spot in its overlap scan, picked itself, and
+	# restarted the ended wonder a frame later. By now the respawn has
+	# long flushed, and every critter stands at its spawn as the player
+	# meets it again.
+	_regrow_flowers()
+	_reset_critters()
 	_player.revive()

@@ -3,8 +3,8 @@ extends SceneTree
 ## standalone with direct light() calls, no fireballs: an out-of-order
 ## flame is snuffed within the frame it catches and the board resets,
 ## the in-order run 1-2-3-4 opens the vine gate with its collision
-## disabled, and post-open the chain is frozen — further light() calls
-## change nothing and the gate stays open.
+## disabled, and post-open the chain is frozen — a forced snuff-and-relit
+## stands without a gutter, every flame holding and the gate with it.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_torch_chain.gd
 
@@ -65,20 +65,23 @@ func _run() -> void:
 		"(b) the in-order run opens the vine gate (collision off)"
 	)
 
-	# (c) post-open the chain is frozen: further light() calls change
-	# nothing — all four stay lit, no new signals, the gate stays open.
-	for torch in torches:
-		torch.light()
+	# (c) post-open the chain is frozen: a snuffed-and-relit torch's
+	# flame stands with no gutter — the hollow ignores its lit signal,
+	# every other torch keeps its flame, and the gate stays open. The
+	# snuff is forced directly because no gameplay path can snuff past
+	# the latch — the freeze is defensive depth, and this pins it.
+	torches[0].snuff()
+	torches[0].light()
 	_check(
 		(
-			_lit_signals == 5
+			_lit_signals == 6
 			and vine.is_open
 			and torches[0].is_lit
 			and torches[1].is_lit
 			and torches[2].is_lit
 			and torches[3].is_lit
 		),
-		"(c) post-open the chain is frozen — light() changes nothing"
+		"(c) post-open the chain is frozen — a relit flame stands, no gutter"
 	)
 
 	if _failures == 0:

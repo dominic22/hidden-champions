@@ -58,10 +58,13 @@ func _physics_process(delta: float) -> void:
 			_visual.modulate.a = _alpha
 			if _state_time >= regen_time:
 				_state = State.REGEN
-				is_gone = false
-				_collision.set_deferred("disabled", false)
 		State.REGEN:
 			_alpha = minf(1.0, _alpha + FADE_RATE * delta)
 			_visual.modulate.a = _alpha
+			# Solid only once whole again — the re-formed ledge fades back
+			# in as a ghost, and its collision returns with its full
+			# alpha, so the state read and the visual read agree.
 			if _alpha >= 1.0:
 				_state = State.IDLE
+				is_gone = false
+				_collision.set_deferred("disabled", false)

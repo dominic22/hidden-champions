@@ -13,8 +13,8 @@ extends Node2D
 @export var flight_height := 150.0
 @export var firefly_count := 10
 
-var firefly_band_center := 5300.0
-var firefly_band_half_width := 300.0
+@export var firefly_band_center := 5300.0
+@export var firefly_band_half_width := 300.0
 
 var _time := 0.0
 
