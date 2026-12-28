@@ -395,7 +395,9 @@ gamefeel ethos, layered onto the shipped systems. Complements the README
     stays. Round 4 appends crouch/slide to the state list (polled off the
     player's new `is_crouched`/`is_sliding`, priority above push).
   - Acceptance: `-s res://tests/test_<lumi_anim>.gd` prints its PASS line
-    (9 ok once round 4's crouch/slide checks land);
+    (9 ok — round 4's (e) crouch check also pins the painted path active
+    via the `LumiSprite != null` assertion; the state checks alone pass in
+    either visual mode);
     Reviewer check — chunky, expressive, squash & stretch everywhere.
 - [ ] **Dust & sparkle feedback** · owner: senior motion designer · status: review
   - Scope: landing dust puffs, pickup sparkles, wonder-pickup burst.

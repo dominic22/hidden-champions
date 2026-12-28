@@ -1,7 +1,10 @@
 extends SceneTree
 ## Headless test: Lumi's animation state machine tracks the run — idle at
 ## rest, run while moving, jump while rising, fall while descending, the
-## transient land beat on touchdown, and push against a heavy body.
+## transient land beat on touchdown, push against a heavy body, and round
+## 4's crouch and slide states (the crouch check also pins the painted
+## path active — the sprite node only exists when the all-or-nothing
+## loader found every frame).
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_lumi_anim.gd
 
@@ -81,6 +84,32 @@ func _run() -> void:
 		await physics_frame
 	Input.action_release("move_right")
 	_check(visual.state == &"push", "(d) push while shoving the boulder")
+
+	# (e) The crouch state while ducked at rest — and the painted path
+	# active: the sprite node only exists when the all-or-nothing loader
+	# found every frame file, so the node assertion is what actually pins
+	# the remap against a revert (the state checks pass in either mode).
+	Input.action_press("crouch")
+	for i in range(3):
+		await physics_frame
+	_check(
+		visual.state == &"crouch" and visual.get_node_or_null("LumiSprite") != null,
+		"(e) the crouch state while ducked, painted path active"
+	)
+	Input.action_release("crouch")
+	for i in range(3):
+		await physics_frame
+
+	# (f) The slide state mid-slide (west — the boulder blocks east).
+	Input.action_press("move_left")
+	for i in range(12):
+		await physics_frame
+	Input.action_press("crouch")
+	await physics_frame
+	await physics_frame
+	_check(visual.state == &"slide", "(f) the slide state mid-slide")
+	Input.action_release("move_left")
+	Input.action_release("crouch")
 
 	if _failures == 0:
 		print("LUMI ANIM PASS")
