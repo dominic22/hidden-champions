@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless test: the puzzle gates (the Strength vine gate, the thorn gate,
-## and the Twin Gates pair) are unjumpable and leave no alternate route — no
-## gap to squeeze under, and no arc over them, however the jump is timed.
+## the Twin Gates pair, and the Lantern Hollow vine gate) are unjumpable and
+## leave no alternate route — no gap to squeeze under, and no arc over them,
+## however the jump is timed.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_gates.gd
 
@@ -29,6 +30,9 @@ func _run() -> void:
 	await _check_gate(level.get_node("BloomstonePath/ThornGate"), "thorn gate", player, apex_bottom)
 	await _check_gate(level.get_node("TwinGates/ThornGate"), "twin thorn gate", player, apex_bottom)
 	await _check_gate(level.get_node("TwinGates/VineGate"), "twin vine gate", player, apex_bottom)
+	await _check_gate(
+		level.get_node("LanternHollow/VineGate"), "lantern vine gate", player, apex_bottom
+	)
 
 	if _failures == 0:
 		print("GATES PASS")
@@ -55,7 +59,9 @@ func _check_gate(
 
 	# Dynamic attempts: an apex-timed arc from the west (60px ≈ the run
 	# distance to the jump apex) and a jump pressed straight against the
-	# gate — neither may cross the gate's east face.
+	# gate — neither may cross the gate's east face. The 60-frame hold
+	# covers the full jump arc (~36 frames) plus landing and wall-push,
+	# and keeps five gates inside the suite's 900-frame quit budget.
 	for start_offset in [60.0, 12.0]:
 		var face: float = gate.global_position.x - half_w
 		player.global_position = Vector2(face - start_offset, GROUND_TOP - 16.0)
@@ -65,7 +71,7 @@ func _check_gate(
 		Input.action_press("move_right")
 		Input.action_press("jump")
 		var max_x := player.global_position.x
-		for i in range(90):
+		for i in range(60):
 			await physics_frame
 			max_x = maxf(max_x, player.global_position.x)
 		Input.action_release("move_right")

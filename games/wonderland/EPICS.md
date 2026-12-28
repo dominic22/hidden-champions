@@ -102,7 +102,7 @@ Maps to README "Vertical slice".
   - Scope: the Zone 7 sequential Embers→Strength double gate (burn the thorn
     gate, then boulder→plinth→vine gate); `tests/test_twin_gates.gd`.
   - Acceptance: `test_twin_gates` PASS (6 ok); `test_gates` 16 ok.
-- [ ] **East extension — Lantern Hollow torch door** · owner: senior game developer · status: todo
+- [x] **East extension — Lantern Hollow torch door** · owner: senior game developer · status: done
   - Scope: the Zone 8 four-torch vine gate with two Embers flowers
     (soft-lock-free by construction); `tests/test_lantern_door.gd`.
   - Acceptance: `test_lantern_door` PASS (6 ok); `test_gates` 20 ok.
