@@ -1,0 +1,280 @@
+# Wonderland — epics to the level 01 MVP
+
+> Living product tracker for the first MVP: a polished vertical slice of
+> `scenes/levels/level_01.tscn` whose graphics match `visuals/`. The level
+> design itself is specified in `docs/level-01-design.md`; this file tracks
+> the epics that get us there. Statuses are updated in the same commits that
+> complete items — this file is the backlog source for the orchestrator.
+
+## Status legend
+
+Work items are tracked as single lines, each followed by its Scope and
+Acceptance lines:
+
+- `- [ ] **Title** · owner: <role> · status: <state>` — E5 items append
+  `· mvp: <in|out>`.
+
+Statuses flow: `todo` → `in-progress` → `review` → `done`.
+
+Owner roles:
+
+- **senior graphic designer** — static visual art: character sheets,
+  tilesets, parallax painting, props, HUD skin.
+- **senior motion designer** — animation, feel, particles, world motion,
+  camera.
+- **senior game developer** — gameplay systems, level design, puzzles, the
+  game loop.
+- **senior acoustic designer** — music, ambience, SFX, mix.
+
+## MVP definition of done
+
+- Level 01 completable start→end in ~3–5 min; all 5 records findable; both
+  puzzles (Garden Gatekeeper + Bloomstone Path) teachable without text; both
+  wonder flowers used. (`docs/level-01-design.md`, Completion criteria.)
+- Zero flat placeholder rects left in level 01 — painterly style matching
+  `visuals/` reviewed side-by-side.
+- Full Lumi animation set with squash & stretch.
+- Lofi loop (produced version swapped in) + ambience + diegetic cues mixed.
+- All headless tests pass with clean logs; stable 60 fps (gl_compatibility,
+  web path preserved).
+- Four-role sign-off recorded in E7.
+
+## Where we are today
+
+Shipped on branch `add-wonderland` (all real paths):
+
+- Player gamefeel: `scripts/player.gd` — acceleration, coyote time, jump
+  buffer, jump cut, squash & stretch, strength-gated boulder pushing.
+- Level 01 test level: `scenes/levels/level_01.tscn` — gradient sky, two
+  parallax hill layers, 3200px ground, three platforms, three vinyl records.
+- Wonder system: `scripts/game_state.gd` + `scenes/wonders/wonder_flower.tscn`
+  — Strength pickup with HUD countdown (`scripts/hud.gd`).
+- Garden Gatekeeper puzzle: `scenes/puzzle/garden_gatekeeper.tscn` — boulder
+  → rune plinth → vine gate.
+- Procedural audio: `scripts/audio.gd` — record chime + wonder flourish; no
+  music yet.
+- Five headless tests under `tests/`.
+
+**The gap:** everything is drawn in code (`scripts/lumi_visual.gd`,
+`scripts/terrain_visual.gd`, `scripts/palette.gd`) — flat rects and
+hard-edge polygons, visibly far from the painterly storybook target in
+`visuals/`. E2 and E3 close that gap.
+
+## E1 Level 01 playable flow
+
+*Owner: senior game developer.* Implements `docs/level-01-design.md`.
+Maps to README "Vertical slice".
+
+- [ ] **Zones 1–3 layout per the design doc** · owner: senior game developer · status: todo
+  - Scope: place Record5 at (1560, 460); keep the platform grove and puzzle
+    placements exactly as the design doc's Zone map specifies.
+  - Acceptance: `tests/test_level.gd` and `tests/test_collectibles.gd` print
+    their PASS lines; new headless run `-s res://tests/test_<level_flow>.gd`
+    asserts the record count and placements.
+- [ ] **Wonder Gate end zone** · owner: senior game developer · status: todo
+  - Scope: Zone 5 — painted arch visual + full-height completion trigger at
+    x≈3525 (max jump apex ≈68px cannot clear it), wired to a completion state.
+  - Acceptance: `-s res://tests/test_<completion_trigger>.gd` prints its PASS
+    line — trigger fires once, locks input, east edge unreachable past it.
+- [ ] **Unjumpable-gate assertions** · owner: senior game developer · status: todo
+  - Scope: pin headless that both gates (Strength vine gate at 2550, thorn
+    gate at 3150) have no alternate route — the design doc flags the 100px vs
+    ≈68px margin as thin.
+  - Acceptance: `-s res://tests/test_<gates>.gd` prints its PASS line.
+- [ ] **Playtest tuning pass** · owner: senior game developer · status: todo
+  - Scope: walk the level start→end per the design doc flow; tune tunables in
+    `scripts/player.gd` if any jump feels tight; no layout reworks.
+  - Acceptance: Reviewer check — full run matches the design doc's
+    ~3–5 min target with no dead ends; full test suite green.
+
+## E2 Painterly hero & world art pass
+
+*Owner: senior graphic designer.* Painted PNGs are allowed under `assets/`
+(plan-gate decision); paint sources stay outside the repo; `visuals/` is
+never modified. Maps to README "Art pass".
+
+- [ ] **Lumi painted character sheet** · owner: senior graphic designer · status: todo
+  - Scope: idle/run/jump/fall/land/push frames painted per
+    `visuals/02-hero.png` (mustard beret, olive cloak, cream tunic, brown
+    boots, chibi proportions); PNGs under the planned `assets/lumi/`
+    directory; keep `scripts/lumi_visual.gd` as the code-drawn fallback.
+  - Acceptance: Reviewer check — side-by-side with `visuals/02-hero.png`;
+    headless suite still green (visuals only).
+- [ ] **Painterly terrain tileset** · owner: senior graphic designer · status: todo
+  - Scope: replace the flat `scripts/terrain_visual.gd` rects with organic
+    grass edges, tufts and moss per `visuals/01-gameplay.png`.
+  - Acceptance: zero flat placeholder rects visible in level 01 (Reviewer
+    check vs `visuals/01-gameplay.png`); `tests/test_level.gd` PASS.
+- [ ] **Parallax & sky kit** · owner: senior graphic designer · status: todo
+  - Scope: rolling haze-tinted hills, drifting clouds, soft gradient light
+    per `visuals/pass-1-storybook/05-world.png`, replacing the two hard-edge
+    `Polygon2D` hill layers.
+  - Acceptance: Reviewer check vs `visuals/pass-1-storybook/05-world.png`;
+    headless smoke clean.
+- [ ] **Painted puzzle & pickup props** · owner: senior graphic designer · status: todo
+  - Scope: boulder, rune plinth, vine gate per
+    `visuals/05-puzzle-strength.png`; wonder flowers per `visuals/04-wonders.png`;
+    vinyl records with painted shine.
+  - Acceptance: `tests/test_strength_puzzle.gd` PASS (behavior unchanged);
+    Reviewer check vs the refs.
+- [ ] **Rounded HUD skin** · owner: senior graphic designer · status: todo
+  - Scope: friendly rounded counter/countdown skin per README "UI stays
+    minimal and rounded" — never gamey.
+  - Acceptance: Reviewer check; `scripts/hud.gd` behavior unchanged; full
+    suite green.
+
+## E3 Motion & juice pass
+
+*Owner: senior motion designer.* The README's "world that's alive" +
+gamefeel ethos, layered onto the shipped systems. Complements the README
+"Art pass" bullet.
+
+- [ ] **Lumi animation state machine** · owner: senior motion designer · status: todo
+  - Scope: idle/run/jump/fall/land/push states driven off the existing
+    `jumped`/`landed` signal seams in `scripts/player.gd`; squash & stretch
+    stays.
+  - Acceptance: `-s res://tests/test_<lumi_anim>.gd` prints its PASS line;
+    Reviewer check — chunky, expressive, squash & stretch everywhere.
+- [ ] **Dust & sparkle feedback** · owner: senior motion designer · status: todo
+  - Scope: landing dust puffs, pickup sparkles, wonder-pickup burst.
+  - Acceptance: Reviewer check; headless smoke clean.
+- [ ] **Ambient world motion** · owner: senior motion designer · status: todo
+  - Scope: swaying grass and flowers, drifting clouds, floating petals per
+    `visuals/01-gameplay.png`.
+  - Acceptance: Reviewer check; headless smoke clean.
+- [ ] **Camera feel & parallax tuning** · owner: senior motion designer · status: todo
+  - Scope: smoothing, gentle look-ahead, parallax scales tuned to the new
+    painted layers.
+  - Acceptance: `tests/test_level.gd` PASS; Reviewer check.
+
+## E4 Lofi audio & soundscape
+
+*Owner: senior acoustic designer.* Procedural first, produced lofi loop
+swapped in before sign-off (plan-gate decision). Maps to README "Lofi
+soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
+
+- [ ] **Procedural lofi loop** · owner: senior acoustic designer · status: todo
+  - Scope: dusty piano chords, soft drums, vinyl crackle looping cleanly;
+    extends `scripts/audio.gd`.
+  - Acceptance: headless smoke clean; Reviewer check — loop is seamless and
+    relaxing.
+- [ ] **Ambience layer** · owner: senior acoustic designer · status: todo
+  - Scope: wind, birdsong, brook per the design doc's zone audio beats,
+    layered under the beat.
+  - Acceptance: Reviewer check; headless smoke clean.
+- [ ] **Movement SFX** · owner: senior acoustic designer · status: todo
+  - Scope: footsteps, jump, land — soft, never shrill.
+  - Acceptance: `tests/test_player_movement.gd` PASS (behavior unchanged);
+    Reviewer check.
+- [ ] **Puzzle & diegetic cue polish** · owner: senior acoustic designer · status: todo
+  - Scope: boulder rumble, rune chime, gate creak, fireball whoosh, flame
+    crackle, completion flourish — the world sings with you (README Audio).
+  - Acceptance: full suite green; Reviewer check.
+- [ ] **Mix pass + produced loop swap** · owner: senior acoustic designer · status: todo
+  - Scope: balance music/ambience/SFX levels; swap in the produced lofi
+    loop (audio binaries allowed like PNGs).
+  - Acceptance: Reviewer check — mix reads clearly on laptop speakers; full
+    suite green.
+
+## E5 MVP loop gates
+
+*Owner: senior game developer.* Settled at the plan gate: the `in` items are
+MVP, the `out` items are the single source for that work (the post-MVP
+backlog references them, it does not duplicate them). No README roadmap
+bullet yet.
+
+- [ ] **Completion overlay** · owner: senior game developer · status: todo · mvp: in
+  - Scope: CanvasLayer overlay on level completion — run time (new timer in
+    `scripts/game_state.gd`), records x/5, restart prompt, per the design
+    doc's Completion criteria.
+  - Acceptance: `-s res://tests/test_<completion>.gd` prints its PASS line —
+    overlay shows on trigger, counters correct.
+- [ ] **Restart action** · owner: senior game developer · status: todo · mvp: in
+  - Scope: R restarts level 01 from the overlay — scene reload, GameState
+    counters reset.
+  - Acceptance: same `-s res://tests/test_<completion>.gd` run — restart
+    section passes; a fresh run completes again.
+- [ ] **Title screen** · owner: senior game developer · status: todo · mvp: out
+  - Scope: title/start screen with the key-art mood of
+    `visuals/03-key-art.png`. Deferred post-MVP.
+  - Acceptance: (post-MVP) boots straight into level 01 stays MVP behavior.
+- [ ] **Pause** · owner: senior game developer · status: todo · mvp: out
+  - Scope: pause menu (Esc). Deferred post-MVP.
+  - Acceptance: (post-MVP) no pause in the MVP slice.
+
+## E6 Wonder of Embers area in level 01
+
+*Cross-role epic.* Mechanics per `.opencode/plans/wonderland-embers/plan.md`
+(Bloomstone Path); spec is `docs/level-01-design.md` Zone 4. This pulls the
+README's Embers step into the MVP slice (plan-gate decision) — Frost/Breeze
+stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
+
+- [ ] **Embers flower & fireball** · owner: senior game developer · status: todo
+  - Scope: parametrize `scripts/wonder_flower.gd` by kind; straight-flying
+    Area2D fireball (420 px/s, 1.2s lifetime); `shoot` input (X / gamepad B).
+  - Acceptance: `-s res://tests/test_<wonder_kinds>.gd`,
+    `-s res://tests/test_<fireball>.gd`, `-s res://tests/test_<shoot>.gd`
+    print their PASS lines.
+- [ ] **Bloomstone Path assembly** · owner: senior game developer · status: todo
+  - Scope: thorn-vine gate + torch stands + assembly at (2750, 0) with
+    ground 2700…3600, `EmbersFlower` at (2900, 464), Record4 at (3310, 460),
+    per the design doc Zone 4.
+  - Acceptance: `-s res://tests/test_<embers_puzzle>.gd` prints its PASS
+    line; placements match the design doc.
+- [ ] **Painted Embers props** · owner: senior graphic designer · status: todo
+  - Scope: crimson Embers flower, fireball, torch stands, thorn-vine gate
+    per `visuals/06-puzzle-embers.png` (crimson, dark orange, flame gold).
+  - Acceptance: Reviewer check vs `visuals/06-puzzle-embers.png`; behavior
+    tests still green.
+- [ ] **Fire motion & particles** · owner: senior motion designer · status: todo
+  - Scope: flame flicker, the burn-away moment of the thorn gate, torch glow
+    wobble.
+  - Acceptance: Reviewer check; headless smoke clean.
+- [ ] **Embers SFX** · owner: senior acoustic designer · status: todo
+  - Scope: fireball whoosh, flame crackle, torch-light chime.
+  - Acceptance: full suite green; Reviewer check.
+
+## E7 MVP review & sign-off
+
+*Owner: senior game developer (lead); all four roles review.* Maps to README
+"Vertical slice".
+
+- [ ] **Full verification sweep** · owner: senior game developer · status: todo
+  - Scope: every test under `tests/` plus the new ones, level smoke, and a
+    frame-rate check.
+  - Acceptance: all runs exit 0 printing their PASS lines with zero
+    `SCRIPT ERROR`/`ERROR:` in the logs; stable 60 fps.
+- [ ] **Style consistency review** · owner: senior game developer · status: todo
+  - Scope: side-by-side of the running level against `visuals/` — hero,
+    world, motion, audio; each role signs off its remit; findings become
+    in-review items in E2–E4.
+  - Acceptance: Reviewer check — four-role sign-off recorded here (statuses
+    flipped to `done` with the sign-off commit).
+- [ ] **Playtest checklist + README ticks** · owner: senior game developer · status: todo
+  - Scope: fresh-eyes playtest per the design doc's Completion criteria;
+    tick the README roadmap boxes that the slice actually ships.
+  - Acceptance: README roadmap checkboxes updated in the same commit; full
+    suite green.
+
+## Post-MVP backlog
+
+- Wonder of Frost & Wonder of Breeze (`visuals/04-wonders.png`).
+- Demo: 3–5 levels with 2–3 wonders (README Roadmap).
+- Save system.
+- Title screen & pause — see E5's `mvp: out` items (single source).
+- Web export build (preset configured; export templates not downloaded).
+- Night-zone audio mood (`visuals/09-night-lofi.png`).
+- Zone-entry soft checkpoints and wonder-flower respawn — declared out for
+  MVP in `docs/level-01-design.md` (Completion criteria, soft-reset notes).
+
+## Epic → README roadmap traceability
+
+| Epic | README roadmap bullet |
+| ---- | --------------------- |
+| E1 | Vertical slice |
+| E2 | Art pass |
+| E3 | Art pass (motion complements it; gamefeel ethos from the Vision) |
+| E4 | Lofi soundtrack loop + ambient layer |
+| E5 | — |
+| E6 | Wonder of Embers + fireball/torch puzzles |
+| E7 | Vertical slice |

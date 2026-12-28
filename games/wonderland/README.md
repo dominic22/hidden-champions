@@ -57,6 +57,8 @@ not a plumber. The world is a dreamlike garden of wonders, not the Mushroom King
 
 ## Roadmap
 
+> Epics for the level-01 MVP slice are tracked in [EPICS.md](EPICS.md).
+
 - [ ] Prototype: movement & jump feel (gamefeel first)
 - [ ] First puzzle mechanics + **Wonder of Strength**
 - [ ] **Wonder of Embers** + fireball/torch puzzles
