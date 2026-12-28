@@ -339,6 +339,23 @@ Maps to README "Art pass".
     the same table shape: file, canvas, anchor, what stays code-drawn.
   - Acceptance: doc greps — every new round-3 visual named with a dimension
     and an anchor rule; every referenced script path real.
+- [ ] **Designed HUD pass** · owner: senior graphic designer · status: review
+  - Scope: the approved `.opencode/design/hud/` pass ("the edges live") —
+    records pill with a spinning vinyl icon and sage progress line, a drawn
+    hearts row, a living wonder badge (kind motifs, breathe, one-shot Embers
+    shoot hint), the spawn controls card, and the completion-card restyle.
+  - Acceptance: `tests/test_collectibles.gd` PASS; `tests/test_hearts.gd`
+    PASS (8 ok); `tests/test_completion.gd` PASS (13 ok); full suite green;
+    import + smoke clean.
+  - Landed: five code-drawn Control scripts (`scripts/record_icon.gd`,
+    `scripts/hearts_row.gd`, `scripts/wonder_icon.gd`, `scripts/hint_card.gd`,
+    `scripts/hud_flourish.gd`) on the design's §8 tree — RecordLabel keeps
+    its Label path and gains the icon child, HeartsLabel stays as the hidden
+    state mirror, WonderBadge wraps the existing WonderLabel, and the
+    completion card arrives as a sibling behind the untouched `Center/VBox`
+    label paths; all motion is deterministic sine/tween presentation behind
+    one `REDUCED_MOTION` switch, palette-honest throughout (frost rides
+    STONE_GREY, breeze SAGE_GREEN).
 
 ## E3 Motion & juice pass
 
