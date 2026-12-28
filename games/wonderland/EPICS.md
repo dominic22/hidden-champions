@@ -91,7 +91,10 @@ Maps to README "Vertical slice".
 
 *Owner: senior graphic designer.* Painted PNGs are allowed under `assets/`
 (plan-gate decision); paint sources stay outside the repo; `visuals/` is
-never modified. Maps to README "Art pass".
+never modified. Art is sourced from the existing concept set in `visuals/`
+(execution-gate decision): usable regions are copied or cropped into
+`assets/`, and `visuals/` itself stays `.gdignore`d and untouched.
+Maps to README "Art pass".
 
 - [ ] **Lumi painted character sheet** · owner: senior graphic designer · status: todo
   - Scope: idle/run/jump/fall/land/push frames painted per
