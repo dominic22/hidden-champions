@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/collectibles/vinyl_record.tscn" id="4_vinyl"]
 [ext_resource type="PackedScene" path="res://scenes/wonders/wonder_flower.tscn" id="5_wonder"]
 [ext_resource type="PackedScene" path="res://scenes/puzzle/garden_gatekeeper.tscn" id="6_puzzle"]
+[ext_resource type="PackedScene" path="res://scenes/puzzle/bloomstone_path.tscn" id="7_bloomstone"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
 colors = PackedColorArray(0.78, 0.85, 0.95, 1, 0.96, 0.89, 0.82, 1)
@@ -120,3 +121,13 @@ position = Vector2(1900, 464)
 
 [node name="Gatekeeper" parent="." unique_id=1327304395 instance=ExtResource("6_puzzle")]
 position = Vector2(2150, 0)
+
+[node name="BloomstonePath" parent="." instance=ExtResource("7_bloomstone")]
+position = Vector2(2750, 0)
+
+[node name="EmbersFlower" parent="." instance=ExtResource("5_wonder")]
+position = Vector2(2900, 464)
+wonder_name = &"embers"
+
+[node name="Record4" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(3310, 460)

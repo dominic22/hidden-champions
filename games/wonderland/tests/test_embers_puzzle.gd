@@ -99,6 +99,39 @@ func _run() -> void:
 		await physics_frame
 	_check(torch.is_lit and _lit_count == 1, "(e) lighting the lit torch changes nothing")
 
+	# (f) the assembled Bloomstone Path works end-to-end: one shot burns the
+	# thorn gate from the west, one more lights a torch beyond it.
+	var path: Node2D = load("res://scenes/puzzle/bloomstone_path.tscn").instantiate()
+	root.add_child(path)
+	await physics_frame
+	var gate_f: StaticBody2D = path.get_node("ThornGate")
+	var torch_left: Area2D = path.get_node("TorchLeft")
+	var gs: Node = root.get_node("GameState")
+
+	player.position = Vector2(300.0, 484.0)
+	player.velocity = Vector2.ZERO
+	await physics_frame
+	await physics_frame
+	gs.start_wonder(&"embers", 30.0)
+	await physics_frame
+	Input.action_press("shoot")
+	await physics_frame
+	Input.action_release("shoot")
+	for i in range(25):
+		await physics_frame
+	_check(gate_f.is_burned, "(f) the assembled gate burns from one shot")
+
+	player.position = Vector2(470.0, 484.0)
+	player.velocity = Vector2.ZERO
+	await physics_frame
+	await physics_frame
+	Input.action_press("shoot")
+	await physics_frame
+	Input.action_release("shoot")
+	for i in range(25):
+		await physics_frame
+	_check(torch_left.is_lit, "(f) a torch beyond the gate lights from one shot")
+
 	if _failures == 0:
 		print("EMBERS PUZZLE PASS")
 		quit(0)
