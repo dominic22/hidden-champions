@@ -1,11 +1,20 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene format=3 uid="uid://djr6rlo3k5wqu"]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
-[ext_resource type="Script" path="res://scripts/terrain_visual.gd" id="2_terrain"]
+[ext_resource type="Script" uid="uid://dovq2ug22dvq2" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="Script" uid="uid://dvwjuxkn3ur6q" path="res://scripts/terrain_visual.gd" id="2_terrain"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://scenes/collectibles/vinyl_record.tscn" id="4_vinyl"]
 [ext_resource type="PackedScene" path="res://scenes/wonders/wonder_flower.tscn" id="5_wonder"]
 [ext_resource type="PackedScene" path="res://scenes/puzzle/garden_gatekeeper.tscn" id="6_puzzle"]
+
+[sub_resource type="Gradient" id="Gradient_sky"]
+colors = PackedColorArray(0.78, 0.85, 0.95, 1, 0.96, 0.89, 0.82, 1)
+
+[sub_resource type="GradientTexture2D" id="GradTex_sky"]
+gradient = SubResource("Gradient_sky")
+width = 1280
+height = 900
+fill_to = Vector2(0, 1)
 
 [sub_resource type="RectangleShape2D" id="Rect_ground"]
 size = Vector2(3200, 120)
@@ -19,105 +28,95 @@ size = Vector2(140, 30)
 [sub_resource type="RectangleShape2D" id="Rect_p3"]
 size = Vector2(160, 30)
 
-[sub_resource type="Gradient" id="Gradient_sky"]
-colors = PackedColorArray(0.78, 0.85, 0.95, 1, 0.96, 0.89, 0.82, 1)
-
-[sub_resource type="GradientTexture2D" id="GradTex_sky"]
-gradient = SubResource("Gradient_sky")
-width = 1280
-height = 900
-fill_from = Vector2(0, 0)
-fill_to = Vector2(0, 1)
-
-[node name="Level" type="Node2D"]
+[node name="Level" type="Node2D" unique_id=321638074]
 script = ExtResource("1_level")
 
-[node name="Sky" type="ParallaxBackground" parent="."]
+[node name="Sky" type="ParallaxBackground" parent="." unique_id=949490147]
 
-[node name="SkyLayer" type="ParallaxLayer" parent="Sky"]
+[node name="SkyLayer" type="ParallaxLayer" parent="Sky" unique_id=1776254471]
 motion_scale = Vector2(0, 0)
 
-[node name="SkySprite" type="Sprite2D" parent="Sky/SkyLayer"]
+[node name="SkySprite" type="Sprite2D" parent="Sky/SkyLayer" unique_id=757809025]
 position = Vector2(0, -90)
 texture = SubResource("GradTex_sky")
 centered = false
 
-[node name="HillsFar" type="ParallaxLayer" parent="Sky"]
+[node name="HillsFar" type="ParallaxLayer" parent="Sky" unique_id=732071559]
 motion_scale = Vector2(0.2, 0.2)
 motion_mirroring = Vector2(2000, 0)
 
-[node name="FarPoly" type="Polygon2D" parent="Sky/HillsFar"]
+[node name="FarPoly" type="Polygon2D" parent="Sky/HillsFar" unique_id=270528699]
 color = Color(0.66, 0.75, 0.63, 1)
 polygon = PackedVector2Array(0, 420, 0, 140, 350, -30, 700, 150, 1050, -10, 1400, 160, 1750, 20, 2000, 140, 2000, 420)
 
-[node name="HillsNear" type="ParallaxLayer" parent="Sky"]
+[node name="HillsNear" type="ParallaxLayer" parent="Sky" unique_id=385453154]
 motion_scale = Vector2(0.4, 0.4)
 motion_mirroring = Vector2(2200, 0)
 
-[node name="NearPoly" type="Polygon2D" parent="Sky/HillsNear"]
+[node name="NearPoly" type="Polygon2D" parent="Sky/HillsNear" unique_id=2086586618]
 color = Color(0.478, 0.62, 0.455, 1)
 polygon = PackedVector2Array(-100, 500, -100, 300, 300, 220, 700, 340, 1100, 200, 1500, 330, 1900, 240, 2100, 300, 2100, 500)
 
-[node name="Ground" type="StaticBody2D" parent="."]
+[node name="Ground" type="StaticBody2D" parent="." unique_id=647865414]
 position = Vector2(1500, 560)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground" unique_id=403436846]
 shape = SubResource("Rect_ground")
 
-[node name="TerrainVisual" type="Node2D" parent="Ground"]
+[node name="TerrainVisual" type="Node2D" parent="Ground" unique_id=704765729]
 script = ExtResource("2_terrain")
 size = Vector2(3200, 120)
 
-[node name="Platform1" type="StaticBody2D" parent="."]
+[node name="Platform1" type="StaticBody2D" parent="." unique_id=124326067]
 position = Vector2(400, 460)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform1"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform1" unique_id=1388266357]
 shape = SubResource("Rect_p1")
 
-[node name="TerrainVisual" type="Node2D" parent="Platform1"]
+[node name="TerrainVisual" type="Node2D" parent="Platform1" unique_id=764628398]
 script = ExtResource("2_terrain")
 size = Vector2(140, 30)
 
-[node name="Platform2" type="StaticBody2D" parent="."]
+[node name="Platform2" type="StaticBody2D" parent="." unique_id=674281836]
 position = Vector2(620, 405)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform2"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform2" unique_id=558733068]
 shape = SubResource("Rect_p2")
 
-[node name="TerrainVisual" type="Node2D" parent="Platform2"]
+[node name="TerrainVisual" type="Node2D" parent="Platform2" unique_id=1505883030]
 script = ExtResource("2_terrain")
 size = Vector2(140, 30)
 
-[node name="Platform3" type="StaticBody2D" parent="."]
+[node name="Platform3" type="StaticBody2D" parent="." unique_id=1517919092]
 position = Vector2(850, 350)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform3"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform3" unique_id=803190407]
 shape = SubResource("Rect_p3")
 
-[node name="TerrainVisual" type="Node2D" parent="Platform3"]
+[node name="TerrainVisual" type="Node2D" parent="Platform3" unique_id=927807783]
 script = ExtResource("2_terrain")
 size = Vector2(160, 30)
 
-[node name="Spawn" type="Marker2D" parent="."]
+[node name="Spawn" type="Marker2D" parent="." unique_id=95341363]
 position = Vector2(150, 484)
 
-[node name="Player" parent="Spawn" instance=ExtResource("3_player")]
+[node name="Player" parent="Spawn" unique_id=405969884 instance=ExtResource("3_player")]
 
-[node name="Camera2D" type="Camera2D" parent="Spawn/Player"]
+[node name="Camera2D" type="Camera2D" parent="Spawn/Player" unique_id=292959041]
 position_smoothing_enabled = true
 position_smoothing_speed = 6.0
 
-[node name="Record1" parent="." instance=ExtResource("4_vinyl")]
+[node name="Record1" parent="." unique_id=1305802585 instance=ExtResource("4_vinyl")]
 position = Vector2(400, 415)
 
-[node name="Record2" parent="." instance=ExtResource("4_vinyl")]
+[node name="Record2" parent="." unique_id=1920645858 instance=ExtResource("4_vinyl")]
 position = Vector2(620, 360)
 
-[node name="Record3" parent="." instance=ExtResource("4_vinyl")]
+[node name="Record3" parent="." unique_id=176082605 instance=ExtResource("4_vinyl")]
 position = Vector2(850, 305)
 
-[node name="StrengthFlower" parent="." instance=ExtResource("5_wonder")]
+[node name="StrengthFlower" parent="." unique_id=30909447 instance=ExtResource("5_wonder")]
 position = Vector2(1900, 464)
 
-[node name="Gatekeeper" parent="." instance=ExtResource("6_puzzle")]
+[node name="Gatekeeper" parent="." unique_id=1327304395 instance=ExtResource("6_puzzle")]
 position = Vector2(2150, 0)
