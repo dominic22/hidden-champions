@@ -68,7 +68,10 @@ func _run() -> void:
 	_check(player.velocity.y < 0.0, "(c) coyote jump fires 0.08 s after the ledge")
 
 	# (d) jump buffer: press jump just before landing, jump fires on touch-down.
-	_settle(player, Vector2(100.0, -400.0))
+	# High drop: _settle's 60-frame cap cannot reach the floor from here, so
+	# the guard loop below presses jump genuinely mid-air (~3 frames before
+	# touchdown, inside the 0.15 s buffer window, coyote long expired).
+	_settle(player, Vector2(100.0, -800.0))
 	while GROUND_TOP - 16.0 - player.position.y > 60.0:
 		await physics_frame
 	Input.action_press("jump")
