@@ -229,12 +229,14 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
     per `visuals/06-puzzle-embers.png` (crimson, dark orange, flame gold).
   - Acceptance: Reviewer check vs `visuals/06-puzzle-embers.png`; behavior
     tests still green.
-- [ ] **Fire motion & particles** · owner: senior motion designer · status: todo
+- [ ] **Fire motion & particles** · owner: senior motion designer · status: review
   - Scope: flame flicker, the burn-away moment of the thorn gate, torch glow
     wobble.
   - Acceptance: Reviewer check; headless smoke clean.
-- [ ] **Embers SFX** · owner: senior acoustic designer · status: todo
-  - Scope: fireball whoosh, flame crackle, torch-light chime.
+- [ ] **Embers SFX** · owner: senior acoustic designer · status: review
+  - Scope: fireball whoosh, flame crackle, torch-light cue. Landed with the
+    embers tasks — the torch-light cue reuses the flame crackle (the embers
+    plan's deliberate reuse decision, not a distinct chime).
   - Acceptance: full suite green; Reviewer check.
 
 ## E7 MVP review & sign-off
