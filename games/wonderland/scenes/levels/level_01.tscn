@@ -1,8 +1,9 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
 [ext_resource type="Script" path="res://scripts/terrain_visual.gd" id="2_terrain"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/collectibles/vinyl_record.tscn" id="4_vinyl"]
 
 [sub_resource type="RectangleShape2D" id="Rect_ground"]
 size = Vector2(3200, 120)
@@ -103,3 +104,12 @@ position = Vector2(150, 484)
 [node name="Camera2D" type="Camera2D" parent="Spawn/Player"]
 position_smoothing_enabled = true
 position_smoothing_speed = 6.0
+
+[node name="Record1" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(400, 355)
+
+[node name="Record2" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(650, 275)
+
+[node name="Record3" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(950, 200)

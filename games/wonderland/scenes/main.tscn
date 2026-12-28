@@ -1,7 +1,16 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/levels/level_01.tscn" id="1_level"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="2_hud"]
 
 [node name="Main" type="Node2D"]
 
 [node name="Level01" parent="." instance=ExtResource("1_level")]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("2_hud")
+
+[node name="RecordLabel" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 24.0
+text = "Records: 0"

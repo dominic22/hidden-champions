@@ -1,0 +1,45 @@
+extends Node
+## Procedural audio — no binary assets (user-approved at plan gate).
+## Two tiny 16-bit PCM AudioStreamWAV chimes are built in _ready:
+## a bright blip for record pickups, a warmer flourish for wonders.
+## Headless runs use the Dummy audio driver and play silently.
+
+var _pickup_player: AudioStreamPlayer
+var _wonder_player: AudioStreamPlayer
+
+
+func _ready() -> void:
+	_pickup_player = AudioStreamPlayer.new()
+	_pickup_player.stream = _build_chime(660.0, 0.12, 0.5)
+	add_child(_pickup_player)
+	_wonder_player = AudioStreamPlayer.new()
+	_wonder_player.stream = _build_chime(440.0, 0.35, 0.6)
+	add_child(_wonder_player)
+
+
+func play_pickup() -> void:
+	_pickup_player.play()
+
+
+func play_wonder() -> void:
+	_wonder_player.play()
+
+
+func _build_chime(base_freq: float, duration: float, volume: float) -> AudioStreamWAV:
+	var sample_rate := 22050
+	var num_samples := int(duration * sample_rate)
+	var data := PackedByteArray()
+	data.resize(num_samples * 2)
+	for i in range(num_samples):
+		var t := float(i) / float(sample_rate)
+		var env := 1.0 - float(i) / float(num_samples)
+		var sample := sin(TAU * base_freq * t) * env * volume
+		sample += sin(TAU * base_freq * 2.0 * t) * env * volume * 0.35
+		var int16 := int(clampf(sample, -1.0, 1.0) * 32767.0)
+		data.encode_s16(i * 2, int16)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = data
+	return wav
