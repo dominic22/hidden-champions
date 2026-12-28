@@ -604,9 +604,13 @@ commit flips its EPICS item and stages new `.uid` files)
   in `_physics_process`; `position = origin + amplitude * sin(TAU * _time / period)`
   — absolute-phase sine, zero randomness, zero clocks) + `scenes/platforms/
   moving_platform.tscn` (RectangleShape2D 100×20 + `TerrainVisual` 100×20). New
-  `tests/test_moving_platform.gd` (synthetic, ground below): (a) determinism — after N
-  frames the position matches `origin + amplitude * sin(TAU * (N/60) / period)` within
-  2 px, computed independently in the test; (b) the carry — teleport the player on
+  `tests/test_moving_platform.gd` (synthetic, ground below): (a) determinism — settle
+  2 physics frames first (`_ready` and the origin capture run at the first frame
+  in the tree, not during add_child — a frame-zero origin read returns the
+  declared default), then after N more frames the position matches
+  `ANCHOR + amplitude * sin(TAU * ((2 + N)/60) / period)` within 2 px, computed
+  independently in the test against the placed anchor constant, with the origin
+  capture pinned to the placement; (b) the carry — teleport the player on
   top, 60 frames, the player's x moved > 15 px with the platform and stayed on it;
   (c) the rider stays aboard across a direction turn (ride 150 frames — still on the
   platform).

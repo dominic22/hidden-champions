@@ -159,7 +159,7 @@ Maps to README "Vertical slice".
     stays continuous; the KILL_Y fall edges cost 1 heart and respawn at the
     last lantern.
   - Acceptance: new `tests/test_brambles.gd` PASS (4 ok); suite green.
-- [ ] **Round-3 moving platforms** · owner: senior game developer · status: todo
+- [x] **Round-3 moving platforms** · owner: senior game developer · status: done
   - Scope: the deterministic carrier (`scripts/moving_platform.gd`,
     AnimatableBody2D, sine of absolute accumulated time — phase-locked, no
     per-frame randomness; public `origin` for the placements pin).
