@@ -15,6 +15,12 @@ const INVULN_TIME := 1.0
 const KNOCKBACK_X := 180.0
 const KNOCKBACK_Y := -220.0
 const STOMP_BOUNCE := -300.0
+# The stand-up query rides this far above the resting pose: a body placed
+# at exact floor contact reports the floor as a depth-0 "overlap" (a moved
+# body rests a safe-margin above it), so the gate measures "the standing
+# capsule fits with a hundredth of a pixel to spare" — the honest meaning
+# of standing up, still far under every real obstacle margin.
+const STAND_CLEARANCE := 0.01
 
 @export var run_speed := 230.0
 @export var acceleration := 1800.0
@@ -30,9 +36,12 @@ const STOMP_BOUNCE := -300.0
 @export var weak_push_acceleration := 30.0
 @export var shoot_cooldown := 0.35
 @export var muzzle_offset := Vector2(16.0, -8.0)
+@export var crouch_speed := 90.0
+@export var crouch_muzzle_offset := Vector2(16.0, 0.0)
 
 var facing := 1
 var is_pushing := false
+var is_crouched := false
 var is_dead := false
 
 var _coyote_timer := 0.0
@@ -45,14 +54,22 @@ var _step_timer := 0.0
 var _rumble_timer := 0.0
 var _invuln_timer := 0.0
 var _flicker_time := 0.0
+var _stand_query: PhysicsShapeQueryParameters2D
 
 @onready var _visual: Node2D = $LumiVisual
+@onready var _standing_shape: CollisionShape2D = $CollisionShape2D
+@onready var _crouch_shape: CollisionShape2D = $CrouchShape
 
 
 func _ready() -> void:
 	# The death lock listens to GameState so every damage source — a hit,
 	# a hazard, a fall — locks input exactly once per life.
 	GameState.player_died.connect(_start_death)
+	# The stand-up query: the full standing capsule at Lumi's spot, her own
+	# body excluded — built once, only the transform refreshes per call.
+	_stand_query = PhysicsShapeQueryParameters2D.new()
+	_stand_query.shape = _standing_shape.shape
+	_stand_query.exclude = [get_rid()]
 
 
 func _physics_process(delta: float) -> void:
@@ -69,6 +86,10 @@ func _physics_process(delta: float) -> void:
 			landed.emit()
 			_spawn_dust_puff()
 			Audio.play_land()
+		# Input is locked, so a held Down cannot keep her low: try to stand
+		# once per frame (under a ceiling she correctly stays ducked).
+		if is_crouched and _can_stand_up():
+			_exit_crouch()
 		move_and_slide()
 		_compose_visual_scale()
 		return
@@ -81,9 +102,18 @@ func _physics_process(delta: float) -> void:
 		if _invuln_timer <= 0.0:
 			_visual.modulate.a = 1.0
 			_flicker_time = 0.0
+	# Crouch is polled like every other input. Entry needs the floor; the
+	# exit (release or walk-off) stands only when the full capsule fits —
+	# under a low ceiling Lumi stays ducked until she walks out.
+	if is_on_floor() and Input.is_action_pressed(&"crouch") and not is_crouched:
+		_enter_crouch()
+	elif is_crouched and (not Input.is_action_pressed(&"crouch") or not is_on_floor()):
+		if _can_stand_up():
+			_exit_crouch()
 	var axis := Input.get_axis(&"move_left", &"move_right")
 	if axis != 0.0:
-		velocity.x = move_toward(velocity.x, axis * run_speed, acceleration * delta)
+		var walk_speed := crouch_speed if is_crouched else run_speed
+		velocity.x = move_toward(velocity.x, axis * walk_speed, acceleration * delta)
 		facing = 1 if axis > 0.0 else -1
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, deceleration * delta)
@@ -114,12 +144,21 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer_timer = jump_buffer_time
 
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
-		velocity.y = jump_velocity
-		_coyote_timer = 0.0
-		_jump_buffer_timer = 0.0
-		jumped.emit()
-		_punch_squash(0.25)
-		Audio.play_jump()
+		if is_crouched:
+			# A buffered jump stands first; a blocked stand consumes the
+			# input — no crouch-jump with the small capsule, and no delayed
+			# surprise jump once the ceiling clears.
+			if _can_stand_up():
+				_exit_crouch()
+			else:
+				_jump_buffer_timer = 0.0
+		if _jump_buffer_timer > 0.0:
+			velocity.y = jump_velocity
+			_coyote_timer = 0.0
+			_jump_buffer_timer = 0.0
+			jumped.emit()
+			_punch_squash(0.25)
+			Audio.play_jump()
 
 	if Input.is_action_just_released(&"jump") and velocity.y < 0.0:
 		velocity.y *= jump_cut_multiplier
@@ -136,6 +175,35 @@ func _compose_visual_scale() -> void:
 	_visual.scale = Vector2(facing * (1.0 - _squash * 0.6), 1.0 + _squash)
 
 
+func _can_stand_up() -> bool:
+	# The stand-up gate: the full standing capsule at Lumi's spot (a hair
+	# above her resting pose, per STAND_CLEARANCE), her own body excluded —
+	# a clean sweep means the swap back is safe; a ceiling overhead keeps
+	# reporting hits and holds the duck.
+	var xform := global_transform
+	xform.origin.y -= STAND_CLEARANCE
+	_stand_query.transform = xform
+	var hits: Array = get_world_2d().direct_space_state.intersect_shape(_stand_query, 8)
+	return hits.is_empty()
+
+
+func _enter_crouch() -> void:
+	# The capsule really shrinks: the standing shape goes dark and the
+	# feet-anchored crouch capsule takes over. Deferred toggles — never
+	# mid-physics — and the origin never moves, so the feet stay planted.
+	is_crouched = true
+	_standing_shape.set_deferred("disabled", true)
+	_crouch_shape.set_deferred("disabled", false)
+
+
+func _exit_crouch() -> void:
+	# The mirror swap back to the full capsule. Callers gate on
+	# _can_stand_up() so the restore never embeds her in a ceiling.
+	is_crouched = false
+	_crouch_shape.set_deferred("disabled", true)
+	_standing_shape.set_deferred("disabled", false)
+
+
 func _shoot_fireball(delta: float) -> void:
 	# Shooting is Embers-only and checked at launch — fireballs already in
 	# flight survive the wonder ending. Without Embers it's a silent no-op.
@@ -147,9 +215,10 @@ func _shoot_fireball(delta: float) -> void:
 	_shoot_timer = shoot_cooldown
 	var fireball: Area2D = FIREBALL_SCENE.instantiate()
 	get_parent().add_child(fireball)
-	fireball.global_position = (
-		global_position + Vector2(muzzle_offset.x * facing, muzzle_offset.y)
-	)
+	# The crouch muzzle sits level with the small capsule — the standing
+	# offset would spawn the ball inside a low ceiling's edge.
+	var offset := crouch_muzzle_offset if is_crouched else muzzle_offset
+	fireball.global_position = global_position + Vector2(offset.x * facing, offset.y)
 	fireball.direction = Vector2(facing, 0.0)
 	Audio.play_fireball()
 	_punch_squash(0.12)
