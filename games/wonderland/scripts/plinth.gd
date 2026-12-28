@@ -1,5 +1,7 @@
 extends Area2D
-## The rune plinth: solves when the boulder comes to rest on it.
+## The rune plinth: solves when the boulder comes to rest on it. Carved
+## warm-grey stone (visuals/05-puzzle-strength.png) with a rune groove ring
+## that fills with gold when solved.
 
 signal solved
 
@@ -19,9 +21,24 @@ func _physics_process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, 13.0, Color(0.62, 0.6, 0.56, 1.0))
-	draw_circle(Vector2.ZERO, 9.0, Color(0.55, 0.53, 0.5, 1.0))
+	# Stone body — warm grey sampled from the puzzle reference's stone.
+	draw_circle(Vector2.ZERO, 13.0, Color(0.576, 0.561, 0.545, 1.0))  # 939E9E
+	draw_circle(Vector2.ZERO, 13.0, Color(0.40, 0.39, 0.37, 0.35))
+	# The lit top face, slightly smaller and offset up — a pedestal cap.
+	draw_circle(Vector2(0.0, -1.5), 10.5, Color(0.66, 0.647, 0.62, 1.0))
+	# Carved rune groove ring.
+	draw_arc(Vector2(0.0, -1.5), 7.0, 0.0, TAU, 24, Color(0.35, 0.34, 0.32), 1.6)
 	if _solved:
-		draw_circle(Vector2.ZERO, 5.0, Palette.BERET_YELLOW)
+		# The groove fills with a soft golden glow.
+		draw_circle(Vector2(0.0, -1.5), 8.5, Color(1.0, 0.843, 0.0, 0.20))
+		draw_arc(Vector2(0.0, -1.5), 7.0, 0.0, TAU, 24, Palette.FLAME_GOLD, 1.8)
+		draw_circle(Vector2(0.0, -1.5), 4.4, Palette.BERET_YELLOW)
+		draw_circle(Vector2(0.0, -1.5), 2.0, Palette.FLAME_GOLD)
 	else:
-		draw_arc(Vector2.ZERO, 5.0, 0.0, TAU, 24, Color(0.4, 0.38, 0.35, 1.0), 1.0)
+		# A dim, waiting rune circle.
+		draw_circle(Vector2(0.0, -1.5), 4.4, Color(0.44, 0.43, 0.41))
+		draw_arc(Vector2(0.0, -1.5), 4.4, 0.0, TAU, 20, Color(0.30, 0.29, 0.28), 1.0)
+	# Faint stone speckle, position-locked.
+	draw_circle(Vector2(-6.0, 5.0), 0.9, Color(0.72, 0.71, 0.68, 0.8))
+	draw_circle(Vector2(7.0, 3.0), 0.7, Color(0.32, 0.31, 0.30, 0.8))
+	draw_circle(Vector2(4.0, -7.0), 0.7, Color(0.72, 0.71, 0.68, 0.6))

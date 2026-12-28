@@ -142,12 +142,23 @@ Maps to README "Art pass".
     sky strip, so the paint is code-drawn to its style. The existing
     drifting clouds and gradient sky stay. Level smoke clean; screenshot
     probe confirms the tone ramp (A8BFA1 ridge → 64845F base).
-- [ ] **Painted puzzle & pickup props** · owner: senior graphic designer · status: todo
+- [ ] **Painted puzzle & pickup props** · owner: senior graphic designer · status: review
   - Scope: boulder, rune plinth, vine gate per
     `visuals/05-puzzle-strength.png`; wonder flowers per `visuals/04-wonders.png`;
     vinyl records with painted shine.
   - Acceptance: `tests/test_strength_puzzle.gd` PASS (behavior unchanged);
     Reviewer check vs the refs.
+  - Landed: all five props repainted in code to the refs' sampled tones —
+    boulder: warm earth stone (9E7C54) with lit crescent, depth band,
+    weathering cracks and a moss size-cascade; plinth: carved warm-grey
+    pedestal with a rune groove that fills gold when solved; vine gate:
+    woven strand lattice (warp/weft crosshatch) with leaf clusters at the
+    crossings and golden blossoms; wonder flower: layered petal crown
+    (outer 6 + inner 5 ring), gradient heart, breathing glow and a phasing
+    dew sparkle; vinyl: warm-black disc with groove rings, gold label with
+    spin-mark, and a painted shine held world-fixed while the record spins.
+    Both refs are busy collages — nothing croppable, so paint follows the
+    sampled palette.
 - [ ] **Rounded HUD skin** · owner: senior graphic designer · status: todo
   - Scope: friendly rounded counter/countdown skin per README "UI stays
     minimal and rounded" — never gamey.

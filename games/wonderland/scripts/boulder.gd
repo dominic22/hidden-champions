@@ -1,6 +1,8 @@
 extends RigidBody2D
 ## The mossy Seed Sphere of the Garden Gatekeeper puzzle
-## (visuals/05-puzzle-strength.png). Golden aura while Strength is active.
+## (visuals/05-puzzle-strength.png): warm earth-toned stone with a lit
+## crescent, weathering cracks and mossy patches. Golden aura while
+## Strength is active.
 
 var _aura_on := false
 
@@ -14,8 +16,31 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	if _aura_on:
-		draw_circle(Vector2.ZERO, 21.0, Color(0.95, 0.85, 0.35, 0.3))
-	draw_circle(Vector2.ZERO, 16.0, Color(0.55, 0.5, 0.45, 1.0))
-	draw_circle(Vector2(-5.0, -6.0), 4.0, Palette.SAGE_GREEN)
-	draw_circle(Vector2(6.0, 2.0), 3.4, Palette.SAGE_GREEN)
-	draw_circle(Vector2(-2.0, 8.0), 2.8, Palette.SAGE_GREEN)
+		draw_circle(Vector2.ZERO, 22.0, Color(0.95, 0.85, 0.35, 0.16))
+		draw_circle(Vector2.ZERO, 19.0, Color(0.95, 0.85, 0.35, 0.22))
+	# Stone body — warm earth tone sampled from the puzzle reference.
+	draw_circle(Vector2.ZERO, 16.0, Color(0.62, 0.486, 0.329, 1.0))  # 9E7C54
+	# Depth: a darker band along the lower edge of the sphere.
+	draw_arc(
+		Vector2.ZERO, 13.5, deg_to_rad(30.0), deg_to_rad(150.0), 16, Color(0.42, 0.31, 0.20), 4.0
+	)
+	# Light: a soft crescent hugging the upper-left, the painter's lit side.
+	draw_arc(
+		Vector2.ZERO,
+		12.0,
+		deg_to_rad(200.0),
+		deg_to_rad(320.0),
+		16,
+		Color(0.80, 0.66, 0.43, 0.6),
+		3.5
+	)
+	# Weathering cracks radiating from a dimple.
+	draw_line(Vector2(-3.0, 1.0), Vector2(-9.0, -4.0), Color(0.42, 0.31, 0.20), 1.2)
+	draw_line(Vector2(-3.0, 1.0), Vector2(2.0, 9.0), Color(0.42, 0.31, 0.20), 1.0)
+	draw_line(Vector2(-3.0, 1.0), Vector2(-7.0, 8.0), Color(0.45, 0.34, 0.22), 0.8)
+	# Mossy patches — a size cascade of sage tones hugging the top curve.
+	draw_circle(Vector2(-5.0, -7.0), 4.6, Color(0.478, 0.62, 0.455, 0.95))
+	draw_circle(Vector2(6.0, 2.0), 3.4, Color(0.36, 0.50, 0.34))
+	draw_circle(Vector2(-2.0, 9.0), 2.6, Color(0.36, 0.50, 0.34, 0.9))
+	draw_circle(Vector2(8.0, -6.0), 2.0, Color(0.478, 0.62, 0.455, 0.8))
+	draw_circle(Vector2(-9.0, 0.0), 1.6, Color(0.36, 0.50, 0.34, 0.75))

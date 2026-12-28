@@ -34,23 +34,40 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	rotation = sin(_time * 2.0) * 0.1
+	queue_redraw()
 
 
 func _draw() -> void:
 	var kind := _kind_colors()
-	# Soft glow behind the bloom.
-	draw_circle(Vector2(0.0, -14.0), 14.0, kind["glow"])
-	# Stem and leaves.
+	var petals: Color = kind["petals"]
+	var heart: Color = kind["heart"]
+	var glow: Color = kind["glow"]
+	# Breathing soft glow behind the bloom.
+	var breathe := 1.0 + sin(_time * 1.6) * 0.08
+	draw_circle(Vector2(0.0, -14.0), 15.0 * breathe, glow)
+	# Stem, gently curved, with two leaves.
 	draw_line(Vector2(0, 6), Vector2(0, -6), Palette.SAGE_GREEN, 3.0)
-	draw_circle(Vector2(-3.0, 1.0), 2.2, Palette.SAGE_GREEN)
-	draw_circle(Vector2(3.0, 3.0), 2.2, Palette.SAGE_GREEN)
-	# Petal ring around the heart.
+	draw_circle(Vector2(-3.5, 1.0), 2.4, Palette.SAGE_GREEN)
+	draw_circle(Vector2(-5.0, -0.5), 1.5, Color(0.36, 0.50, 0.34))
+	draw_circle(Vector2(3.5, 3.0), 2.2, Palette.SAGE_GREEN)
+	# Petal crown: an outer ring of six plus an inner ring of five, rotated
+	# half a step — layered like the reference's painted blooms.
+	var bloom := Vector2(0.0, -14.0)
 	for i in range(6):
-		var angle := TAU * i / 6.0
+		var angle := TAU * i / 6.0 + sin(_time * 1.6) * 0.05
+		draw_circle(bloom + Vector2(cos(angle), sin(angle)) * 5.6, 4.0, petals)
 		draw_circle(
-			Vector2(0.0, -14.0) + Vector2(cos(angle), sin(angle)) * 5.0, 4.0, kind["petals"]
+			bloom + Vector2(cos(angle), sin(angle)) * 7.4, 1.6, petals.lerp(Color.WHITE, 0.15)
 		)
-	draw_circle(Vector2(0.0, -14.0), 3.4, kind["heart"])
+	var inner := petals.lerp(Color(1.0, 1.0, 1.0, 1.0), 0.18)
+	for i in range(5):
+		var angle := TAU * (i + 0.5) / 5.0
+		draw_circle(bloom + Vector2(cos(angle), sin(angle)) * 3.4, 3.0, inner)
+	# The heart: a two-tone gradient with a dew sparkle.
+	draw_circle(bloom, 3.6, heart)
+	draw_circle(bloom + Vector2(0.5, 0.5), 2.4, heart.lerp(Color(1.0, 1.0, 0.9), 0.25))
+	var sparkle := 0.6 + sin(_time * 3.0) * 0.4
+	draw_circle(bloom + Vector2(-1.2, -1.4), 0.7, Color(1.0, 1.0, 0.95, sparkle))
 
 
 func _on_body_entered(body: Node2D) -> void:
