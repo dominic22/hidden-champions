@@ -2,8 +2,9 @@ extends Area2D
 ## Wonder of Embers projectile (visuals/06-puzzle-embers.png): flies straight
 ## at a constant speed — no gravity, no bounce — so torch aiming stays
 ## readable and headless tests stay frame-exact ("puzzle keys first").
-## Routing: player bodies are passed through, thorn gates burn, torch areas
-## light, any other solid body despawns the fireball. Collision stays on the
+## Routing: player bodies are passed through, critters pop (the ball is
+## spent on the kill — no pierce), thorn gates burn, torch areas light, any
+## other solid body despawns the fireball. Collision stays on the
 ## repo-wide default layer/mask 1 — the player is excluded by group, not mask.
 
 @export var speed := 420.0
@@ -42,6 +43,11 @@ func _draw() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
+		return
+	if body.is_in_group("critter"):
+		# The ball is spent on the kill — a fireball never pierces.
+		body.die()
+		queue_free()
 		return
 	if body.is_in_group("thorns"):
 		body.burn()

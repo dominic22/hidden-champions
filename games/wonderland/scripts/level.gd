@@ -85,6 +85,12 @@ func _regrow_flowers() -> void:
 		add_child(flower)
 
 
+func _reset_critters() -> void:
+	# Death revives every critter at its spawn — fall-outs never do.
+	for critter in get_tree().get_nodes_in_group("critter"):
+		critter.reset()
+
+
 func _on_player_died() -> void:
 	# The death cinematic: the wonder ends, Lumi fades out, respawns at the
 	# checkpoint with full hearts, and fades back in. Records, gate
@@ -98,6 +104,7 @@ func _on_player_died() -> void:
 	_move_to_respawn()
 	GameState.restore_hearts()
 	_regrow_flowers()
+	_reset_critters()
 	var fade_in := create_tween()
 	fade_in.tween_property(visual, "modulate:a", 1.0, 0.35)
 	_player.revive()

@@ -146,7 +146,7 @@ Maps to README "Vertical slice".
     post-MVP soft-checkpoints decision.
   - Acceptance: new `tests/test_checkpoints.gd` PASS (5 ok); `test_level`
     green; `test_level_flow` 22 ok with the first lantern placed.
-- [ ] **Round-3 Brambling enemy** · owner: senior game developer · status: todo
+- [x] **Round-3 Brambling enemy** · owner: senior game developer · status: done
   - Scope: one ground-patrol critter (round bramble ball, blinking eyes);
     TWO kill verbs — the gate amendment — the Embers fireball (ball spent on
     the kill) and the stomp (player bounce, no tuning change); contact damage
@@ -396,7 +396,7 @@ soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
   - State: the procedural mix is balanced in code (music −3 dB, ambience
     −8 dB, per-sample gains on every one-shot). The produced loop swap is
     blocked until the produced audio file lands under `assets/`.
-- [ ] **Round-3 damage & checkpoint cues** · owner: senior acoustic designer · status: todo
+- [x] **Round-3 damage & checkpoint cues** · owner: senior acoustic designer · status: done
   - Scope: hurt, death, checkpoint-lantern, and Brambling cues via
     `scripts/audio.gd`'s procedural builder pattern, folded into the feature
     tasks; flips when all four cues exist (the Brambling task).

@@ -25,6 +25,7 @@ var _flourish_player: AudioStreamPlayer
 var _hurt_player: AudioStreamPlayer
 var _death_player: AudioStreamPlayer
 var _checkpoint_player: AudioStreamPlayer
+var _critter_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -80,6 +81,9 @@ func _ready() -> void:
 	_checkpoint_player = AudioStreamPlayer.new()
 	_checkpoint_player.stream = _build_note_seq([392.0, 587.33], 0.3, 0.14, 0.35)
 	add_child(_checkpoint_player)
+	_critter_player = AudioStreamPlayer.new()
+	_critter_player.stream = _build_thud(0.06, 0.22, 0.3)
+	add_child(_critter_player)
 
 
 func play_pickup() -> void:
@@ -136,6 +140,10 @@ func play_death() -> void:
 
 func play_checkpoint() -> void:
 	_checkpoint_player.play()
+
+
+func play_critter_pop() -> void:
+	_critter_player.play()
 
 
 func _build_whoosh(duration: float, volume: float) -> AudioStreamWAV:

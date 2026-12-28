@@ -14,6 +14,7 @@ const STEP_INTERVAL := 0.26
 const INVULN_TIME := 1.0
 const KNOCKBACK_X := 180.0
 const KNOCKBACK_Y := -220.0
+const STOMP_BOUNCE := -300.0
 
 @export var run_speed := 230.0
 @export var acceleration := 1800.0
@@ -240,3 +241,10 @@ func revive() -> void:
 	is_dead = false
 	_invuln_timer = 0.0
 	_visual.modulate.a = 1.0
+
+
+func stomp_bounce() -> void:
+	# The stomp kill's reward hop — decoupled from the jump tunables, so
+	# no movement tuning changes. The only caller is the critter's stomp
+	# branch; a locked player settles at zero velocity, never here.
+	velocity.y = STOMP_BOUNCE
