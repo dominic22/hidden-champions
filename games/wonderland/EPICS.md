@@ -175,7 +175,7 @@ Maps to README "Vertical slice".
     Embers + Brambling2 + Checkpoint2.
   - Acceptance: `test_hearts` 7 ok; `test_checkpoints` 6 ok (the revive
     check); `test_level_flow` 31 ok; the gates-test settle zones stay clear.
-- [ ] **Round-3 Tinderwood rework — ferry + crumbling ledge** · owner: senior game developer · status: todo
+- [x] **Round-3 Tinderwood rework — ferry + crumbling ledge** · owner: senior game developer · status: done
   - Scope: StepsP2 → Ferry1 (a moving platform, phase-locked), StepsP3 →
     Crumble1 (identical numbers to the old P3; the crumble doubles as the
     descent); Checkpoint3 at the zone entry.
