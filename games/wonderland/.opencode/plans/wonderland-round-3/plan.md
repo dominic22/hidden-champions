@@ -374,7 +374,12 @@ commit flips its EPICS item and stages new `.uid` files)
     the gate (question 9):** "No clocks anywhere — wander at your own pace. Hearts
     are few and lanterns are kind: a mistake costs a moment, never the run." (the
     README edit lands with this task; the design doc references the decision).
-- **Files:** `docs/level-01-design.md`, `README.md` (the approved Vision reword only)
+    **Plus two honest README staleness fixes** (the same decision's consequences —
+    permanent wonders make them wrong): README L25 "grant temporary abilities" →
+    "grant lasting abilities" (or equivalent), and README L36 "The abilities are
+    intentionally temporary" → states they last until replaced/death/restart.
+- **Files:** `docs/level-01-design.md`, `README.md` (the approved Vision reword
+  + the two "temporary" staleness fixes above)
 - **Commit:** `docs(wonderland): overhaul level 01 design for round 3`
 - **test_baseline_change:** none.
 - **Done-check:** `grep -c "Checkpoint\|Brambling\|Brambles" docs/level-01-design.md` ≥
@@ -438,7 +443,7 @@ commit flips its EPICS item and stages new `.uid` files)
   genuine rewrite of the expiry check (3 ok stays 3): (a) `gs.start_wonder(&"strength")`
   → active + `wonder_started` once ("wonder starts and emits wonder_started");
   (b) wait 120 frames (2 s — past the old 0.5 s test window) → still
-  `&"strength`, `wonder_ended` never fired ("wonders never expire on their own");
+  `&"strength"`, `wonder_ended` never fired ("wonders never expire on their own");
   (c) the embers flower pick switches → `active_wonder == &"embers"`, the flower freed,
   `wonder_ended` exactly once (from the switch) ("an embers flower switches the active
   wonder — ends strength exactly once"). Call-site updates (genuine — the API changed;
@@ -698,7 +703,9 @@ commit flips its EPICS item and stages new `.uid` files)
   assert `is_on_floor`, y ≈ 484, x ∈ (4130, 4305) (the no-input crumble-fall window;
   deliberately west of Brambling4's future patrol — noted for task 13).
   (a)/(d)/(f)/(g) untouched this task. Add a `_poll_x(node, threshold, below)`
-  helper. `test_level_flow.gd`: +`Crumble1`, +`Checkpoint3` exact entries and a
+  helper. Also update the test's docstring — it still says "rises 58/60/62" from
+  round 2; the zone is now the ferry/crumble route, so the header describes the
+  actual checks. `test_level_flow.gd`: +`Crumble1`, +`Checkpoint3` exact entries and a
   bespoke `Ferry1` check against its public `origin` (± first-frame sine drift < 3
   px — the placements dict stays exact for static nodes) → 34 ok.
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_traversal.gd`,
