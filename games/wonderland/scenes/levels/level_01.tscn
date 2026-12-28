@@ -270,9 +270,16 @@ position = Vector2(3310, 460)
 [node name="Record6" parent="." instance=ExtResource("4_vinyl")]
 position = Vector2(4199, 291)
 
+[node name="Brambling4" parent="." instance=ExtResource("18_critter")]
+position = Vector2(4350, 488)
+patrol_half = 35.0
+
 [node name="EmbersFlower7" parent="." instance=ExtResource("5_wonder")]
 position = Vector2(4380, 464)
 wonder_name = &"embers"
+
+[node name="Checkpoint4" parent="." instance=ExtResource("16_checkpoint")]
+position = Vector2(4445, 470)
 
 [node name="TwinGates" parent="." instance=ExtResource("14_twin")]
 position = Vector2(4450, 0)

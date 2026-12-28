@@ -32,6 +32,7 @@ func _run() -> void:
 		"Checkpoint3": Vector2(3650, 470),
 		"Record6": Vector2(4199, 291),
 		"Crumble1": Vector2(4199, 336),
+		"Checkpoint4": Vector2(4445, 470),
 		"StrengthFlower": Vector2(1900, 464),
 		"EmbersFlower": Vector2(2900, 464),
 		"Gatekeeper": Vector2(2150, 0),
@@ -73,6 +74,7 @@ func _run() -> void:
 		"Brambling1": 1225.0,
 		"Brambling2": 2660.0,
 		"Brambling3": 3450.0,
+		"Brambling4": 4350.0,
 	}
 	for critter_name in critter_spawns:
 		var critter: CharacterBody2D = level.get_node(critter_name)

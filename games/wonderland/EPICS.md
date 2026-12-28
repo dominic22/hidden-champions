@@ -181,7 +181,7 @@ Maps to README "Vertical slice".
     descent); Checkpoint3 at the zone entry.
   - Acceptance: `test_traversal` PASS (7 ok — (b)/(c)/(e) genuinely rewritten,
     3× consecutive runs); `test_level_flow` 34 ok.
-- [ ] **Round-3 Twin Gates approach guard** · owner: senior game developer · status: todo
+- [x] **Round-3 Twin Gates approach guard** · owner: senior game developer · status: done
   - Scope: Brambling4 patrols inside the approach corridor with an honest 11 px
     clearance from the gates-test settle capsule (overlap-free, the one
     exception to the 25 px rule — the settle is a standing start);
