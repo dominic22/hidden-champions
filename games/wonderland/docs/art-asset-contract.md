@@ -57,7 +57,7 @@ The refs are the source of truth — these are the notes extracted from them:
   additive halos, film grain, vignette. This ref informs the vinyl,
   torch, and fireball glows (which stay code-drawn around your art).
 
-## Lumi — `assets/lumi/` (6 files)
+## Lumi — `assets/lumi/` (8 files)
 
 | File | Status | Content |
 | ---- | ------ | ------- |
@@ -67,6 +67,8 @@ The refs are the source of truth — these are the notes extracted from them:
 | `fall.png` | **new** | descending, legs loose, cloak lifted |
 | `land.png` | exists (repaint optional) | squash beat, knees bent |
 | `push.png` | **new** | braced lean, arms forward |
+| `crouch.png` | **new** | tucked duck-walk, knees bent, head low |
+| `slide.png` | **new** | low stretched lean, cloak trailing |
 
 Rules (the binding ones):
 
@@ -79,11 +81,13 @@ Rules (the binding ones):
 - Character **horizontally centered** on every frame.
 - **Feet touching the bottom edge** on every frame — the engine anchors
   the canvas bottom at the capsule's feet.
-- Keep **consistent feet and eye lines** across all six frames so state
+- Keep **consistent feet and eye lines** across all eight frames so state
   swaps don't pop.
 - Paint facing **right** — the engine mirrors for leftward movement.
 - Until `fall.png` lands, fall reuses the jump pose; until `push.png`
-  lands, push reuses run (today's honest remap, kept as the fallback).
+  lands, push reuses run; until round 4's `crouch.png` and `slide.png`
+  land, crouch reuses land and slide reuses run (today's honest remaps,
+  kept as the fallback).
 
 Consumer: `scripts/lumi_visual.gd` — `_apply_frame` centers the frame on
 x and anchors its bottom edge 16 px below the player origin (the capsule
@@ -204,36 +208,45 @@ Notes:
 | 4 | `assets/lumi/fall.png` | 384×384 (rec.) | new state |
 | 5 | `assets/lumi/land.png` | 384×384 (rec.) | squash beat |
 | 6 | `assets/lumi/push.png` | 384×384 (rec.) | new state |
-| 7 | `assets/terrain/grass_strip.png` | 512×64 | horizontally seamless |
-| 8 | `assets/terrain/earth_tile.png` | 512×512 | seamless both axes |
-| 9 | `assets/backdrop/hills_far.png` | **exactly 2000 wide** | edges match; ridge at row 140 |
-| 10 | `assets/backdrop/hills_near.png` | **exactly 2200 wide** | edges match; ridge at row 260 |
-| 11 | `assets/backdrop/sky.png` | 1280×900 | full-bleed wash |
-| 12 | `assets/props/boulder.png` | 64×64 | centered |
-| 13 | `assets/props/plinth.png` | 64×64 | centered |
-| 14 | `assets/props/vine_gate.png` | 96×128 | band x −15…15, y −50…50 |
-| 15 | `assets/props/thorn_gate.png` | 96×128 | band x −18…18, y −50…50 |
-| 16 | `assets/props/flower_strength.png` | 96×160 | bloom (48, 110); bottom → +36 |
-| 17 | `assets/props/flower_embers.png` | 96×160 | bloom (48, 110); bottom → +36 |
-| 18 | `assets/props/vinyl.png` | 32×32 | centered |
-| 19 | `assets/props/torch.png` | 48×96 | cup mouth (24, 66); bottom → +30 |
-| 20 | `assets/props/fireball.png` | 32×32 | centered |
-| 21 | `assets/props/wonder_gate.png` | 256×480 | bottom edge = ground line |
-| 22 | `assets/props/brambling.png` | 96×96 | centered; blink/poof code-drawn |
-| 23 | `assets/props/bramble_patch.png` | 128×32 | horizontally seamless |
-| 24 | `assets/props/checkpoint_lantern.png` | 48×96 | post + housing only; bottom → +30 |
-| 25 | `assets/props/tree.png` | 256×512 | trunk base at bottom edge |
-| 26 | `assets/props/mushroom.png` | 64×64 | centered; squash beat code-drawn |
-| 27 | `assets/props/pebble.png` | 32×32 | centered |
-| 28 | `assets/props/butterfly.png` | 32×32 | centered; flutter + glow code-drawn |
+| 7 | `assets/lumi/crouch.png` | 384×384 (rec.) | new state |
+| 8 | `assets/lumi/slide.png` | 384×384 (rec.) | new state |
+| 9 | `assets/terrain/grass_strip.png` | 512×64 | horizontally seamless |
+| 10 | `assets/terrain/earth_tile.png` | 512×512 | seamless both axes |
+| 11 | `assets/backdrop/hills_far.png` | **exactly 2000 wide** | edges match; ridge at row 140 |
+| 12 | `assets/backdrop/hills_near.png` | **exactly 2200 wide** | edges match; ridge at row 260 |
+| 13 | `assets/backdrop/sky.png` | 1280×900 | full-bleed wash |
+| 14 | `assets/props/boulder.png` | 64×64 | centered |
+| 15 | `assets/props/plinth.png` | 64×64 | centered |
+| 16 | `assets/props/vine_gate.png` | 96×128 | band x −15…15, y −50…50 |
+| 17 | `assets/props/thorn_gate.png` | 96×128 | band x −18…18, y −50…50 |
+| 18 | `assets/props/flower_strength.png` | 96×160 | bloom (48, 110); bottom → +36 |
+| 19 | `assets/props/flower_embers.png` | 96×160 | bloom (48, 110); bottom → +36 |
+| 20 | `assets/props/vinyl.png` | 32×32 | centered |
+| 21 | `assets/props/torch.png` | 48×96 | cup mouth (24, 66); bottom → +30 |
+| 22 | `assets/props/fireball.png` | 32×32 | centered |
+| 23 | `assets/props/wonder_gate.png` | 256×480 | bottom edge = ground line |
+| 24 | `assets/props/brambling.png` | 96×96 | centered; blink/poof code-drawn |
+| 25 | `assets/props/bramble_patch.png` | 128×32 | horizontally seamless |
+| 26 | `assets/props/checkpoint_lantern.png` | 48×96 | post + housing only; bottom → +30 |
+| 27 | `assets/props/tree.png` | 256×512 | trunk base at bottom edge |
+| 28 | `assets/props/mushroom.png` | 64×64 | centered; squash beat code-drawn |
+| 29 | `assets/props/pebble.png` | 32×32 | centered |
+| 30 | `assets/props/butterfly.png` | 32×32 | centered; flutter + glow code-drawn |
 
 ## How delivery is verified
 
 - **Per area, on arrival:** we commit the PNGs, wire the consumer, and
   re-run the full headless suite — behavior and collision must stay
   untouched. Conditional checks pin the wiring (Lumi's fall and push
-  must differ from their remaps once they exist; the hill bands must be
+  must differ from their remaps once they exist — and once round 4's
+  `crouch.png`/`slide.png` are painted, crouch must differ from its
+  land remap and slide from its run remap; the hill bands must be
   exactly 2000/2200 px wide).
+- **Lumi's loader is currently all-or-nothing over all eight files**
+  (until the E2 per-file loader lands): a delivery omitting any one of
+  them — `crouch.png` and `slide.png` included — keeps the whole set
+  code-drawn; the crouch→land / slide→run remaps above only hold once
+  every file exists.
 - **Paint quality is user QA:** machine gates can't judge art. After each
   area wires, review it side-by-side against `visuals/` and iterate by
   re-painting — the engine always consumes the latest PNG as-is.

@@ -397,6 +397,11 @@ E3's acceptance to 9 ok, status stays `review`; task 5 flips nothing)
   checklist); `grep -cE "^\| [0-9]+ \|" docs/art-asset-contract.md` = 23;
   `grep -c "land.png\|run.png" docs/art-asset-contract.md` ≥ 2 (the remap note);
   no code gates.
+  **Implementation note (found during task 5):** the checklist at the worktree
+  base holds **28** numbered rows, not 21 — this plan's count was stale (the
+  round-3 prop rows 22–28 predate the worktree base). Applied as intent: the
+  two Lumi rows inserted as 7–8, the old rows 7–28 renumbered **9–30**; the
+  done-check count is therefore **30**, not 23.
 
 ## Edge cases already known
 
