@@ -67,11 +67,13 @@ not a plumber. The world is a dreamlike garden of wonders, not the Mushroom King
 
 ## Tech Stack
 
-TBD — candidates:
+**Godot 4.8 + GDScript** (decided Dec 2026):
 
-- **Godot 4** — great 2D, free, ship to desktop + web
-- **Phaser (web)** — instant sharing via browser
-- **Bevy (Rust)** — if we want to go deep on tech
+- Desktop dev first; the `gl_compatibility` renderer keeps the browser export path open
+- A Web export preset is configured (`export_presets.cfg`, output `builds/web/`) — the export templates download and first build are a later step
+- Placeholder visuals are drawn in code (`_draw()` + a `Palette` of concept-art colors) — painterly sprites come in a later art pass
+- Headless verification: `godot --headless --path games/wonderland --import`, scene smoke runs, and `SceneTree` test scripts in `tests/` — e.g. `godot --headless --path games/wonderland --fixed-fps 60 -s res://tests/test_player_movement.gd`
+- Formatting: `gdformat` (gdtoolkit 4.x), the black/isort analogue for GDScript
 
 ## References
 

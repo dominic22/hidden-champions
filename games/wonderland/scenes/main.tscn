@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[node name="Main" type="Node2D"]
+
+[node name="ScaffoldLayer" type="CanvasLayer" parent="."]
+
+[node name="ScaffoldLabel" type="Label" parent="ScaffoldLayer"]
+offset_left = 24.0
+offset_top = 24.0
+text = "Wonderland scaffold OK"
