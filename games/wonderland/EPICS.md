@@ -212,7 +212,7 @@ bullet yet.
 README's Embers step into the MVP slice (plan-gate decision) — Frost/Breeze
 stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
 
-- [ ] **Embers flower & fireball** · owner: senior game developer · status: todo
+- [ ] **Embers flower & fireball** · owner: senior game developer · status: in-progress
   - Scope: parametrize `scripts/wonder_flower.gd` by kind; straight-flying
     Area2D fireball (420 px/s, 1.2s lifetime); `shoot` input (X / gamepad B).
   - Acceptance: `-s res://tests/test_<wonder_kinds>.gd`,

@@ -1,6 +1,24 @@
 extends Area2D
 ## A Wonder flower pickup (visuals/04-wonders.png): grants a temporary
-## wonder. Strength is golden — the wonder of tremendous power.
+## wonder. Strength is golden — the wonder of tremendous power. Embers is
+## crimson with a flame-gold heart (visuals/06-puzzle-embers.png).
+## Bloom colors come from the KIND_COLORS table keyed by wonder_name.
+
+const KIND_COLORS := {
+	&"strength":
+	{
+		"petals": Palette.BERET_YELLOW,
+		"heart": Palette.TUNIC_CREAM,
+		"glow": Color(0.95, 0.85, 0.35, 0.25),
+	},
+	&"embers":
+	{
+		"petals": Palette.EMBER_RED,
+		"heart": Palette.FLAME_GOLD,
+		"glow": Color(1.0, 0.45, 0.1, 0.3),
+	},
+}
+const FALLBACK_KIND := &"strength"
 
 @export var wonder_name: StringName = &"strength"
 @export var duration := 8.0
@@ -18,19 +36,20 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# Soft golden glow behind the bloom.
-	draw_circle(Vector2(0.0, -14.0), 14.0, Color(0.95, 0.85, 0.35, 0.25))
+	var kind: Dictionary = KIND_COLORS.get(wonder_name, KIND_COLORS[FALLBACK_KIND])
+	# Soft glow behind the bloom.
+	draw_circle(Vector2(0.0, -14.0), 14.0, kind["glow"])
 	# Stem and leaves.
 	draw_line(Vector2(0, 6), Vector2(0, -6), Palette.SAGE_GREEN, 3.0)
 	draw_circle(Vector2(-3.0, 1.0), 2.2, Palette.SAGE_GREEN)
 	draw_circle(Vector2(3.0, 3.0), 2.2, Palette.SAGE_GREEN)
-	# Petal ring with a cream heart.
+	# Petal ring around the heart.
 	for i in range(6):
 		var angle := TAU * i / 6.0
 		draw_circle(
-			Vector2(0.0, -14.0) + Vector2(cos(angle), sin(angle)) * 5.0, 4.0, Palette.BERET_YELLOW
+			Vector2(0.0, -14.0) + Vector2(cos(angle), sin(angle)) * 5.0, 4.0, kind["petals"]
 		)
-	draw_circle(Vector2(0.0, -14.0), 3.4, Palette.TUNIC_CREAM)
+	draw_circle(Vector2(0.0, -14.0), 3.4, kind["heart"])
 
 
 func _on_body_entered(body: Node2D) -> void:
