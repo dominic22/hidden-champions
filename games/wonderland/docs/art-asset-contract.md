@@ -150,7 +150,7 @@ collision untouched. Live effects stay code-drawn as listed.
 | `flower_strength.png` | 96×160 | bloom center at canvas (48, 110) → node-local (0, −14); canvas bottom → local +36 (ground) | the breathing glow and dew sparkle; the node's gentle sway rides the sprite |
 | `flower_embers.png` | 96×160 | same anchor | same |
 | `vinyl.png` | 32×32 | centered — the disc (~r9) on the origin | the world-fixed specular shine (the disc spins under it) |
-| `torch.png` | 48×96 | the lantern cup's mouth at canvas (24, 66) → the node origin; canvas bottom → local +30 (ground contact) | the flame and its flicker, drawn at the cup mouth |
+| `torch.png` | 48×96 | the lantern cup's mouth at canvas (24, 66) → the node origin; canvas bottom → local +30 (ground contact) | the flame and its flicker at the cup mouth, and the round-3 order pips on the chained stands' pedestals |
 | `fireball.png` | 32×32 | centered — the solid core (~r6) | the translucent crimson halo with its flicker |
 | `wonder_gate.png` | 256×480 | **bottom edge = the ground line** (the consumer anchors bottom-center at node-local (0, 100)); arch horizontally centered | the vista glow through the arch |
 
@@ -159,6 +159,40 @@ x −61…61, y −123…100 — pillars centered at ±46 (canvas x 82 and 174),
 caps reaching ±61, arch-arc top at local −123 (canvas row 257). Paint
 the pillars standing on the canvas bottom edge; sky above the arch stays
 transparent. Stone with moss at the base, matching the key art.
+
+## Round-3 addendum — `assets/props/` (7 more files)
+
+Round 3 added five mechanic props and an ambient forest; their
+paintable-later rows follow. Same deal, same table shape: painted PNGs
+wire in on arrival, the code-drawn look stays the fallback, behavior and
+collision untouched. Nothing here lands this round — these rows are the
+spec the painter paints against. Like the E2 prop set above, each wires
+through the `painted_prop.gd` helper pattern when its PNG arrives.
+
+| File | Canvas | Anchor | Stays code-drawn |
+| ---- | ------ | ------ | ---------------- |
+| `brambling.png` | 96×96 | centered — the round body (~r12) on the node origin | the blink, the waddle bob, and the death poof (shared by both kill verbs) — the sprite rides the node |
+| `bramble_patch.png` | 128×32 | **seamless horizontally** — it tiles across `patch_width` via `draw_texture_rect` (tile=true) | the ember dots |
+| `checkpoint_lantern.png` | 48×96 | canvas bottom → local +30 (ground contact); the post centered | the lit flame, its flicker, and the warm glow — paint the post + housing only |
+| `tree.png` | 256×512 | trunk base at the canvas bottom = the node's ground contact | the slow canopy sway |
+| `mushroom.png` | 64×64 | centered — the cap on the node origin, the stem reaching the ground | the squash beat and the regrow — the engine's transform flattens the painted cap |
+| `pebble.png` | 32×32 | centered — the stone (~r5) on the body origin | nothing — the shove is physics; the stone rides the body |
+| `butterfly.png` | 32×32 | centered | the wing flutter and the Hollow fireflies' glow |
+
+Consumers: `scripts/brambling.gd`, `scripts/bramble_patch.gd`,
+`scripts/checkpoint_lantern.gd`, `scripts/ambient_trees.gd`,
+`scripts/squash_mushroom.gd`, `scripts/pushable_pebble.gd`,
+`scripts/ambient_butterflies.gd` — each grows its `ResourceLoader.exists`
+branch when its PNG arrives.
+
+Notes:
+
+- **No `torch_chain_pips.png`:** the round-3 order pips are drawn on the
+  stands' pedestals by the engine, painted stands included — see the
+  torch row above (`scripts/torch.gd` keeps drawing them).
+- **No new platform rows:** the round-3 moving and crumbling platforms
+  reuse `assets/terrain/grass_strip.png` + `assets/terrain/earth_tile.png`
+  through `scripts/terrain_visual.gd`, like every other terrain user.
 
 ## Delivery checklist
 
@@ -185,6 +219,13 @@ transparent. Stone with moss at the base, matching the key art.
 | 19 | `assets/props/torch.png` | 48×96 | cup mouth (24, 66); bottom → +30 |
 | 20 | `assets/props/fireball.png` | 32×32 | centered |
 | 21 | `assets/props/wonder_gate.png` | 256×480 | bottom edge = ground line |
+| 22 | `assets/props/brambling.png` | 96×96 | centered; blink/poof code-drawn |
+| 23 | `assets/props/bramble_patch.png` | 128×32 | horizontally seamless |
+| 24 | `assets/props/checkpoint_lantern.png` | 48×96 | post + housing only; bottom → +30 |
+| 25 | `assets/props/tree.png` | 256×512 | trunk base at bottom edge |
+| 26 | `assets/props/mushroom.png` | 64×64 | centered; squash beat code-drawn |
+| 27 | `assets/props/pebble.png` | 32×32 | centered |
+| 28 | `assets/props/butterfly.png` | 32×32 | centered; flutter + glow code-drawn |
 
 ## How delivery is verified
 

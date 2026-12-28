@@ -332,7 +332,7 @@ Maps to README "Art pass".
     (cosmetic squash + boing, NO bounce, no trajectory change) and pushable
     pebbles; placed off every pinned test trajectory.
   - Acceptance: full suite green (no pinned trajectory changes); smoke clean.
-- [ ] **Round-3 art contract addendum** · owner: senior graphic designer · status: todo
+- [x] **Round-3 art contract addendum** · owner: senior graphic designer · status: done
   - Scope: append a "Round-3 addendum" to `docs/art-asset-contract.md` —
     paintable-later rows for every new visual (Brambling, bramble patch,
     checkpoint lantern, moving/crumbling platform, the ambience pieces) in
