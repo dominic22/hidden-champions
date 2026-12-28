@@ -28,10 +28,13 @@ Owner roles:
 
 ## MVP definition of done
 
-- Level 01 completable start→end in ~8–12 min; all 9 records findable; all
+- Level 01 completable start→end in ~12–18 min; all 9 records findable; all
   puzzles (Garden Gatekeeper, Bloomstone Path, Twin Gates, Lantern Hollow)
   teachable without text; both wonder kinds used. (`docs/level-01-design.md`,
   Completion criteria.)
+- Hearts + checkpoint lanterns: deaths cost a moment, never progress
+  (records, gate progress, and torch progress all survive).
+- Zero clocks anywhere — wonders permanent, no torch timers.
 - Zero flat placeholder rects left in level 01 — painterly style matching
   `visuals/` reviewed side-by-side.
 - Full Lumi animation set with squash & stretch.
@@ -92,6 +95,11 @@ Maps to README "Vertical slice".
   - Round-2 finding (2026-12-28 playtest): the level is too easy and too
     short — superseded by the four east-extension items below; the pass
     re-runs over the extended level at sign-off.
+  - Round-3 finding (2026-12-28 playtest of the extended level): "still
+    looking really empty" and "not very difficult at all" — superseded by the
+    Round-3 difficulty systems above (hearts, checkpoints, the Brambling,
+    brambles, moving/crumbling platforms) and the ambient forest + interactive
+    props passes; the tuning pass re-runs over the ramped level at sign-off.
 - [x] **East extension — Tinderwood Steps ascent** · owner: senior game developer · status: done
   - Scope: east ground to x=6000 and the Zone 6 precision ascent per
     `docs/level-01-design.md` (rises 58→62, gaps 78→76) plus
@@ -118,6 +126,84 @@ Maps to README "Vertical slice".
   - Acceptance: `test_completion` PASS (12 ok, `Records: x/9` and the
     restart re-count); `test_completion_trigger` 6 ok at the new bounds;
     `test_level_flow` 21 ok with the gate at (5900, 400).
+- [ ] **Round-3 hearts & damage system** · owner: senior game developer · status: todo
+  - Scope: 3 hearts (a text pill beside the records pill), the damage interface
+    on GameState, 1.0 s i-frames + knockback in `scripts/player.gd` (no
+    movement-tuning change), the death fade + respawn sequence; the
+    `test_completion` restart check folds the hearts reset (12 → 13 ok).
+  - Acceptance: new `tests/test_hearts.gd` PASS (7 ok);
+    `test_player_movement` stays 5 ok; suite green.
+- [ ] **Round-3 permanent wonders — no expiry, no countdown** · owner: senior game developer · status: todo
+  - Scope: the user decision "effects shouldn't have a time limit" — the 8 s
+    wonder windows and the HUD countdown are gone; wonders last until
+    replaced, death, or restart; the HUD pill shows the active wonder by name.
+  - Acceptance: `test_wonder` PASS (3 ok — the expiry check rewritten as the
+    switching check); all five `start_wonder` call sites updated; suite green.
+- [ ] **Round-3 checkpoint lanterns + fall-out respawn + flower regrow** · owner: senior game developer · status: todo
+  - Scope: six wayshrine lanterns (unlit → warm glow on touch, hearts refill
+    on every touch), fall-out respawns at the last touched lantern instead of
+    the spawn, wonder flowers regrow for re-acquisition; reverses the
+    post-MVP soft-checkpoints decision.
+  - Acceptance: new `tests/test_checkpoints.gd` PASS (5 ok); `test_level`
+    green; `test_level_flow` 22 ok with the first lantern placed.
+- [ ] **Round-3 Brambling enemy** · owner: senior game developer · status: todo
+  - Scope: one ground-patrol critter (round bramble ball, blinking eyes);
+    TWO kill verbs — the gate amendment — the Embers fireball (ball spent on
+    the kill) and the stomp (player bounce, no tuning change); contact damage
+    otherwise; the squash/fade death is shared by both verbs.
+  - Acceptance: new `tests/test_brambling.gd` PASS (6 ok, incl. the stomp-kill
+    and the rising-touch cases); `test_player_movement` stays 5 ok.
+- [ ] **Round-3 bramble patches** · owner: senior game developer · status: todo
+  - Scope: on-ground damage zones (`scripts/bramble_patch.gd`, group
+    `hazard`, painterly bramble tangle with thorn spikes); no pits — ground
+    stays continuous; the KILL_Y fall edges cost 1 heart and respawn at the
+    last lantern.
+  - Acceptance: new `tests/test_brambles.gd` PASS (4 ok); suite green.
+- [ ] **Round-3 moving platforms** · owner: senior game developer · status: todo
+  - Scope: the deterministic carrier (`scripts/moving_platform.gd`,
+    AnimatableBody2D, sine of absolute accumulated time — phase-locked, no
+    per-frame randomness; public `origin` for the placements pin).
+  - Acceptance: new `tests/test_moving_platform.gd` PASS (3 ok); suite green.
+- [ ] **Round-3 crumbling platforms** · owner: senior game developer · status: todo
+  - Scope: touch-cycled ledges (`scripts/crumbling_platform.gd`: idle →
+    shaking → gone → regen, deterministic from the touch frame); the cycle is
+    platforming physics, not a countdown clock.
+  - Acceptance: new `tests/test_crumbling.gd` PASS (3 ok); suite green.
+- [ ] **Round-3 zone ramp 3–4** · owner: senior game developer · status: todo
+  - Scope: the tutorial's first stakes — zone 3 Brambles1 + Brambling1 (the
+    stomp perch hop over its patrol) + Checkpoint1; zone 4 Brambles2 under
+    Embers + Brambling2 + Checkpoint2.
+  - Acceptance: `test_hearts` 7 ok; `test_checkpoints` 6 ok (the revive
+    check); `test_level_flow` 31 ok; the gates-test settle zones stay clear.
+- [ ] **Round-3 Tinderwood rework — ferry + crumbling ledge** · owner: senior game developer · status: todo
+  - Scope: StepsP2 → Ferry1 (a moving platform, phase-locked), StepsP3 →
+    Crumble1 (identical numbers to the old P3; the crumble doubles as the
+    descent); Checkpoint3 at the zone entry.
+  - Acceptance: `test_traversal` PASS (7 ok — (b)/(c)/(e) genuinely rewritten,
+    3× consecutive runs); `test_level_flow` 34 ok.
+- [ ] **Round-3 Twin Gates approach guard** · owner: senior game developer · status: todo
+  - Scope: Brambling4 patrols inside the approach corridor with an honest 11 px
+    clearance from the gates-test settle capsule (overlap-free, the one
+    exception to the 25 px rule — the settle is a standing start);
+    Checkpoint4 before the sequential puzzle.
+  - Acceptance: `test_twin_gates` 6 ok and `test_gates` 20 ok UNCHANGED;
+    `test_level_flow` 36 ok.
+- [ ] **Round-3 order-chain Lantern Hollow — no timers** · owner: senior game developer · status: todo
+  - Scope: the gate decision "no timers at all" — supersedes the timed-torch
+    idea; gold pips 1–4 on the stands, torches light west→east in order, a
+    wrong-order shot snuffs the lit ones, the door latches open at four; zero
+    clocks anywhere.
+  - Acceptance: new `tests/test_torch_chain.gd` PASS (3 ok);
+    `test_lantern_door` green with the genuine updates ((f) unchanged and
+    first); `test_level_flow` 37 ok.
+- [ ] **Round-3 Long Meadow gauntlet** · owner: senior game developer · status: todo
+  - Scope: the Perch is removed (superseded — its geometry is incompatible
+    with the gauntlet field); Record9 moves onto the crumbling finale ledge;
+    the BrambleField + GauntletElevator chain + the finale sprint; the
+    completion trigger fires on the ledge.
+  - Acceptance: new `tests/test_gauntlet.gd` PASS (4 ok);
+    `test_level_flow` 41 ok; `test_completion_trigger` 6 ok and
+    `test_completion` 13 ok at the new bounds.
 
 ## E2 Painterly hero & world art pass
 
@@ -232,6 +318,25 @@ Maps to README "Art pass".
     effects stay code-drawn; missing props keep their code-drawn look.
   - Acceptance: full suite green in sprite mode (behavior + collision
     untouched); import + smoke clean.
+- [ ] **Round-3 ambient forest pass** · owner: senior graphic designer · status: todo
+  - Scope: the code-drawn answer to "still looking really empty" — ambient
+    trees, background foliage, fireflies/butterflies, more cloud cover; all
+    deterministic `_draw` scripts, phase-locked, zero per-frame randomness;
+    painterly per `scripts/palette.gd` and the terrain style language.
+  - Acceptance: full suite green; smoke clean; the ambience is deterministic
+    (stable in headless runs).
+- [ ] **Round-3 interactive props — squash mushrooms, pushable pebbles** · owner: senior graphic designer · status: todo
+  - Scope: readable set dressing with light interaction — squash mushrooms
+    (cosmetic squash + boing, NO bounce, no trajectory change) and pushable
+    pebbles; placed off every pinned test trajectory.
+  - Acceptance: full suite green (no pinned trajectory changes); smoke clean.
+- [ ] **Round-3 art contract addendum** · owner: senior graphic designer · status: todo
+  - Scope: append a "Round-3 addendum" to `docs/art-asset-contract.md` —
+    paintable-later rows for every new visual (Brambling, bramble patch,
+    checkpoint lantern, moving/crumbling platform, the ambience pieces) in
+    the same table shape: file, canvas, anchor, what stays code-drawn.
+  - Acceptance: doc greps — every new round-3 visual named with a dimension
+    and an anchor rule; every referenced script path real.
 
 ## E3 Motion & juice pass
 
@@ -291,6 +396,12 @@ soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
   - State: the procedural mix is balanced in code (music −3 dB, ambience
     −8 dB, per-sample gains on every one-shot). The produced loop swap is
     blocked until the produced audio file lands under `assets/`.
+- [ ] **Round-3 damage & checkpoint cues** · owner: senior acoustic designer · status: todo
+  - Scope: hurt, death, checkpoint-lantern, and Brambling cues via
+    `scripts/audio.gd`'s procedural builder pattern, folded into the feature
+    tasks; flips when all four cues exist (the Brambling task).
+  - Acceptance: full suite green; smoke clean; Reviewer check — the cues read
+    softly, never shrill.
 
 ## E5 MVP loop gates
 
@@ -386,6 +497,14 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
     art as automatic fallback. (2) the level is too easy and too short;
     resolution: the E1 east-extension items — four zones, four more
     records, harder. The four-role sign-off lands after round 2.
+  - Round-3 findings (2026-12-28 playtest): (1) "still looking really empty" —
+    resolution: the E2 Round-3 ambient forest pass + interactive props, with
+    the user's painted-PNG path unchanged (E2's four painted items stay
+    user-gated). (2) "not very difficult at all" — resolution: the E1
+    Round-3 systems and zone reworks. (3) the user's decisions "effects
+    shouldn't have a time limit" and "no timers at all" — the wonder windows
+    and every clock are removed entirely; README's vision line reworded to
+    match. The four-role sign-off lands after round 3.
 - [ ] **Playtest checklist + README ticks** · owner: senior game developer · status: todo
   - Scope: fresh-eyes playtest per the design doc's Completion criteria;
     tick the README roadmap boxes that the slice actually ships.
@@ -400,8 +519,6 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
 - Title screen & pause — see E5's `mvp: out` items (single source).
 - Web export build (preset configured; export templates not downloaded).
 - Night-zone audio mood (`visuals/09-night-lofi.png`).
-- Zone-entry soft checkpoints and wonder-flower respawn — declared out for
-  MVP in `docs/level-01-design.md` (Completion criteria, soft-reset notes).
 - Gate sequence-break hardening — a strength-pushed boulder parked at a
   closed gate can act as a step over it. Harmless for MVP (completion
   deliberately checks no puzzle state); revisit if gates must be absolute.
