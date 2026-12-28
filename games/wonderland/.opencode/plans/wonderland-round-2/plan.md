@@ -187,7 +187,7 @@ cycle; art tasks are user-gated and marked)
   teleport and settle at (settle_x, settle_y), hold `move_right` 9 frames to reach full
   speed at the edge, press `jump`, hold both up to 50 frames until `is_on_floor`; assert
   the landing (origin y within 3 px of target top − 16, x inside the target span).
-  Gap-0 wall-hops (checks (a) and task 6's (f)) use the same helper — the settle point
+  Gap-0 wall-hops (check (a)) use the same helper — the settle point
   sits just west of the obstacle's face, clear of any under-hang. Checks: (a) ground →
   StepsP1 — wall-hop, settle at (3660,484), ~35 px west of P1's west face 3695; (b)
   P1 → P2; (c) P2 → P3; (d) from the P3 touchdown (deterministic landing ≈ (4137,305))
@@ -282,11 +282,17 @@ cycle; art tasks are user-gated and marked)
   Wonder Gate stays open: a 140×30 at (5700,455) would under-hang to 470 and block the
   finale, the same trap the plan review caught in Lantern Hollow) and `Record9`
   (5700,410) on the Perch. Layout-only zone — open meadow to the Wonder Gate. Extend
-  `tests/test_traversal.gd` with two checks: (f) ground → Perch (a gap-0 wall-hop via
-  `_hop`, settle at (5610,484), ~20 px west of the Perch's west face 5630; the perch
-  is optional content but "all 9 records findable" is an MVP criterion, so its
-  reachability is pinned headless); (g) `gs.records == 2` after the full run
-  (Record6 + Record9).
+  `tests/test_traversal.gd` with two checks: (f) ground → Perch, from the
+  EAST (a westward `_hop` with a settle at (5850,484), run-up ≈20 px west of
+  the Perch's east face 5770 — build correction: the planned west-side
+  wall-hop is impossible, the perch is walk-under so it is no wall, and the
+  lantern gate's east face 5585 leaves only 45 px west of the perch, too
+  tight for the ~46 px of rise-band travel a full-speed takeoff needs; the
+  east-side hop is the intended route — run under the perch toward the
+  Wonder Gate, then hop back up; the perch is optional content but
+  "all 9 records findable" is an MVP criterion, so its reachability is
+  pinned headless); (g) walk west from the landing to Record9, then
+  `gs.records == 2` after the full run (Record6 + Record9).
 - Files: `scenes/levels/level_01.tscn`, `tests/test_traversal.gd`,
   `tests/test_level_flow.gd`
 - test_baseline_change (genuine): `test_level_flow.gd` adds the Record9 placement, count

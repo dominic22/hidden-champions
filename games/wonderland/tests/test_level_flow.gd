@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test: level 01's placements match docs/level-01-design.md — eight
+## Headless test: level 01's placements match docs/level-01-design.md — nine
 ## records, the wonder flowers, and the puzzle assemblies in their zones.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60 -s res://tests/test_level_flow.gd
 
@@ -35,6 +35,7 @@ func _run() -> void:
 		"EmbersFlower8a": Vector2(5060, 464),
 		"EmbersFlower8b": Vector2(5250, 464),
 		"Record8": Vector2(5340, 412),
+		"Record9": Vector2(5700, 410),
 		"WonderGate": Vector2(3525, 400),
 	}
 	for node_name in placements:
@@ -44,12 +45,12 @@ func _run() -> void:
 			"%s sits at the design doc position" % node_name
 		)
 
-	# Eight records in the level.
+	# Nine records in the level.
 	var records := 0
 	for child in level.get_children():
 		if child is Area2D and child.name.begins_with("Record"):
 			records += 1
-	_check(records == 8, "eight vinyl records are placed")
+	_check(records == 9, "nine vinyl records are placed")
 
 	if _failures == 0:
 		print("LEVEL FLOW PASS")

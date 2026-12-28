@@ -186,7 +186,9 @@ the east end (x > 6000), both handled by the `KILL_Y` respawn in
 - **Layout**: open meadow to the Wonder Gate; one optional Perch platform
   (140×20 at (5700, 450) → top 440, a rise-60 hop; body 440–460 leaves 8px
   walk-under clearance so the ground run to the gate stays open) with
-  Record9 at (5700, 410) on it.
+  Record9 at (5700, 410) on it. The hop comes in from beyond the Perch's
+  east face — the walk-under clearance means it is no wall, and the
+  lantern gate leaves too tight a gap to hop from the west.
 - **Beats**: the finale run — the vista opens into key-art framing at the
   gate; the Perch record is the last flourish.
 - **Placements**: the Wonder Gate arch centered at (5900, 400); its
@@ -292,16 +294,16 @@ the east end (x > 6000), both handled by the `KILL_Y` respawn in
 | Record3 | (850, 305) | 2 | exists |
 | Record5 | (1560, 460) | 3 | exists (E1) |
 | Record4 | (3310, 460) | 4 | exists (E6) |
-| Record6 | (4199, 291) | 6 | round 2 (planned) |
-| Record7 | (5005, 460) | 7 | round 2 (planned) |
-| Record8 | (5340, 412) | 8 | round 2 (planned, on the platform) |
-| Record9 | (5700, 410) | 9 | round 2 (planned, on the Perch) |
+| Record6 | (4199, 291) | 6 | exists (round 2) |
+| Record7 | (5005, 460) | 7 | exists (round 2) |
+| Record8 | (5340, 412) | 8 | exists (round 2, on the platform) |
+| Record9 | (5700, 410) | 9 | exists (round 2, on the Perch) |
 | `StrengthFlower` | (1900, 464) | 3 | exists |
 | `EmbersFlower` | (2900, 464) | 4 | exists (E6) |
-| `EmbersFlower7` | (4380, 464) | 7 | round 2 (planned) |
-| `StrengthFlower7` | (4600, 464) | 7 | round 2 (planned) |
-| `EmbersFlower8a` | (5060, 464) | 8 | round 2 (planned) |
-| `EmbersFlower8b` | (5250, 464) | 8 | round 2 (planned) |
+| `EmbersFlower7` | (4380, 464) | 7 | exists (round 2) |
+| `StrengthFlower7` | (4600, 464) | 7 | exists (round 2) |
+| `EmbersFlower8a` | (5060, 464) | 8 | exists (round 2) |
+| `EmbersFlower8b` | (5250, 464) | 8 | exists (round 2) |
 
 Nine records total — all findable in one ~8–12 min run; the completion
 overlay reports "records x/9" (round 2 task 7 counts the total from the

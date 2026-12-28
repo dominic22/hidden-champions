@@ -43,6 +43,9 @@ size = Vector2(2500, 120)
 [sub_resource type="RectangleShape2D" id="Rect_steps"]
 size = Vector2(140, 30)
 
+[sub_resource type="RectangleShape2D" id="Rect_perch"]
+size = Vector2(140, 20)
+
 [node name="Level" type="Node2D" unique_id=321638074]
 script = ExtResource("1_level")
 
@@ -242,6 +245,19 @@ wonder_name = &"embers"
 
 [node name="Record8" parent="." instance=ExtResource("4_vinyl")]
 position = Vector2(5340, 412)
+
+[node name="Perch" type="StaticBody2D" parent="."]
+position = Vector2(5700, 450)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Perch"]
+shape = SubResource("Rect_perch")
+
+[node name="TerrainVisual" type="Node2D" parent="Perch"]
+script = ExtResource("2_terrain")
+size = Vector2(140, 20)
+
+[node name="Record9" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(5700, 410)
 
 [node name="WonderGate" parent="." instance=ExtResource("8_gate")]
 position = Vector2(3525, 400)

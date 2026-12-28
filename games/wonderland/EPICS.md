@@ -106,11 +106,18 @@ Maps to README "Vertical slice".
   - Scope: the Zone 8 four-torch vine gate with two Embers flowers
     (soft-lock-free by construction); `tests/test_lantern_door.gd`.
   - Acceptance: `test_lantern_door` PASS (6 ok); `test_gates` 20 ok.
-- [ ] **East extension — Long Meadow + Wonder Gate relocation** · owner: senior game developer · status: todo
-  - Scope: Zone 9 finale with Record9 on the Perch, Wonder Gate to (5900,400),
-    records total counted from the scene; completion baselines shift.
-  - Acceptance: `test_completion` PASS (12 ok, `Records: x/9`);
-    `test_traversal` 7 ok; `test_level_flow` 21 ok.
+- [x] **East extension — Long Meadow finale zone** · owner: senior game developer · status: done
+  - Scope: Zone 9's open meadow with the optional Perch (8 px walk-under
+    clearance so the ground run to the Wonder Gate stays open) and Record9
+    on it.
+  - Acceptance: `test_traversal` PASS (7 ok, incl. the Perch hop and both
+    east records); `test_level_flow` 21 ok with nine records placed.
+- [ ] **East extension — Wonder Gate relocation + records total** · owner: senior game developer · status: todo
+  - Scope: Wonder Gate to (5900, 400); the records total counted from the
+    scene (`Records: x/9`); completion baselines shift east.
+  - Acceptance: `test_completion` PASS (12 ok, `Records: x/9` and the
+    restart re-count); `test_completion_trigger` 6 ok at the new bounds;
+    `test_level_flow` 21 ok with the gate at (5900, 400).
 
 ## E2 Painterly hero & world art pass
 
