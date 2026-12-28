@@ -1,0 +1,44 @@
+extends Area2D
+## A torch stand of the Bloomstone Path (visuals/06-puzzle-embers.png):
+## a mossy stone pedestal with a lantern cup. One fireball lights it and it
+## stays lit — idempotent like the thorn gate. The flame is the origin, so
+## the collision circle (r 14) centers where fireballs fly.
+
+signal lit
+
+var is_lit := false
+
+var _time := 0.0
+
+
+func light() -> void:
+	if is_lit:
+		return
+	is_lit = true
+	lit.emit()
+	Audio.play_flame()
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if is_lit:
+		queue_redraw()  # flame flicker wobble
+
+
+func _draw() -> void:
+	# Stone stand from the cup down to the ground contact (30 px below).
+	draw_line(Vector2(0.0, 4.0), Vector2(0.0, 24.0), Palette.BOOT_BROWN, 5.0)
+	draw_circle(Vector2(0.0, 24.0), 6.0, Palette.BOOT_BROWN)
+	draw_circle(Vector2(-2.5, 22.0), 2.0, Palette.SAGE_GREEN)
+	draw_circle(Vector2(2.5, 23.5), 1.5, Palette.SAGE_GREEN)
+	# The lantern cup around the flame (the flame is the origin).
+	draw_circle(Vector2(0.0, 3.0), 5.0, Palette.BOOT_BROWN)
+	draw_circle(Vector2(0.0, 4.0), 3.5, Palette.INK_DARK)
+	if is_lit:
+		draw_circle(Vector2.ZERO, 11.0, Color(Palette.EMBER_ORANGE, 0.35))
+		var flame := 4.5 + sin(_time * 18.0) * 0.8
+		draw_circle(Vector2.ZERO, flame, Palette.FLAME_GOLD)
+		draw_circle(Vector2(0.0, 1.5), 2.0, Palette.EMBER_ORANGE)
+	else:
+		draw_circle(Vector2(0.0, 1.5), 2.0, Palette.INK_DARK)

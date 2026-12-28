@@ -6,6 +6,7 @@ extends SceneTree
 const GROUND_TOP := 250.0
 
 var _failures := 0
+var _lit_count := 0
 
 
 func _initialize() -> void:
@@ -29,6 +30,7 @@ func _run() -> void:
 
 	var player: CharacterBody2D = load("res://scenes/player/player.tscn").instantiate()
 	var fireball_scene: PackedScene = load("res://scenes/wonders/fireball.tscn")
+	var torch_scene: PackedScene = load("res://scenes/puzzle/torch.tscn")
 	root.add_child(player)
 	player.position = Vector2(300.0, GROUND_TOP - 16.0)
 	await physics_frame
@@ -72,6 +74,31 @@ func _run() -> void:
 	Input.action_release("move_right")
 	_check(player.position.x > 430.0, "(c) the player passes through the burned gate")
 
+	# (d) a torch on the ground lights from one fireball — the signal fires
+	# exactly once and the fireball is spent (the flame is 30 px above ground
+	# contact, on the fireball flight line).
+	var torch: Area2D = torch_scene.instantiate()
+	root.add_child(torch)
+	torch.position = Vector2(550.0, GROUND_TOP - 30.0)
+	torch.lit.connect(_on_torch_lit)
+	var ball_d: Area2D = fireball_scene.instantiate()
+	root.add_child(ball_d)
+	ball_d.position = Vector2(450.0, 226.0)
+	for i in range(30):
+		await physics_frame
+	_check(
+		torch.is_lit and _lit_count == 1 and not is_instance_valid(ball_d),
+		"(d) a fireball lights the torch once and is spent"
+	)
+
+	# (e) a second fireball at the lit torch changes nothing.
+	var ball_e: Area2D = fireball_scene.instantiate()
+	root.add_child(ball_e)
+	ball_e.position = Vector2(450.0, 226.0)
+	for i in range(10):
+		await physics_frame
+	_check(torch.is_lit and _lit_count == 1, "(e) lighting the lit torch changes nothing")
+
 	if _failures == 0:
 		print("EMBERS PUZZLE PASS")
 		quit(0)
@@ -86,3 +113,7 @@ func _check(ok: bool, msg: String) -> void:
 		_failures += 1
 		push_error("FAILED - " + msg)
 		print("FAILED - " + msg)
+
+
+func _on_torch_lit() -> void:
+	_lit_count += 1
