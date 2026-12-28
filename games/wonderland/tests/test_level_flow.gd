@@ -26,6 +26,7 @@ func _run() -> void:
 		"EmbersFlower": Vector2(2900, 464),
 		"Gatekeeper": Vector2(2150, 0),
 		"BloomstonePath": Vector2(2750, 0),
+		"WonderGate": Vector2(3525, 400),
 	}
 	for node_name in placements:
 		var node := level.get_node_or_null(NodePath(node_name))

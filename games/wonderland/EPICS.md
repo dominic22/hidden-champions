@@ -71,7 +71,7 @@ Maps to README "Vertical slice".
   - Acceptance: `tests/test_level.gd` and `tests/test_collectibles.gd` print
     their PASS lines; new headless run `-s res://tests/test_<level_flow>.gd`
     asserts the record count and placements.
-- [ ] **Wonder Gate end zone** · owner: senior game developer · status: todo
+- [x] **Wonder Gate end zone** · owner: senior game developer · status: done
   - Scope: Zone 5 — painted arch visual + full-height completion trigger at
     x≈3525 (max jump apex ≈68px cannot clear it), wired to a completion state.
   - Acceptance: `-s res://tests/test_<completion_trigger>.gd` prints its PASS

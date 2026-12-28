@@ -37,6 +37,19 @@ var _shoot_timer := 0.0
 
 
 func _physics_process(delta: float) -> void:
+	if GameState.is_completed:
+		# Past the Wonder Gate the run is over: input locks and Lumi settles
+		# in place under whatever gravity and squash remain.
+		velocity.x = move_toward(velocity.x, 0.0, deceleration * delta)
+		if not is_on_floor():
+			velocity.y += gravity * delta
+			_airborne = true
+		elif _airborne:
+			_airborne = false
+			landed.emit()
+		move_and_slide()
+		_compose_visual_scale()
+		return
 	var axis := Input.get_axis(&"move_left", &"move_right")
 	if axis != 0.0:
 		velocity.x = move_toward(velocity.x, axis * run_speed, acceleration * delta)
@@ -73,6 +86,10 @@ func _physics_process(delta: float) -> void:
 	_push_rigid_bodies(delta)
 	_shoot_fireball(delta)
 
+	_compose_visual_scale()
+
+
+func _compose_visual_scale() -> void:
 	# Facing flip and squash & stretch compose on the visual's scale.
 	_visual.scale = Vector2(facing * (1.0 - _squash * 0.6), 1.0 + _squash)
 

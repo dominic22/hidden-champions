@@ -4,15 +4,24 @@ extends Node
 signal record_collected
 signal wonder_started(wonder: StringName)
 signal wonder_ended
+signal level_completed
 
 var records := 0
 var active_wonder: StringName = &""
 var wonder_remaining := 0.0
+var is_completed := false
 
 
 func collect_record() -> void:
 	records += 1
 	record_collected.emit()
+
+
+func complete_level() -> void:
+	if is_completed:
+		return
+	is_completed = true
+	level_completed.emit()
 
 
 func start_wonder(wonder: StringName, duration: float) -> void:

@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/wonders/wonder_flower.tscn" id="5_wonder"]
 [ext_resource type="PackedScene" path="res://scenes/puzzle/garden_gatekeeper.tscn" id="6_puzzle"]
 [ext_resource type="PackedScene" path="res://scenes/puzzle/bloomstone_path.tscn" id="7_bloomstone"]
+[ext_resource type="PackedScene" path="res://scenes/levels/wonder_gate.tscn" id="8_gate"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
 colors = PackedColorArray(0.78, 0.85, 0.95, 1, 0.96, 0.89, 0.82, 1)
@@ -134,3 +135,6 @@ wonder_name = &"embers"
 
 [node name="Record4" parent="." instance=ExtResource("4_vinyl")]
 position = Vector2(3310, 460)
+
+[node name="WonderGate" parent="." instance=ExtResource("8_gate")]
+position = Vector2(3525, 400)
