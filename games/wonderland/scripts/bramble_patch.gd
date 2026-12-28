@@ -56,9 +56,9 @@ func _draw() -> void:
 		# Dark bramble arcs hugging the ground.
 		draw_arc(Vector2(x, 4.0), 5.0, PI, TAU, 8, Palette.BOOT_BROWN, 2.0)
 		draw_arc(Vector2(x, 6.0), 4.0, PI * 1.2, TAU - 0.4, 8, Palette.SAGE_DEEP, 2.0)
-		# Thorn spikes poking up — the thorn gate's ink.
-		draw_line(Vector2(x - 2.0, -2.0), Vector2(x - 3.0, -9.0), Palette.INK_DARK, 1.5)
-		draw_line(Vector2(x + 2.0, -1.0), Vector2(x + 4.0, -8.0), Palette.INK_DARK, 1.5)
+		# Thorn spikes poking up — deep fern, dark vegetation not ink.
+		draw_line(Vector2(x - 2.0, -2.0), Vector2(x - 3.0, -9.0), Palette.FERN_DEEP, 1.5)
+		draw_line(Vector2(x + 2.0, -1.0), Vector2(x + 4.0, -8.0), Palette.FERN_DEEP, 1.5)
 		# Ember dots — the danger read.
 		if i % 2 == 0:
 			draw_circle(Vector2(x, -4.0), 1.2, Palette.EMBER_RED)

@@ -37,11 +37,11 @@ func _draw() -> void:
 	if _paint() != null:
 		PAINTED.draw_centered(self, _painted)
 		return
-	# A warm-grey river stone with a cream crown, an ink speck and the
+	# A warm-grey river stone with a cream crown, a shade speck and the
 	# moss fleck on its shoulder.
 	draw_circle(Vector2.ZERO, 5.0, Color(0.52, 0.47, 0.41))
 	draw_circle(Vector2(-1.5, -1.6), 2.2, Color(Palette.TUNIC_CREAM, 0.4))
-	draw_circle(Vector2(2.0, 1.2), 0.6, Palette.INK_DARK)
+	draw_circle(Vector2(2.0, 1.2), 0.6, Color(0.52, 0.47, 0.41).darkened(0.45))
 	draw_circle(Vector2(1.8, -2.4), 1.1, Palette.SAGE_GREEN)
 
 

@@ -59,7 +59,7 @@ func _draw() -> void:
 		draw_circle(Vector2(2.5, 23.5), 1.5, Palette.SAGE_GREEN)
 		# The lantern cup around the flame (the flame is the origin).
 		draw_circle(Vector2(0.0, 3.0), 5.0, Palette.BOOT_BROWN)
-		draw_circle(Vector2(0.0, 4.0), 3.5, Palette.INK_DARK)
+		draw_circle(Vector2(0.0, 4.0), 3.5, Palette.BOOT_BROWN.darkened(0.55))
 	# The chain order, gold pips on the pedestal — the readable order cue
 	# (unchained stands, order_index 0, stay bare).
 	for i in range(order_index):
@@ -71,7 +71,7 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, flame, Palette.FLAME_GOLD)
 		draw_circle(Vector2(0.0, 1.5), 2.0, Palette.EMBER_ORANGE)
 	else:
-		draw_circle(Vector2(0.0, 1.5), 2.0, Palette.INK_DARK)
+		draw_circle(Vector2(0.0, 1.5), 2.0, Palette.BOOT_BROWN.darkened(0.6))
 
 
 func _paint() -> Texture2D:

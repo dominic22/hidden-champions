@@ -54,7 +54,7 @@ func _draw() -> void:
 		draw_circle(Vector2(2.5, 29.5), 1.2, Palette.SAGE_GREEN)
 		# Hanging lantern head at the origin.
 		draw_circle(Vector2.ZERO, 9.0, Palette.BOOT_BROWN)
-		draw_circle(Vector2.ZERO, 6.5, Palette.INK_DARK)
+		draw_circle(Vector2.ZERO, 6.5, Palette.BOOT_BROWN.darkened(0.55))
 	if is_lit:
 		var glow := 13.0 + sin(_time * 3.0) * 1.2
 		draw_circle(Vector2.ZERO, glow, Color(Palette.FLAME_GOLD, 0.22))
@@ -62,7 +62,7 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, flame, Palette.FLAME_GOLD)
 		draw_circle(Vector2(0.0, 1.5), 2.2, Palette.EMBER_ORANGE)
 	else:
-		draw_circle(Vector2(0.0, 1.5), 2.0, Palette.INK_DARK)
+		draw_circle(Vector2(0.0, 1.5), 2.0, Palette.BOOT_BROWN.darkened(0.6))
 
 
 func _paint() -> Texture2D:

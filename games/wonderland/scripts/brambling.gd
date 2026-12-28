@@ -115,11 +115,11 @@ func _draw() -> void:
 	draw_circle(up, 12.0, Palette.SAGE_GREEN)
 	draw_circle(up + Vector2(0.0, 3.0), 9.0, Palette.SAGE_DEEP)
 	draw_circle(up + Vector2(-3.5, -4.5), 4.0, Palette.SAGE_GREEN.lerp(Palette.TUNIC_CREAM, 0.4))
-	# Dark thorn spikes around the crown.
+	# Dark thorn spikes around the crown — deep fern, dark vegetation not ink.
 	for i in range(5):
 		var angle := -PI * 0.5 + (-0.7 + 0.35 * i)
 		var dir := Vector2(cos(angle), sin(angle))
-		draw_line(up + dir * 9.0, up + dir * 14.0, Palette.INK_DARK, 2.0)
+		draw_line(up + dir * 9.0, up + dir * 14.0, Palette.FERN_DEEP, 2.0)
 	# Two eyes with a deterministic blink — a slow sine, no randomness.
 	var blink := 1.0 if sin(_time * 2.2) < 0.85 else 0.2
 	draw_circle(up + Vector2(-3.5, -1.0), 1.6 * blink, Palette.INK_DARK)

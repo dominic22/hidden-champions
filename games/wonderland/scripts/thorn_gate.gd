@@ -41,11 +41,11 @@ func _draw() -> void:
 			var y := -50.0 + t * 100.0
 			points.append(Vector2(x0 + sin(t * TAU + strand * 2.1) * 4.0, y))
 		draw_polyline(points, Palette.BOOT_BROWN, 4.0)
-	# Dark thorn spikes along both sides.
+	# Dark thorn spikes along both sides — deep fern, not ink.
 	for i in range(7):
 		var y := -45.0 + float(i) / 6.0 * 90.0
-		draw_line(Vector2(-15.0, y), Vector2(-9.0, y - 4.0), Palette.INK_DARK, 2.0)
-		draw_line(Vector2(15.0, y), Vector2(9.0, y - 4.0), Palette.INK_DARK, 2.0)
+		draw_line(Vector2(-15.0, y), Vector2(-9.0, y - 4.0), Palette.FERN_DEEP, 2.0)
+		draw_line(Vector2(15.0, y), Vector2(9.0, y - 4.0), Palette.FERN_DEEP, 2.0)
 	# Sparse ember dots hint that this bramble burns.
 	for i in range(4):
 		var angle := TAU * i / 4.0 + 0.6

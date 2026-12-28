@@ -56,7 +56,7 @@ func _draw_stones(base_x: float, phase: float) -> void:
 		draw_circle(
 			Vector2(sx - r * 0.25, sy - r * 0.3), r * 0.45, Color(Palette.TUNIC_CREAM, 0.45)
 		)
-		draw_circle(Vector2(sx + r * 0.3, sy + r * 0.25), 0.8, Palette.INK_DARK)
+		draw_circle(Vector2(sx + r * 0.3, sy + r * 0.25), 0.8, Palette.STONE_GREY.darkened(0.45))
 
 
 func _draw_bush(base_x: float, phase: float) -> void:

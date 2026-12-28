@@ -58,7 +58,14 @@ func _draw() -> void:
 	for i in range(steps, -1, -1):
 		lip_points.append(edge_points[i])
 	draw_colored_polygon(lip_points, Palette.SAGE_GREEN)
-	draw_polyline(edge_points, Palette.SAGE_DEEP, 2.0)
+	# Tone layering instead of an underline stroke: a translucent deep
+	# band melting under the lip's bottom edge — value contrast, no rim.
+	var band_points := PackedVector2Array()
+	for i in range(steps + 1):
+		band_points.append(Vector2(edge_points[i].x, edge_points[i].y + 3.0))
+	for i in range(steps, -1, -1):
+		band_points.append(edge_points[i])
+	draw_colored_polygon(band_points, Color(Palette.SAGE_DEEP, 0.45))
 
 	# Grass tufts hanging over the lip, with occasional golden highlights.
 	var tufts := int(size.x / BLADE_SPACING)

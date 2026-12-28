@@ -435,8 +435,8 @@ Maps to README "Art pass".
     to the constants; the hills' deep-wash lerp now targets `FERN_DEEP`.
     HUD contrast probed readable; painted world and full fallback world
     probed side-by-side.
-- [ ] **Painterly-push outline sweep** · owner: senior graphic designer ·
-  status: todo
+- [x] **Painterly-push outline sweep** · owner: senior graphic designer ·
+  status: done
   - Scope: the reference has zero hard outlines — dark rims on code-drawn
     paths become tone layering: the always-visible set first (flora stone
     speck, unlit torch/lantern flame dots), then the fallback-only set
@@ -445,6 +445,15 @@ Maps to README "Art pass".
     Brambling's eye dots) and HUD ink text stay.
   - Acceptance: full suite green; probes of torch and lantern stands in
     BOTH lit and unlit states, normal + force-fallback, before/after.
+  - Landed: every ink rim on the kill list is gone — the unlit flame dots
+    and cup shadows on torch/lantern (always-rendering, the
+    always-visible tells) are warm boot-brown shadow tones; the flora
+    stone speck and pebble pupil are stone-shade dots; the thorn/bramble
+    spikes and Brambling crown are `FERN_DEEP` deep-fern vegetation; the
+    terrain's grass-lip underline stroke became a translucent
+    `SAGE_DEEP` tone band (no `draw_polyline` left in the script). The
+    Brambling's two eye dots and HUD ink text stay untouched. Probed in
+    painted and force-fallback worlds, lit and unlit states.
 - [ ] **Painterly-push organic fallback trees** · owner: senior graphic
   designer · status: todo
   - Scope: fallback-only quality pass on `scripts/ambient_trees.gd` — the
