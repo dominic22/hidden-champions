@@ -13,6 +13,7 @@ func _physics_process(_delta: float) -> void:
 		if body.is_in_group("boulder") and body.linear_velocity.length() < 30.0:
 			_solved = true
 			solved.emit()
+			Audio.play_rune()
 			queue_redraw()
 			return
 

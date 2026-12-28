@@ -174,7 +174,7 @@ soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
   - Scope: footsteps, jump, land — soft, never shrill.
   - Acceptance: `tests/test_player_movement.gd` PASS (behavior unchanged);
     Reviewer check.
-- [ ] **Puzzle & diegetic cue polish** · owner: senior acoustic designer · status: todo
+- [ ] **Puzzle & diegetic cue polish** · owner: senior acoustic designer · status: review
   - Scope: boulder rumble, rune chime, gate creak, fireball whoosh, flame
     crackle, completion flourish — the world sings with you (README Audio).
   - Acceptance: full suite green; Reviewer check.

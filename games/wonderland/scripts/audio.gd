@@ -18,6 +18,10 @@ var _ambience_player: AudioStreamPlayer
 var _footstep_player: AudioStreamPlayer
 var _jump_player: AudioStreamPlayer
 var _land_player: AudioStreamPlayer
+var _rumble_player: AudioStreamPlayer
+var _rune_player: AudioStreamPlayer
+var _creak_player: AudioStreamPlayer
+var _flourish_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -52,6 +56,18 @@ func _ready() -> void:
 	_land_player = AudioStreamPlayer.new()
 	_land_player.stream = _build_thud(0.09, 0.3, 0.08)
 	add_child(_land_player)
+	_rumble_player = AudioStreamPlayer.new()
+	_rumble_player.stream = _build_thud(0.22, 0.28, 0.03)
+	add_child(_rumble_player)
+	_rune_player = AudioStreamPlayer.new()
+	_rune_player.stream = _build_note_seq([659.25, 783.99], 0.25, 0.12, 0.4)
+	add_child(_rune_player)
+	_creak_player = AudioStreamPlayer.new()
+	_creak_player.stream = _build_creak()
+	add_child(_creak_player)
+	_flourish_player = AudioStreamPlayer.new()
+	_flourish_player.stream = _build_note_seq([523.25, 659.25, 783.99, 1046.5], 0.3, 0.11, 0.35)
+	add_child(_flourish_player)
 
 
 func play_pickup() -> void:
@@ -80,6 +96,22 @@ func play_jump() -> void:
 
 func play_land() -> void:
 	_land_player.play()
+
+
+func play_rumble() -> void:
+	_rumble_player.play()
+
+
+func play_rune() -> void:
+	_rune_player.play()
+
+
+func play_creak() -> void:
+	_creak_player.play()
+
+
+func play_flourish() -> void:
+	_flourish_player.play()
 
 
 func _build_whoosh(duration: float, volume: float) -> AudioStreamWAV:
@@ -367,6 +399,57 @@ func _build_sweep(
 		var sample := sin(phase) * env * volume
 		var int16 := int(clampf(sample, -1.0, 1.0) * 32767.0)
 		data.encode_s16(i * 2, int16)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func _build_creak() -> AudioStreamWAV:
+	# A slow, wobbly low sweep — the vine gate creaking open.
+	var sample_rate := 22050
+	var duration := 0.45
+	var num := int(duration * sample_rate)
+	var data := PackedByteArray()
+	data.resize(num * 2)
+	var phase := 0.0
+	for i in range(num):
+		var t := float(i) / float(num)
+		var freq := 160.0 + 60.0 * t + sin(TAU * 8.0 * t) * 15.0
+		phase += TAU * freq / float(sample_rate)
+		var env := sin(PI * t) * 0.22
+		var sample := sin(phase) * env
+		var int16 := int(clampf(sample, -1.0, 1.0) * 32767.0)
+		data.encode_s16(i * 2, int16)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func _build_note_seq(
+	freqs: Array[float], note_dur: float, gap: float, volume: float
+) -> AudioStreamWAV:
+	# A gentle sequence of soft sine notes — the plinth's rune chime and the
+	# Wonder Gate completion flourish. Notes ring out and overlap slightly.
+	var sample_rate := 22050
+	var total_dur := note_dur + gap * float(freqs.size() - 1)
+	var num := int(total_dur * sample_rate)
+	var data := PackedByteArray()
+	data.resize(num * 2)
+	var note_num := int(note_dur * sample_rate)
+	for k in range(freqs.size()):
+		var base := int(gap * float(k) * sample_rate)
+		var freq: float = freqs[k]
+		for i in range(note_num):
+			var t := float(i) / float(sample_rate)
+			var env := (1.0 - float(i) / float(note_num)) * volume
+			var sample := sin(TAU * freq * t) * env
+			_add_to_sample(data, base + i, sample)
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = sample_rate

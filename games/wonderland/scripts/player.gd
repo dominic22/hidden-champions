@@ -37,6 +37,7 @@ var _squash := 0.0
 var _squash_tween: Tween
 var _shoot_timer := 0.0
 var _step_timer := 0.0
+var _rumble_timer := 0.0
 
 @onready var _visual: Node2D = $LumiVisual
 
@@ -147,6 +148,15 @@ func _push_rigid_bodies(delta: float) -> void:
 		if other is RigidBody2D and absf(col.get_normal().x) > 0.5:
 			is_pushing = true
 			_push_body(other, delta)
+			_rumble(delta)
+
+
+func _rumble(delta: float) -> void:
+	# A low rumble tick while the shove goes on.
+	_rumble_timer -= delta
+	if _rumble_timer <= 0.0:
+		_rumble_timer = 0.3
+		Audio.play_rumble()
 
 
 func _push_body(body: RigidBody2D, delta: float) -> void:

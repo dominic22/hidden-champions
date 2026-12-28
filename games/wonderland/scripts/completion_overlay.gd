@@ -20,3 +20,4 @@ func _on_level_completed() -> void:
 	_time_label.text = TIME_FORMAT % GameState.run_time
 	_records_label.text = RECORDS_FORMAT % GameState.records
 	visible = true
+	Audio.play_flourish()

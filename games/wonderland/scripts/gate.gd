@@ -10,6 +10,7 @@ func open() -> void:
 	if is_open:
 		return
 	is_open = true
+	Audio.play_creak()
 	_collision.set_deferred(&"disabled", true)
 	var tw := create_tween()
 	tw.tween_property(self, "position:y", position.y - 90.0, 0.8)
