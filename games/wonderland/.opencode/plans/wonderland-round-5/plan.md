@@ -385,6 +385,15 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   tree, `ground_top_at` is not consulted — the dressing fallback is flat (asserted via
   a second hill node queried directly); (d) determinism — the same walk twice is
   frame-exact (positions equal to 0.01 px).
+  **Build-reality notes (landed 5d7efb9, the honest-behavior protocol):** Godot 4's
+  wall slide is POSITIONAL — a body on a too-steep flank tracks strictly west frame
+  over frame while `velocity.x` reads 0.0 throughout, so (b) asserts the trajectory
+  (never east of the crest line; a dropped body's westmost x recedes ≥ 10 px), not a
+  velocity sign. (b) is a two-part read: a walker wedges at the flank toe (~4 px of
+  gain, rebuffed), a dropped body slides. And the walkable-slope bound is
+  direction-sensitive: up-faces ride the plan's ≤ ~33° vs `floor_max_angle` 45°, but
+  a WALKING player re-ascending a down-face loses to gravity above ~8° — every
+  profile's valley walls stay gentle on both sides (the zone profiles already are).
 - **Files:** `scripts/terrain_profile.gd` (new), `scripts/hill_terrain.gd` (new),
   `tests/test_hills.gd` (new)
 - **Commit:** `feat(wonderland): add rolling hill terrain from const profiles`
@@ -707,9 +716,13 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
 - **Slope-capsule snags:** hill collision is ONE continuous concave polygon per node
   (no segment abutment), smoothstep-interpolated (C1, no kinks), polygons descend into
   the flat base so every pair overlaps (the existing no-seam rule). All walkable
-  slopes ≤ ~33° (the ChuteRidge west face — the steepest walkable) vs
+  slopes ≤ ~33° (the ChuteRidge west face — the steepest walkable up-face) vs
   `floor_max_angle` 45°; cliff flanks 50–60° are deliberately NOT floors (the capsule
-  slides — that is what makes the flower required). Pinned by `test_hills` (a)/(b).
+  slides — that is what makes the flower required; Godot 4's wall slide is positional,
+  `velocity.x` reads 0 — `test_hills` (b) asserts the trajectory). Direction-sensitivity
+  (build reality, `5d7efb9`): a WALKING player re-ascending a down-face loses to
+  gravity above ~8° — valley walls stay gentle on both sides. Pinned by `test_hills`
+  (a)/(b).
 - **The ghost-contact class (the `edf601d` lesson):** any Area2D spawned or teleported
   near the player can read a stale physics-server transform. Round 5 adds no
   teleport-adjacent spawns; the bounce pad's geometric guard makes a stale flat
