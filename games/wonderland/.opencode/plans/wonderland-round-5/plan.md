@@ -23,16 +23,19 @@ Wonder Gate east** (5900 → 7540) to make room, growing the record total 9 → 
 - **No new wonder kinds, no new input actions.** Chutes, flowers and vines are
   environmental — they work with the existing polled actions; the round never gates
   traversal behind Strength/Embers. Frost/Breeze stay post-MVP.
-- **No new enemies or hazards in the base case.** The round's variety is terrain and
-  traversal; the Brambling/bramble census stays as landed (open question 6 offers the
-  option). The pinned-test corridors (Hollow torch lanes, the completion corridor) gain
-  nothing interactive.
+- **No new enemies or hazards.** The round's variety is terrain and
+  traversal; the Brambling/bramble census stays as landed (plan-gate resolution 6:
+  none this round). The pinned-test corridors (Hollow torch lanes, the completion
+  corridor) gain nothing interactive.
 - **No PNGs land.** Everything code-drawn (`palette.gd` tones, `_draw`); `visuals/`
   untouched; the painted path stays user-gated — only `docs/art-asset-contract.md` grows
   rows.
-- **Round-4 crouch & slide stays out of scope** (planned in
-  `.opencode/plans/wonderland-crouch-slide/plan.md`, not implemented). Chutes work
-  standalone — zero crouch dependency (open question 2).
+- **Round-4 crouch & slide is not this round's work — it lands FIRST, as its own
+  round** (planned in `.opencode/plans/wonderland-crouch-slide/plan.md`; the
+  2026-12-28 plan gate sequenced round 4 before round 5, which executes after it —
+  task 0 states the entry state). The chute physics itself stays input-independent:
+  zero-input boarding still works, and the round-4 slide verb only compounds entry
+  speed — task 5 pins the compound.
 - No edits to the five gates, the four puzzle grounds, the torch flight line, the zone-9
   gauntlet chain, or any west-of-6000 pin **except the one additive MeadowMound** (the
   clearance table below is the audit). No Level 02, pause, save, web build; `review/`
@@ -151,7 +154,7 @@ state; every run fits `--quit-after 900`; synthetic scenes prove systems before 
 level consumes them (the moving-platform/crumbling/brambling precedent); moving nodes
 pin their `origin`, critters their first-tick spawn band, records their count.
 
-## Settled design decisions (grounded; the plan-gate open questions amend the named tasks)
+## Settled design decisions (grounded; approved by the 2026-12-28 plan gate — resolution 2 amended the chute sequencing; see the gate section)
 
 1. **Hills are additive terrain from const profiles.** New `scripts/terrain_profile.gd`
    (`class_name TerrainProfile` — a Node2D placed in the level holding the full-level
@@ -161,8 +164,9 @@ pin their `origin`, critters their first-tick spawn band, records their count.
    one continuous `ConcavePolygonShape2D` from its own exported profile span, sampled
    every ~8 px; the polygon body descends 60+ px into the flat base so every hill/ground
    pair overlaps like the existing grounds; exports `chute_spans: Array[Vector2]` and
-   answers `is_chute(world_x)`). All walkable slopes ≤ ~20°, cliff flanks 50–60°, valley
-   dips ≤ 8 px below 500 (gentle, never pit-feel). The dressing scripts query
+   answers `is_chute(world_x)`). All walkable slopes ≤ ~33° (the ChuteRidge west
+   face, the steepest), cliff flanks 50–60°, valley dips ≤ 8 px below 500 (gentle,
+   never pit-feel). The dressing scripts query
    `TerrainProfile.ground_top_at(x)` (flat-500 fallback when no profile node exists, so
    synthetic scenes keep working). Zero randomness, zero clocks.
 2. **Chutes are friction physics, not timers.** The player gains one seam (the
@@ -175,7 +179,10 @@ pin their `origin`, critters their first-tick spawn band, records their count.
    rotation — downslope direction), speed magnitude capped at `chute_max_speed`; jump,
    coyote and jump-cut untouched (jumping off always works — chill ethos). Walking up a
    chute face fights the down-slope gain and loses (ice-slide feel, honest). Works with
-   zero input; **no crouch dependency** (open question 2's recommended option).
+   zero input. Round 4 precedes this round (plan-gate resolution 2, an amendment of
+   this plan's recommendation): a momentum slide onto a chute face compounds the
+   entry speed (slide speed + the along-slope gain, capped at `chute_max_speed`)
+   — task 5 pins the compound; zero-input boarding remains true.
 3. **Bounce flower — the sanctioned launcher.** New `scripts/bounce_flower.gd` (Area2D,
    r-12 pad circle at the bloom, NO solid collision — the player sweeps through, nothing
    else's trajectory changes) + `scenes/props/bounce_flower.tscn`; export
@@ -189,7 +196,7 @@ pin their `origin`, critters their first-tick spawn band, records their count.
    squashes on the beat (the squash-mushroom tween pattern) and regrows. **Distinct from
    squash mushrooms** (which stay cosmetic, no bounce — pinned): big round pad-bloom,
    golden with a flame-gold heart, the `wonder_flower.gd` petal-crown language.
-4. **Grab vine — the phase-locked swaying handhold (recommended scope; open question 3).**
+4. **Grab vine — the phase-locked swaying handhold (plan-gate resolution 3, approved).**
    New `scripts/grab_vine.gd` + `scenes/props/grab_vine.tscn`: a drawn strand from the
    anchor bowing on an absolute-phase sine (the `moving_platform` pattern — never
    `Time.get_ticks`), with an `AnimatableBody2D` `GrabHandle` child whose physics-frame
@@ -203,19 +210,23 @@ pin their `origin`, critters their first-tick spawn band, records their count.
    Vector2(0, jump_velocity)` — sway momentum preserved, jump impulse added;
    `take_damage` / `_start_death` / completion clear the grab (a hit or the lock never
    leaves a dangling ghost). Fireballs pass (not torch/thorns/critter — verified
-   routing). Lumi's visual gains a `grab` state in the priority chain (airborne >
-   grab > push > run > idle), painted remap `grab → jump.png` (the honest-remap
-   precedent — pointing at not-yet-painted files would trip the all-or-nothing loader);
-   code-drawn pose: hands-up hang with a gentle swing.
-5. **Zone layout (recommended placement; open question 1).** The three new zones go
+   routing). Lumi's visual gains a `grab` state at the head of the priority chain
+   (grab > airborne > push > run > idle — while grabbed she hangs off the floor,
+   so an airborne-first chain would swallow the pose), painted remap
+   `grab → jump.png` (the honest-remap precedent — pointing at not-yet-painted
+   files would trip the all-or-nothing loader); code-drawn pose: hands-up hang
+   with a gentle swing.
+5. **Zone layout (recommended placement; plan-gate resolution 1 approved it).** The three new zones go
    **east of the gauntlet**; the Wonder Gate moves 5900 → 7540; the completion baselines
    move with it (itemized in task 11). The gauntlet keeps every number — it becomes a
    mid-late challenge zone, and the new finale is the chute run. Ground plan (all
    hill_terrain unless noted; profile = control points x:top_y):
    - **`EastGround2`** — 5900…7620, overlapping `EastGround`'s last 100 px flat-on-flat
      (the every-pair-overlaps rule). Profile: 5900:500 → 6040:500 → 6180:472 →
-     6260:506 → 6400:506 → 6640:500 → 7080:502 → 7470:500 → 7620:500;
-     `chute_spans = [(6180, 6260)]` (the zone-10 teaching chute, 12°).
+     6320:506 → 6400:506 → 6640:500 → 7080:500 → 7470:500 → 7620:500;
+     `chute_spans = [(6180, 6320)]` (the zone-10 teaching chute — the same 34 px
+     drop stretched over 140 px, ~14°, a gentle teaching read against the
+     finale's 24°).
    - **`MeadowPlateau`** — 6450…6590, flat top 425, cliff flanks ~56° (not floors —
      the capsule slides). **`Record10` (6520, 385)** floats 40 above it. Reached ONLY by
      **`BounceFlower1` (6395, 492)** on the valley floor (rise 81 > 67.5 jump-unreachable;
@@ -242,7 +253,7 @@ pin their `origin`, critters their first-tick spawn band, records their count.
      edge x > 7620.
    - **`MeadowMound`** (the one west mound): span 1445–1615, crest 476 at 1530, additive
      over the flat `Ground` rect — the flat y=500 run visibly breaks mid-meadow.
-6. **Records 9 → 12 (open question 4).** `level.gd` counts `records_total` from the
+6. **Records 9 → 12 (plan-gate resolution 4, approved).** `level.gd` counts `records_total` from the
    scene; `test_completion`'s two hardcoded totals ("Records: 2/9", `records_total ==
    9`) update per zone task as each record lands (genuine churn, itemized per task);
    the overlay's `%d/%d` formatting needs nothing. "All records findable in one run"
@@ -265,27 +276,42 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
 ### Task 0 — the assumed base (no commit of its own)
 - **What:** the baseline repair the brief asked for is **already landed**: the user's
   four fixes + the cinematic reorder are commit `edf601d` (verified green this session —
-  see Context). Nothing to build; nothing may revert it. The orchestrator's round-entry
-  gate is the full 24-suite sweep at exactly the Context table (24/24, incl.
-  `test_checkpoints` 8 ok and `test_torch_chain` 3 ok).
+  see Context). Nothing to build; nothing may revert it. **Sequencing (plan-gate
+  resolution 2):** round 4 (crouch & slide,
+  `.opencode/plans/wonderland-crouch-slide/plan.md`) executes as its own round BEFORE
+  this one — round 5's entry state is round 4's EXIT state. Round 4's plan is the
+  source for its baselines: its merge-prep note records the branch complete (6 commits,
+  full 25-suite sweep green at its branch HEAD `9c1f5dc`) with `test_crouch_slide`
+  20 ok ("CROUCH SLIDE PASS", run 3×), `test_lumi_anim` 9 ok (its task 4; its merge
+  note expects the count to grow past 9 once the user's fall/push checks also land —
+  informational, never "fixed" by us) and `test_player_movement` 5, merged into
+  `add-wonderland` per its merge-prep reconciliation. The orchestrator's round-entry
+  gate is therefore: round 4's suites green at exactly those baselines PLUS this
+  plan's Context sweep read at the merged tree — the 24-suite table with
+  `test_lumi_anim` at round 4's exit count and `test_crouch_slide` joining (25 files,
+  all green, incl. `test_checkpoints` 8 ok and `test_torch_chain` 3 ok — the
+  `edf601d` repair).
 - **Commit:** none (a verification gate; task 1 is the round's first commit).
 
 ### Task 1 — record round-5 findings in EPICS.md
 - **What:** tracker bookkeeping for the round.
 - **Steps:** **E1** — add `todo` items: "Round-5 rolling hills terrain" (task 3),
-  "Round-5 chute roads" (task 5), "Round-5 springy bounce flowers" (task 6),
+  "Round-5 chute roads" (task 5 — builds on round 4's slide verb; the compound
+  check pins the pairing), "Round-5 springy bounce flowers" (task 6),
   "Round-5 swaying grab-vines" (task 7), "Round-5 west meadow mound" (task 8),
   "Round-5 east extension — zones 10–12 + Wonder Gate relocation" (tasks 9–11; scope
   notes the completion-baseline move and the gauntlet-finale supersession). **E2** —
   add `todo`: "Round-5 ambient density extension" (task 12), "Round-5 art contract
   addendum" (task 13). **E3** — append scope lines: the vine sway + chute feel join the
   ambient-motion item; Lumi's grab state joins the animation-state item (acceptance
-  grows to `test_lumi_anim` 8 ok with task 7). **E4** — add `todo`: "Round-5 traversal
+  grows to `test_lumi_anim` 10 ok with task 7 — round 4's task 4 already grew it to
+  9). **E4** — add `todo`: "Round-5 traversal
   cues" (flips at task 5 when `play_slide` exists; scope notes the boing/creak reuse).
   **MVP definition of done:** "all 9 records findable" → "all 12 records findable";
-  "~12–18 min" → "~14–20 min". **Post-MVP backlog:** add "Chute × crouch-slide pairing
-  — once round 4 lands, a momentum slide onto a chute compounds (tuning note, not new
-  systems)". Note the `edf601d` baseline repair as landed in E1's round-5 preamble.
+  "~12–18 min" → "~14–20 min". Note the `edf601d` baseline repair as landed in E1's
+  round-5 preamble, and record the plan gate's sequencing there: round 4 executes
+  first, and the chute-slide compound is in-round (task 5's compound check) — no
+  backlog line.
 - **Files:** `EPICS.md`
 - **Commit:** `chore(wonderland): record round-5 findings in epics`
 - **Classification:** `gameplay` (tracker; no code).
@@ -385,6 +411,8 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
 
 ### Task 5 — chute roads (the player seam, proven synthetically)
 - **What:** the ice-slide feel — deterministic friction physics, zero clocks.
+  **Precondition (plan-gate resolution 2):** this task runs after round 4 has
+  landed — the slide verb exists in `scripts/player.gd`.
 - **Steps:** `scripts/player.gd`: tunables `chute_acceleration` / `chute_max_speed` /
   `chute_steer` (consts-before-vars, gdlint); `_aboard_chute` private, set after
   `move_and_slide()` (floor collider is `terrain`-group AND `is_chute(x)`); aboard
@@ -400,14 +428,18 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   upward velocity and the flight lands past the foot; (d) the cap: from a full run-up
   the speed never exceeds `chute_max_speed`; (e) determinism — the same ride twice is
   frame-exact; (f) off-chute floors behave exactly as before (walk onto the flat
-  strip: `_aboard_chute` false, the pinned movement numbers hold).
+  strip: `_aboard_chute` false, the pinned movement numbers hold); (g) the round-4
+  compound — a momentum slide onto the chute face (crouched entry at slide speed)
+  compounds: boarding speed ≈ the slide entry speed + the along-slope gain, never
+  exceeding `chute_max_speed` (the aboard branch supersedes the slide's friction
+  decay — the chute owns velocity while aboard); deterministic, run 3×.
 - **Files:** `scripts/player.gd`, `scripts/audio.gd`, `tests/test_chute.gd` (new)
 - **Commit:** `feat(wonderland): add slide-down chute roads`
 - **Classification:** `gameplay`.
-- **test_baseline_change (genuine):** `test_chute` NEW — 6 ok-lines.
+- **test_baseline_change (genuine):** `test_chute` NEW — 7 ok-lines.
   `test_player_movement` stays 5 (the seam is dormant off chute floors — the
   input-gate argument, re-run in the done-check).
-- **Done-check:** `test_chute` exits 0 printing `CHUTE PASS` with 6 ok (run 3×);
+- **Done-check:** `test_chute` exits 0 printing `CHUTE PASS` with 7 ok (run 3×);
   `test_player_movement` still 5 ok; suite green; gates clean; EPICS flip (E1 + E4
   items — `play_slide` exists).
 
@@ -455,7 +487,8 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   head (grab > airborne > push > run > idle — the grab check precedes the airborne
   branch: a grabbed Lumi is not on the floor), `FRAME_PATHS` remap `grab → jump.png`
   with the honest comment; code-drawn pose: hands-up hang with a phase-locked swing.
-  `tests/test_lumi_anim.gd`: +1 check — (e) the grab state while hanging → 8 ok. New
+  `tests/test_lumi_anim.gd`: +1 check — (g) the grab state while hanging → 10 ok
+  (round 4's (e)/(f) crouch/slide checks precede it in the merged suite). New
   `tests/test_grab_vine.gd` (synthetic: ground + a vine over a gap between two
   platforms): (a) an airborne touch grabs (`is_grabbing`, velocity zeroed, hung at
   handle + 18); (b) the rider is carried with the sway (position tracks the analytic
@@ -471,10 +504,11 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
 - **Commit:** `feat(wonderland): add swaying grab vines`
 - **Classification:** `gameplay`.
 - **test_baseline_change (genuine):** `test_grab_vine` NEW — 7 ok-lines;
-  `test_lumi_anim` 7 → 8 ok (+ the grab state check — behavior genuinely changed).
+  `test_lumi_anim` 9 → 10 ok (round 4's task 4 grew it 7 → 9; the grab state check
+  adds one — behavior genuinely changed).
   `test_player_movement` stays 5.
 - **Done-check:** `test_grab_vine` exits 0 printing `GRAB VINE PASS` with 7 ok (3×);
-  `test_lumi_anim` 8 ok; `test_player_movement` 5; suite green; gates clean; EPICS
+  `test_lumi_anim` 10 ok (round 4's 9 + the grab check); `test_player_movement` 5; suite green; gates clean; EPICS
   flips (E1 vine + E3 animation scope).
 
 ### Task 8 — the west MeadowMound (the flat run breaks at home)
@@ -705,8 +739,10 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   of the posts outside the r-18 triggers (the round-3 rule).
 - **Critters never touch slopes:** the census is unchanged and all five patrol flat
   ground; no new critter lands on a hill (the stomp classification and patrol flip
-  assume flat floors). Open question 6 offers flat-shelf critters only.
-- **Frame budgets (all ≤ 900):** hills ~250; chute ~300; bounce_flower ~200;
+  assume flat floors). Plan-gate resolution 6: none this round — flat-shelf
+  critters stay a future option.
+- **Frame budgets (all ≤ 900):** hills ~250; chute ~350 (the compound check adds a
+  slide run-up + ride); bounce_flower ~200;
   grab_vine ~350 (the 120-frame sway ride); hill_country ~700 (teleports + two poll
   windows); gauntlet ~760 unchanged; completion unchanged. Release valve: split the
   suite or trim a poll window — never weaken an assertion.
@@ -722,57 +758,50 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   position-locked draw hashes — the house rule holds everywhere; every new suite
   runs 3× in its done-check.
 
-## Open questions for the user
+## Plan gate (2026-12-28) — resolutions
 
-1. **New-zone placement — the Wonder Gate moves east?** The recommended layout puts
-   zones 10–12 east of the gauntlet (6000…7620) and moves the Wonder Gate
-   5900 → 7540; the completion baselines move with it (the itemized churn: the
-   corridor teleports and east-edge bounds in `test_completion` +
-   `test_completion_trigger`, `test_gauntlet` (d)'s on-the-ledge completion pin
-   superseded, `test_level_flow`'s gate entry). The gauntlet keeps every number and
-   becomes a mid-late zone; the new chute run is the finale. Options:
-   **(a) (Recommended) East of the gauntlet** — churn confined to the completion
-   corridor, the brief's "short" answered head-on. **(b) Insert between Grove Vista
-   (3600) and Tinderwood** — every pin east of 3600 shifts (~30 `test_level_flow`
-   entries, `test_traversal`/`test_twin_gates`/`test_lantern_door`/`test_gauntlet`
-   rewrites) — the largest possible churn, not recommended. **(c) Elevated route
-   only, no gate move** — no new records, no completion churn, but "short" stays
-   unanswered.
-2. **Chute × crouch/slide sequencing (round 4 is drafted, not landed).** Options:
-   **(a) (Recommended, taken) Chutes standalone** — friction physics with zero input,
-   no crouch dependency; whenever round 4 lands, a momentum slide onto a chute
-   compounds as pure tuning (the backlog note in task 1). **(b) Land round 4 first**,
-   then build chutes on the slide verb. **(c) Fold round 4 into round 5** (scope
-   balloon — not recommended).
-3. **Vine scope.** Options: **(a) (Recommended) The phase-locked swaying grab-vine**
-   — hang, ride the sway, release preserves momentum; the moving-platform
-   determinism pattern; headless-exact. **(b) Full pendulum swing physics** —
-   gravity-driven arcs, more alive, determinism-risky and feel-tuning heavy.
-   **(c) A simple climbable strand** — up/down traversal, least alive.
-4. **Records 9 → 12.** Three new records (one per new zone; the canopy one is the
-   optional-route flourish). `level.gd` counts the total from the scene, the overlay
-   reads it, and `test_completion`'s two hardcoded totals update per zone task.
-   Approve the growth, or keep the new zones recordless (records stay 9, the
-   overlay unchanged)?
-5. **Any flat pin that should actually move?** The base case moves NONE west of 6000:
-   hills are additive (the one MeadowMound + the east extension); the five gates, the
-   four puzzle grounds, the torch flight lines, every critter patrol, every
-   walk-under and every checkpoint keep their exact numbers (the clearance audit in
-   Context). Confirm the additive stance, or name a spot where you want the ground
-   itself to move (each such move re-pins the named tests — real churn, priced per
-   spot).
-6. **New critters/hazards in the new zones?** The base case adds none — the round's
-   variety is terrain, traversal and density, and the new finale stays chill.
-   Options: **(a) (Recommended) None this round.** **(b) One or two Bramblings on the
-   new flat shelves** (6040 / 7080 areas — each adds a spawn-band pin + a corridor
-   clearance audit).
+The plan gate resolved this plan's six open questions: five approved the
+recommendations as written; resolution 2 amends the plan (round-4 sequencing), and
+every amendment it drives is applied in this file — the non-goals line, decision 2,
+task 0's entry state, task 1's backlog note (removed — the pairing is in-round),
+task 5's compound check + precondition, and the verification baselines.
+
+1. **New-zone placement — the Wonder Gate moves east?** Zones 10–12 east of the
+   gauntlet (6000…7620), Wonder Gate 5900 → 7540, the completion baselines moving
+   with it (task 11 itemizes the churn). **Resolved: (a) approved as recommended**
+   — east of the gauntlet; the gauntlet keeps every number and becomes the
+   mid-late challenge zone; the chute run is the finale.
+2. **Chute × crouch/slide sequencing.** **Resolved: (b) — an amendment replacing
+   this plan's recommendation.** The user chose "land round 4 first": round 4
+   (crouch & slide, `.opencode/plans/wonderland-crouch-slide/plan.md`) executes as
+   its own round BEFORE round 5, and round 5's chutes build on the slide verb.
+   The chute physics stays input-independent — zero-input boarding remains true;
+   the slide only compounds entry speed, capped at `chute_max_speed` — and task 5
+   pins the compound.
+3. **Vine scope.** **Resolved: (a) approved** — the phase-locked swaying grab-vine:
+   hang, ride the sway, release preserves momentum (decision 4, task 7).
+4. **Records 9 → 12.** **Resolved: approved** — the growth lands one record per new
+   zone (tasks 9–11); `level.gd` counts the total from the scene, the overlay reads
+   it, and `test_completion`'s two hardcoded totals follow per task.
+5. **Any flat pin that should actually move?** **Resolved: approved** — the
+   additive stance stands: no existing pin moves (the five gates, the four puzzle
+   grounds, the torch flight lines, every critter patrol, every walk-under and
+   every checkpoint keep their exact numbers); the one MeadowMound is the only
+   west-of-6000 addition.
+6. **New critters/hazards in the new zones?** **Resolved: (a) approved** — none
+   this round; the Brambling/bramble census stays as landed and the new finale
+   stays chill.
 
 ## Verification plan (all commands from `games/wonderland/`; gates run after every
 task that touches the listed area)
 
-- **Round-entry gate (task 0):** `godot --headless --path . --import` clean; the full
-  24-suite sweep at the Context table — 24/24 green, incl. `test_checkpoints` 8 ok
-  and `test_torch_chain` 3 ok (the `edf601d` repair).
+- **Round-entry gate (task 0):** `godot --headless --path . --import` clean; round 4
+  landed first (plan-gate resolution 2) — its suites green at its plan's baselines
+  (`test_crouch_slide` 20, `test_lumi_anim` 9, `test_player_movement` 5, per its
+  merge-prep note) — then the full sweep at the merged tree: the Context table's
+  24 suites plus `test_crouch_slide` (25 files), all green, `test_lumi_anim` read
+  at round 4's exit count, incl. `test_checkpoints` 8 ok and `test_torch_chain`
+  3 ok (the `edf601d` repair).
 - **Format/lint (every task touching `.gd`):** `PATH="$HOME/.local/bin:$PATH"
   gdformat <touched .gd files>` then `gdlint <touched .gd files>` → exit 0; re-read
   each file after formatting.
@@ -782,12 +811,13 @@ task that touches the listed area)
   -s res://tests/<name>.gd > /tmp/out.txt 2>&1; echo $?` → exit 0 AND its PASS line
   AND zero `^(SCRIPT ERROR|ERROR):` (ObjectDB leak warnings are pre-existing noise).
   Per-task suites and expected ok counts are in each task's done-check. New suites
-  run 3× (determinism). Final baselines at round end (29 files): player_movement 5,
+  run 3× (determinism). Final baselines at round end (30 files): player_movement 5,
   wonder 3, strength_puzzle 3, fireball 4, shoot 5, embers_puzzle 8, level_flow 57,
-  completion_trigger 6, completion 13, lumi_anim 8, gates 20, traversal 5,
+  completion_trigger 6, completion 13, crouch_slide 20 (round 4's, untouched this
+  round), lumi_anim 10 (its 9 + the grab check), gates 20, traversal 5,
   twin_gates 6, lantern_door 7, hearts 8, checkpoints 8, brambling 6, brambles 4,
   moving_platform 3, crumbling 3, torch_chain 3, gauntlet 4 (with the rewritten (d)),
-  hills 7, chute 6, bounce_flower 7, grab_vine 7, hill_country 8; level +
+  hills 7, chute 7, bounce_flower 7, grab_vine 7, hill_country 8; level +
   collectibles bare PASS.
 - **Smoke (every task):** `godot --headless --path . --fixed-fps 60 --quit-after 120
   > /tmp/smoke.txt 2>&1; echo $?` → 0 and zero `^(SCRIPT ERROR|ERROR):` (never pipe
