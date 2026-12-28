@@ -26,6 +26,7 @@ var _coyote_timer := 0.0
 var _jump_buffer_timer := 0.0
 var _airborne := false
 var _squash := 0.0
+var _squash_tween: Tween
 
 @onready var _visual: Node2D = $LumiVisual
 
@@ -92,6 +93,8 @@ func _push_body(body: RigidBody2D, delta: float) -> void:
 
 func _punch_squash(target: float) -> void:
 	# Stretch on jump (positive), squash on land (negative), then settle back.
-	var tw := create_tween()
-	tw.tween_property(self, ":_squash", target, 0.05)
-	tw.tween_property(self, ":_squash", 0.0, 0.15)
+	if _squash_tween != null and _squash_tween.is_valid():
+		_squash_tween.kill()
+	_squash_tween = create_tween()
+	_squash_tween.tween_property(self, ":_squash", target, 0.05)
+	_squash_tween.tween_property(self, ":_squash", 0.0, 0.15)
