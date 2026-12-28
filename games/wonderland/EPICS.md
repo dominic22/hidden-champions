@@ -147,10 +147,13 @@ gamefeel ethos, layered onto the shipped systems. Complements the README
   - Scope: swaying grass and flowers, drifting clouds, floating petals per
     `visuals/01-gameplay.png`.
   - Acceptance: Reviewer check; headless smoke clean.
-- [ ] **Camera feel & parallax tuning** · owner: senior motion designer · status: todo
+- [ ] **Camera feel & parallax tuning** · owner: senior motion designer · status: review
   - Scope: smoothing, gentle look-ahead, parallax scales tuned to the new
     painted layers.
   - Acceptance: `tests/test_level.gd` PASS; Reviewer check.
+  - Landed: smoothing stays on (speed 6.0), a facing look-ahead eases the
+    view ahead (scripts/camera.gd, 60px at ~3/s), and the parallax depth
+    stack is sky 0 → clouds 0.12 → far hills 0.2 → near hills 0.4.
 
 ## E4 Lofi audio & soundscape
 
