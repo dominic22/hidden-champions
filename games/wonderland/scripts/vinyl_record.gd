@@ -2,6 +2,8 @@ extends Area2D
 ## A spinning vinyl record collectible (visuals/09-night-lofi.png):
 ## lofi music is the treasure of this world.
 
+const SPARKLE_BURST := preload("res://scripts/pickup_sparkle.gd")
+
 var _time := 0.0
 var _base_y := 0.0
 
@@ -28,4 +30,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		GameState.collect_record()
 		Audio.play_pickup()
+		var burst: Node2D = SPARKLE_BURST.new()
+		get_parent().add_child(burst)
+		burst.global_position = global_position
 		queue_free()

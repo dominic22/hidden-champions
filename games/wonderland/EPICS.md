@@ -140,7 +140,7 @@ gamefeel ethos, layered onto the shipped systems. Complements the README
     stays.
   - Acceptance: `-s res://tests/test_<lumi_anim>.gd` prints its PASS line;
     Reviewer check — chunky, expressive, squash & stretch everywhere.
-- [ ] **Dust & sparkle feedback** · owner: senior motion designer · status: todo
+- [ ] **Dust & sparkle feedback** · owner: senior motion designer · status: review
   - Scope: landing dust puffs, pickup sparkles, wonder-pickup burst.
   - Acceptance: Reviewer check; headless smoke clean.
 - [ ] **Ambient world motion** · owner: senior motion designer · status: todo

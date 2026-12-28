@@ -19,6 +19,7 @@ const KIND_COLORS := {
 	},
 }
 const FALLBACK_KIND := &"strength"
+const WONDER_BURST := preload("res://scripts/wonder_burst.gd")
 
 @export var wonder_name: StringName = &"strength"
 @export var duration := 8.0
@@ -36,7 +37,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var kind: Dictionary = KIND_COLORS.get(wonder_name, KIND_COLORS[FALLBACK_KIND])
+	var kind := _kind_colors()
 	# Soft glow behind the bloom.
 	draw_circle(Vector2(0.0, -14.0), 14.0, kind["glow"])
 	# Stem and leaves.
@@ -56,4 +57,12 @@ func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		GameState.start_wonder(wonder_name, duration)
 		Audio.play_wonder()
+		var burst: Node2D = WONDER_BURST.new()
+		burst.burst_color = _kind_colors()["petals"]
+		get_parent().add_child(burst)
+		burst.global_position = global_position
 		queue_free()
+
+
+func _kind_colors() -> Dictionary:
+	return KIND_COLORS.get(wonder_name, KIND_COLORS[FALLBACK_KIND])

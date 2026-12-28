@@ -8,6 +8,7 @@ signal jumped
 signal landed
 
 const FIREBALL_SCENE := preload("res://scenes/wonders/fireball.tscn")
+const DUST_PUFF := preload("res://scripts/dust_puff.gd")
 
 @export var run_speed := 230.0
 @export var acceleration := 1800.0
@@ -49,6 +50,7 @@ func _physics_process(delta: float) -> void:
 		elif _airborne:
 			_airborne = false
 			landed.emit()
+			_spawn_dust_puff()
 		move_and_slide()
 		_compose_visual_scale()
 		return
@@ -65,6 +67,7 @@ func _physics_process(delta: float) -> void:
 			_airborne = false
 			landed.emit()
 			_punch_squash(-0.35)
+			_spawn_dust_puff()
 	else:
 		_airborne = true
 		_coyote_timer -= delta
@@ -113,6 +116,13 @@ func _shoot_fireball(delta: float) -> void:
 	fireball.direction = Vector2(facing, 0.0)
 	Audio.play_fireball()
 	_punch_squash(0.12)
+
+
+func _spawn_dust_puff() -> void:
+	# A soft puff at the feet on every landing (E3 feedback).
+	var puff: Node2D = DUST_PUFF.new()
+	get_parent().add_child(puff)
+	puff.global_position = global_position + Vector2(0.0, 14.0)
 
 
 func _push_rigid_bodies(delta: float) -> void:
