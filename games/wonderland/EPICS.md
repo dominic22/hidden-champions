@@ -98,13 +98,20 @@ never modified. Art is sourced from the existing concept set in `visuals/`
 `assets/`, and `visuals/` itself stays `.gdignore`d and untouched.
 Maps to README "Art pass".
 
-- [ ] **Lumi painted character sheet** · owner: senior graphic designer · status: todo
+- [ ] **Lumi painted character sheet** · owner: senior graphic designer · status: review
   - Scope: idle/run/jump/fall/land/push frames painted per
     `visuals/02-hero.png` (mustard beret, olive cloak, cream tunic, brown
     boots, chibi proportions); PNGs under the planned `assets/lumi/`
     directory; keep `scripts/lumi_visual.gd` as the code-drawn fallback.
   - Acceptance: Reviewer check — side-by-side with `visuals/02-hero.png`;
     headless suite still green (visuals only).
+  - Landed: four frames cropped from the sheet (background flood-keyed,
+    feathered, trimmed) into `assets/lumi/` — idle (hero stance, flopped to
+    face right), run (mid-stride), jump (mid-leap), land (arms-raised).
+    The sheet has no fall or push frames: fall maps to jump, push to run
+    (documented in `scripts/lumi_visual.gd`). Sprite mode scales at 0.105
+    with feet anchored to the capsule bottom; the code-drawn chibi remains
+    as the automatic fallback when the PNGs are absent.
 - [ ] **Painterly terrain tileset** · owner: senior graphic designer · status: todo
   - Scope: replace the flat `scripts/terrain_visual.gd` rects with organic
     grass edges, tufts and moss per `visuals/01-gameplay.png`.

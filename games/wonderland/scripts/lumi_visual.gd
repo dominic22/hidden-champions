@@ -1,18 +1,34 @@
 extends Node2D
-## Lumi's animation state machine + code-drawn placeholder chibi
-## (visuals/02-hero.png): mustard beret with a leaf sprout, cream face, olive
-## cloak with a wooden button, brown boots. Real painterly sprites replace
-## this in a later pass (E2). States: idle / run / jump / fall / land / push —
-## the transient jump and land beats come from the player's jumped/landed
-## signal seams; the rest is polled from the parent body. The player script
-## still drives this node's scale for facing flip + squash & stretch.
+## Lumi's animation state machine + visual. States: idle / run / jump / fall /
+## land / push — the transient jump and land beats come from the player's
+## jumped/landed signal seams; the rest is polled from the parent body.
+##
+## Visual modes: painted PNG frames from assets/lumi/ (E2, cropped from
+## visuals/02-hero.png) when they exist — fall reuses the jump frame and push
+## reuses the run frame, the concept sheet's honest mapping — with the
+## code-drawn chibi kept as the fallback when the PNGs are absent. The player
+## script still drives this node's scale for facing flip + squash & stretch.
 
 const LAND_TIME := 0.18
+const FEET_Y := 16.0
+const SPRITE_SCALE := 0.105
+
+const FRAME_PATHS := {
+	&"idle": "res://assets/lumi/idle.png",
+	&"run": "res://assets/lumi/run.png",
+	&"jump": "res://assets/lumi/jump.png",
+	&"land": "res://assets/lumi/land.png",
+	# The concept sheet has no fall or push frames — the closest honest maps.
+	&"fall": "res://assets/lumi/jump.png",
+	&"push": "res://assets/lumi/run.png",
+}
 
 var state: StringName = &"idle"
 
 var _time := 0.0
 var _land_timer := 0.0
+var _sprite: Sprite2D
+var _textures := {}
 
 @onready var _player: CharacterBody2D = get_parent()
 
@@ -20,6 +36,18 @@ var _land_timer := 0.0
 func _ready() -> void:
 	_player.jumped.connect(_on_jumped)
 	_player.landed.connect(_on_landed)
+	for key: StringName in FRAME_PATHS:
+		var path: String = FRAME_PATHS[key]
+		if not ResourceLoader.exists(path):
+			return
+		_textures[key] = load(path)
+	if _textures.is_empty():
+		return
+	_sprite = Sprite2D.new()
+	_sprite.name = &"LumiSprite"
+	_sprite.centered = false
+	add_child(_sprite)
+	_apply_frame()
 
 
 func _process(delta: float) -> void:
@@ -35,7 +63,21 @@ func _process(delta: float) -> void:
 		state = &"run"
 	else:
 		state = &"idle"
-	queue_redraw()
+	if _sprite != null:
+		_apply_frame()
+	else:
+		queue_redraw()
+
+
+func _apply_frame() -> void:
+	# Swap the frame and anchor its feet at the capsule bottom, centered.
+	if _sprite.texture != _textures[state]:
+		_sprite.texture = _textures[state]
+	_sprite.scale = Vector2.ONE * SPRITE_SCALE
+	_sprite.offset = Vector2(
+		-_sprite.texture.get_width() * SPRITE_SCALE / 2.0,
+		FEET_Y - _sprite.texture.get_height() * SPRITE_SCALE
+	)
 
 
 func _on_jumped() -> void:
@@ -48,6 +90,10 @@ func _on_landed() -> void:
 
 
 func _draw() -> void:
+	if _sprite != null:
+		return
+	# Code-drawn fallback chibi (visuals/02-hero.png): mustard beret with a
+	# leaf sprout, cream face, olive cloak with a wooden button, brown boots.
 	# Pose parameters per state: vertical bob, leg swing phase, cloak hem
 	# sway (x) and lift (negative y = flared up), leg tuck, forward lean.
 	var bob := 0.0
