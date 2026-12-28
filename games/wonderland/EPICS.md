@@ -218,7 +218,7 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
   - Acceptance: `-s res://tests/test_<wonder_kinds>.gd`,
     `-s res://tests/test_<fireball>.gd`, `-s res://tests/test_<shoot>.gd`
     print their PASS lines.
-- [ ] **Bloomstone Path assembly** · owner: senior game developer · status: todo
+- [ ] **Bloomstone Path assembly** · owner: senior game developer · status: in-progress
   - Scope: thorn-vine gate + torch stands + assembly at (2750, 0) with
     ground 2700…3600, `EmbersFlower` at (2900, 464), Record4 at (3310, 460),
     per the design doc Zone 4.
