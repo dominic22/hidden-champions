@@ -1,0 +1,80 @@
+extends SceneTree
+## Headless test: the completion overlay — hidden during the run, shown with
+## the run time and record count when the Wonder Gate completes the level,
+## and the clock frozen at completion.
+## Run: godot --headless --path games/wonderland --fixed-fps 60
+##      -s res://tests/test_completion.gd
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	await _run()
+
+
+func _run() -> void:
+	var main: Node2D = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	current_scene = main
+	await physics_frame
+	await physics_frame
+
+	var gs: Node = root.get_node("GameState")
+	var overlay: CanvasLayer = main.get_node("CompletionOverlay")
+	var player: CharacterBody2D = main.get_node("Level01/Spawn/Player")
+
+	# (a) The overlay stays hidden during the run.
+	_check(not overlay.visible, "(a) the overlay is hidden during the run")
+
+	# Collect two records and let the run clock tick.
+	gs.collect_record()
+	gs.collect_record()
+	for i in range(30):
+		await physics_frame
+
+	# Run east through the Wonder Gate.
+	player.global_position = Vector2(3400.0, 484.0)
+	player.velocity = Vector2.ZERO
+	await physics_frame
+	await physics_frame
+	Input.action_press("move_right")
+	for i in range(90):
+		if gs.is_completed:
+			break
+		await physics_frame
+	Input.action_release("move_right")
+	_check(gs.is_completed, "(b) the Wonder Gate completes the level")
+
+	# (b) The overlay shows with the frozen run time and the record count.
+	var time_label: Label = overlay.get_node("Center/VBox/TimeLabel")
+	var records_label: Label = overlay.get_node("Center/VBox/RecordsLabel")
+	var frozen: float = gs.run_time
+	_check(overlay.visible, "(b) the overlay shows on completion")
+	_check(
+		time_label.text == "Time: %.1fs" % frozen and frozen > 0.0,
+		"(b) the run time is shown: " + time_label.text
+	)
+	_check(records_label.text == "Records: 2/5", "(b) the records show: " + records_label.text)
+
+	# (c) The clock stays frozen after completion.
+	for i in range(60):
+		await physics_frame
+	_check(
+		gs.run_time == frozen and time_label.text == "Time: %.1fs" % frozen,
+		"(c) the run time freezes at completion"
+	)
+
+	if _failures == 0:
+		print("COMPLETION PASS")
+		quit(0)
+	else:
+		quit(1)
+
+
+func _check(ok: bool, msg: String) -> void:
+	if ok:
+		print("ok - " + msg)
+	else:
+		_failures += 1
+		push_error("FAILED - " + msg)
+		print("FAILED - " + msg)

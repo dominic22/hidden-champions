@@ -188,7 +188,7 @@ MVP, the `out` items are the single source for that work (the post-MVP
 backlog references them, it does not duplicate them). No README roadmap
 bullet yet.
 
-- [ ] **Completion overlay** · owner: senior game developer · status: todo · mvp: in
+- [x] **Completion overlay** · owner: senior game developer · status: done · mvp: in
   - Scope: CanvasLayer overlay on level completion — run time (new timer in
     `scripts/game_state.gd`), records x/5, restart prompt, per the design
     doc's Completion criteria.

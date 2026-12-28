@@ -10,6 +10,7 @@ var records := 0
 var active_wonder: StringName = &""
 var wonder_remaining := 0.0
 var is_completed := false
+var run_time := 0.0
 
 
 func collect_record() -> void:
@@ -39,6 +40,8 @@ func end_wonder() -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_completed:
+		run_time += delta
 	if active_wonder == &"":
 		return
 	wonder_remaining -= delta
