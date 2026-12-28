@@ -407,8 +407,8 @@ Maps to README "Art pass".
     viewport clear color is the wash's top azure darkened 10%, and the
     contract sentence names the consumer. Static: one redraw at ready, no
     timers, zero per-frame work.
-- [ ] **Painterly-push palette retune — probe-sampled world greens** · owner:
-  senior graphic designer · status: todo
+- [x] **Painterly-push palette retune — probe-sampled world greens** · owner:
+  senior graphic designer · status: done
   - Scope: retune `scripts/palette.gd`'s world colors to the committed
     probe's sampled reference values
     (`.opencode/plans/wonderland-painterly-push/probe_palette.gd` — its
@@ -421,6 +421,20 @@ Maps to README "Art pass".
     folded here).
   - Acceptance: full suite green; HUD contrast probe (the cream pill stays
     readable, ink text unchanged); before/after screenshot probes.
+  - Landed: the probe won over the diagnosis — the reference's greens are
+    darker, earthier and olive-gold (not the cooler/bluer emerald first
+    assumed): `SAGE_GREEN` → #475C37 (green_mid), `SAGE_DEEP` → #364A26
+    (the ground mass), `TUFT_YELLOW` → #869548 (the lit olive-gold band —
+    the tufts were never lemon), `STONE_GREY` → #D7DBEC (the cool stone
+    family), plus new `EMERALD_BRIGHT` #B9C38B, `FERN_DEEP` #273918 and
+    `HONEY_ACCENT` #F8A878 — every constant's comment cites its probe row.
+    World borrowers repointed (tree canopy crown, Brambling under-layer,
+    gate weave, flora bushes, mushroom speck — `CLOAK_OLIVE` now hero-only
+    in `lumi_visual.gd`); the hardcoded literal copies (boulder moss,
+    gate weave dark, flower stem shadow, NearHills hill color) repointed
+    to the constants; the hills' deep-wash lerp now targets `FERN_DEEP`.
+    HUD contrast probed readable; painted world and full fallback world
+    probed side-by-side.
 - [ ] **Painterly-push outline sweep** · owner: senior graphic designer ·
   status: todo
   - Scope: the reference has zero hard outlines — dark rims on code-drawn

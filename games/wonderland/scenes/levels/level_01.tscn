@@ -81,7 +81,7 @@ script = ExtResource("13_hills")
 band_width = 2200.0
 horizon_y = 260.0
 amplitude = 50.0
-hill_color = Color(0.478, 0.62, 0.455, 1)
+hill_color = Color(0.278, 0.361, 0.216, 1)
 
 [node name="CloudsLayer" type="ParallaxLayer" parent="Sky"]
 motion_scale = Vector2(0.12, 0.12)

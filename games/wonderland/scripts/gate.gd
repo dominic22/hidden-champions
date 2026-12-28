@@ -29,13 +29,13 @@ func _draw() -> void:
 	if _paint() != null:
 		PAINTED.draw_centered(self, _painted)
 		return
-	var olive := Palette.CLOAK_OLIVE
-	var olive_dark := Color(0.27, 0.36, 0.19)
+	var weave := Palette.SAGE_GREEN
+	var weave_dark := Palette.SAGE_DEEP
 	# Vertical strands, slightly wavy — the warp of the weave.
 	for i in range(STRANDS):
 		var x := -10.0 + float(i) * (20.0 / float(STRANDS - 1))
 		var sway := sin(i * 2.1) * 1.5
-		var col := olive if i % 2 == 0 else olive_dark
+		var col := weave if i % 2 == 0 else weave_dark
 		draw_line(
 			Vector2(x + sway, FRAME.position.y),
 			Vector2(x - sway, FRAME.position.y + FRAME.size.y),
@@ -49,7 +49,7 @@ func _draw() -> void:
 		draw_line(
 			Vector2(FRAME.position.x + 1.0, y + bulge),
 			Vector2(FRAME.position.x + FRAME.size.x - 1.0, y - bulge),
-			olive_dark if j % 2 == 0 else olive,
+			weave_dark if j % 2 == 0 else weave,
 			2.0
 		)
 	# Leaf clusters at the crossings, sage size cascade.
@@ -59,7 +59,7 @@ func _draw() -> void:
 			if absf(sin(i * 3.3 + j * 2.7)) < 0.55:
 				continue
 			var x := -10.0 + float(i) * (20.0 / float(STRANDS - 1))
-			var leaf := Palette.SAGE_GREEN if (i + j) % 2 == 0 else Color(0.36, 0.50, 0.34)
+			var leaf := Palette.SAGE_GREEN if (i + j) % 2 == 0 else Palette.SAGE_DEEP
 			draw_circle(Vector2(x, y), 2.6, leaf)
 			draw_circle(Vector2(x + 2.0, y - 1.5), 1.8, leaf)
 	# A couple of golden blossoms — the gate's living touch.

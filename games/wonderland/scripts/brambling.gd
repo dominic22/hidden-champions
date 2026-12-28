@@ -113,7 +113,7 @@ func _draw() -> void:
 		return
 	# Mossy round body: sage cascade with a lit crescent.
 	draw_circle(up, 12.0, Palette.SAGE_GREEN)
-	draw_circle(up + Vector2(0.0, 3.0), 9.0, Palette.CLOAK_OLIVE)
+	draw_circle(up + Vector2(0.0, 3.0), 9.0, Palette.SAGE_DEEP)
 	draw_circle(up + Vector2(-3.5, -4.5), 4.0, Palette.SAGE_GREEN.lerp(Palette.TUNIC_CREAM, 0.4))
 	# Dark thorn spikes around the crown.
 	for i in range(5):

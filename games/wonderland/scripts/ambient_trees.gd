@@ -52,10 +52,10 @@ func _draw() -> void:
 		var stub_side := 1.0 if sin(i * 9.1) >= 0.0 else -1.0
 		var stub := kink + Vector2(stub_side * 15.0 * scale, -5.0 * scale)
 		draw_line(kink, stub, Palette.BOOT_BROWN, 4.0 * scale)
-		draw_circle(stub, 4.5 * scale, Palette.CLOAK_OLIVE)
+		draw_circle(stub, 4.5 * scale, Palette.SAGE_GREEN)
 
-		# Layered canopy: three blob tiers in a sage size cascade — a
-		# deep base, a sage middle, an olive crown.
+		# Layered canopy: three blob tiers in a size cascade — a deep base,
+		# a sage middle, a lit crown (the reference's sunlit tops).
 		for tier in range(3):
 			var spread := (46.0 - float(tier) * 10.0) * scale
 			var tier_y := crown.y - float(tier) * 12.0 * scale
@@ -63,7 +63,7 @@ func _draw() -> void:
 			if tier == 1:
 				col = Palette.SAGE_GREEN
 			elif tier == 2:
-				col = Palette.CLOAK_OLIVE
+				col = Palette.TUFT_YELLOW
 			for blob in range(3):
 				var blob_x := (
 					crown.x

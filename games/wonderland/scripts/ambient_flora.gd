@@ -67,7 +67,7 @@ func _draw_bush(base_x: float, phase: float) -> void:
 		var r := (7.0 - float(b) * 1.1) * w
 		var bx := base_x + (float(b) - 1.5) * 5.5 * w + sin(phase + b * 2.9) * 2.0
 		var by := -r * 0.62 - float(b % 2) * 1.5
-		var col := Palette.SAGE_GREEN if b % 2 == 0 else Palette.CLOAK_OLIVE
+		var col := Palette.SAGE_GREEN if b % 2 == 0 else Palette.TUFT_YELLOW
 		draw_circle(Vector2(bx, by), r, col)
 	for t in range(3):
 		var tx := base_x - 6.0 * w + float(t) * 6.0 * w

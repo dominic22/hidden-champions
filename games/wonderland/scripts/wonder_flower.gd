@@ -58,7 +58,7 @@ func _draw() -> void:
 	# Stem, gently curved, with two leaves.
 	draw_line(Vector2(0, 6), Vector2(0, -6), Palette.SAGE_GREEN, 3.0)
 	draw_circle(Vector2(-3.5, 1.0), 2.4, Palette.SAGE_GREEN)
-	draw_circle(Vector2(-5.0, -0.5), 1.5, Color(0.36, 0.50, 0.34))
+	draw_circle(Vector2(-5.0, -0.5), 1.5, Palette.SAGE_DEEP)
 	draw_circle(Vector2(3.5, 3.0), 2.2, Palette.SAGE_GREEN)
 	# Petal crown: an outer ring of six plus an inner ring of five, rotated
 	# half a step — layered like the reference's painted blooms.

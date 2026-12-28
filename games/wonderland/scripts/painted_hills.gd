@@ -66,7 +66,7 @@ func _draw() -> void:
 			wash.append(Vector2(x, horizon_y + base_profile.call(x) + drop))
 		wash.append(Vector2(band_width, 600.0))
 		wash.append(Vector2(0.0, 600.0))
-		var deep := hill_color.lerp(Color(0.20, 0.28, 0.18), 0.55)
+		var deep := hill_color.lerp(Palette.FERN_DEEP, 0.55)
 		draw_colored_polygon(wash, Color(deep, WASH_ALPHA))
 
 	# Tree-line speckle along the ridge: tiny rounded crowns, position-locked

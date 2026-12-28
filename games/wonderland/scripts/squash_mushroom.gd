@@ -62,7 +62,7 @@ func _draw() -> void:
 	# Sage specks on the dome — the golden cap's texture.
 	draw_circle(Vector2(-3.5, -2.0), 1.1, Palette.SAGE_GREEN)
 	draw_circle(Vector2(2.5, 0.5), 0.9, Palette.SAGE_GREEN)
-	draw_circle(Vector2(0.5, -4.5), 0.8, Palette.CLOAK_OLIVE)
+	draw_circle(Vector2(0.5, -4.5), 0.8, Palette.SAGE_GREEN)
 	# A cream gill line peeking under the dome's rim.
 	draw_line(
 		Vector2(-cap_r * 0.7, cap_r * 0.9),
