@@ -34,6 +34,4 @@ func _process(delta: float) -> void:
 		return
 	wonder_remaining -= delta
 	if wonder_remaining <= 0.0:
-		active_wonder = &""
-		wonder_remaining = 0.0
-		wonder_ended.emit()
+		end_wonder()
