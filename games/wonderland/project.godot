@@ -251,3 +251,6 @@ restart={
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+; painterly-push: the sky wash's top azure #53A4E7 darkened 10% (probe:
+; assets/backdrop/sky.png row mean 0%) — nothing ever flashes default grey.
+environment/defaults/default_clear_color=Color(0.293, 0.579, 0.815, 1)

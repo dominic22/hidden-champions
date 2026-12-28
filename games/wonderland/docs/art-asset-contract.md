@@ -135,10 +135,12 @@ long as the feet sit on the bottom edge.
   a step more saturated, still soft. Tree-line speckle along the ridge
   is welcome — it reads as distant woods.
 - `sky.png`: a cloud-free or faint-wisp late-morning wash, edge to edge.
-  The drifting clouds stay code-drawn on top. The consumer swaps the
-  texture on the level's `Sky/SkyLayer/SkySprite` (a small SkySprite
-  consumer script lands with this area's wiring; the gradient texture
-  stays as the fallback).
+  The drifting clouds stay code-drawn on top. The consumer is
+  `scripts/sky_sprite.gd` on the level's `Sky/SkyLayer/SkySprite`:
+  painted-first `_draw()` at native 1:1 (1280×900), with the painterly
+  code wash in the same script as the automatic fallback. The old scene
+  gradient is gone (its warm stop never rendered inside the 720px
+  viewport).
 
 ## Props — `assets/props/` (10 files)
 

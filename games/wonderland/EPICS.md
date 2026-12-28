@@ -383,21 +383,30 @@ Maps to README "Art pass".
     label paths; all motion is deterministic sine/tween presentation behind
     one `REDUCED_MOTION` switch, palette-honest throughout (frost rides
     STONE_GREY, breeze SAGE_GREEN).
-- [ ] **Painterly-push sky — code wash fallback + gradient cleanup** · owner:
-  senior graphic designer · status: todo
+- [x] **Painterly-push sky — code wash fallback + gradient cleanup** · owner:
+  senior graphic designer · status: done
   - Scope: grow the committed consumer `scripts/sky_sprite.gd` (already
     texture-swapping `assets/backdrop/sky.png` in `_ready()`) into the
     contract's painted-first `_draw()` shape with a painterly code wash as
     the fallback; the flat two-stop gradient dies — its warm stop at offset
     1.0 never rendered (the 1280×900 canvas at y −90 against the 1280×720
     viewport shows only offsets 0.10–0.90, which is why the fallback sky
-    read flat grey-blue) — plus the viewport clear color and the contract's
-    `sky.png` row recording the PNG's actual size (1600×1067, drawn native
-    1:1).
+    read flat grey-blue) — plus the viewport clear color and the contract
+    sentence telling the consumer truth.
   - Acceptance: full suite green at the round-entry baselines; import +
     smoke clean; screenshot probes — painted sky unchanged, the fallback
     wash's cream transition at the painted PNG's horizon, no gap at KILL_Y
     extremes, no default-grey flash at scene load.
+  - Landed: `scripts/sky_sprite.gd` is the painted-first `_draw()`
+    consumer — `sky.png` drawn native 1:1 (the painter re-exported it to
+    the contract's 1280×900; the earlier 1600×1067 draft is superseded),
+    with the code wash as the automatic fallback: eighteen lerped bands on
+    the measured row-mean ramp (#53A4E7 top → #FDF3BC horizon cream; warm
+    crossing at 0.577 of the canvas — probed from the PNG, not assumed)
+    plus two translucent warm strips. The scene gradient is deleted, the
+    viewport clear color is the wash's top azure darkened 10%, and the
+    contract sentence names the consumer. Static: one redraw at ready, no
+    timers, zero per-frame work.
 - [ ] **Painterly-push palette retune — probe-sampled world greens** · owner:
   senior graphic designer · status: todo
   - Scope: retune `scripts/palette.gd`'s world colors to the committed

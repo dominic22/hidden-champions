@@ -27,15 +27,6 @@
 [ext_resource type="PackedScene" path="res://scenes/props/pushable_pebble.tscn" id="25_pebble"]
 [ext_resource type="Script" path="res://scripts/sky_sprite.gd" id="26_sky"]
 
-[sub_resource type="Gradient" id="Gradient_sky"]
-colors = PackedColorArray(0.78, 0.85, 0.95, 1, 0.96, 0.89, 0.82, 1)
-
-[sub_resource type="GradientTexture2D" id="GradTex_sky"]
-gradient = SubResource("Gradient_sky")
-width = 1280
-height = 900
-fill_to = Vector2(0, 1)
-
 [sub_resource type="RectangleShape2D" id="Rect_ground"]
 size = Vector2(3200, 120)
 
@@ -67,7 +58,6 @@ motion_scale = Vector2(0, 0)
 
 [node name="SkySprite" type="Sprite2D" parent="Sky/SkyLayer" unique_id=757809025]
 position = Vector2(0, -90)
-texture = SubResource("GradTex_sky")
 centered = false
 script = ExtResource("26_sky")
 
