@@ -126,7 +126,7 @@ Maps to README "Vertical slice".
   - Acceptance: `test_completion` PASS (12 ok, `Records: x/9` and the
     restart re-count); `test_completion_trigger` 6 ok at the new bounds;
     `test_level_flow` 21 ok with the gate at (5900, 400).
-- [ ] **Round-3 hearts & damage system** · owner: senior game developer · status: todo
+- [x] **Round-3 hearts & damage system** · owner: senior game developer · status: done
   - Scope: 3 hearts (a text pill beside the records pill), the damage interface
     on GameState, 1.0 s i-frames + knockback in `scripts/player.gd` (no
     movement-tuning change), the death fade + respawn sequence; the

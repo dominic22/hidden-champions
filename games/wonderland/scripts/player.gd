@@ -11,6 +11,9 @@ const FIREBALL_SCENE := preload("res://scenes/wonders/fireball.tscn")
 const DUST_PUFF := preload("res://scripts/dust_puff.gd")
 
 const STEP_INTERVAL := 0.26
+const INVULN_TIME := 1.0
+const KNOCKBACK_X := 180.0
+const KNOCKBACK_Y := -220.0
 
 @export var run_speed := 230.0
 @export var acceleration := 1800.0
@@ -29,6 +32,7 @@ const STEP_INTERVAL := 0.26
 
 var facing := 1
 var is_pushing := false
+var is_dead := false
 
 var _coyote_timer := 0.0
 var _jump_buffer_timer := 0.0
@@ -38,15 +42,23 @@ var _squash_tween: Tween
 var _shoot_timer := 0.0
 var _step_timer := 0.0
 var _rumble_timer := 0.0
+var _invuln_timer := 0.0
+var _flicker_time := 0.0
 
 @onready var _visual: Node2D = $LumiVisual
 
 
+func _ready() -> void:
+	# The death lock listens to GameState so every damage source — a hit,
+	# a hazard, a fall — locks input exactly once per life.
+	GameState.player_died.connect(_start_death)
+
+
 func _physics_process(delta: float) -> void:
 	is_pushing = false
-	if GameState.is_completed:
-		# Past the Wonder Gate the run is over: input locks and Lumi settles
-		# in place under whatever gravity and squash remain.
+	if is_dead or GameState.is_completed:
+		# Death and the Wonder Gate both end input the same way: Lumi
+		# settles in place under whatever gravity and squash remain.
 		velocity.x = move_toward(velocity.x, 0.0, deceleration * delta)
 		if not is_on_floor():
 			velocity.y += gravity * delta
@@ -59,6 +71,15 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_compose_visual_scale()
 		return
+	# I-frames wind down; while they last, Lumi flickers on a deterministic
+	# sine — no randomness, headless-stable.
+	if _invuln_timer > 0.0:
+		_invuln_timer -= delta
+		_flicker_time += delta
+		_visual.modulate.a = 0.45 + 0.55 * absf(sin(TAU * 3.0 * _flicker_time))
+		if _invuln_timer <= 0.0:
+			_visual.modulate.a = 1.0
+			_flicker_time = 0.0
 	var axis := Input.get_axis(&"move_left", &"move_right")
 	if axis != 0.0:
 		velocity.x = move_toward(velocity.x, axis * run_speed, acceleration * delta)
@@ -177,3 +198,45 @@ func _punch_squash(target: float) -> void:
 	_squash_tween = create_tween()
 	_squash_tween.tween_property(self, ":_squash", target, 0.05)
 	_squash_tween.tween_property(self, ":_squash", 0.0, 0.15)
+
+
+func take_damage(source_x: float) -> void:
+	# One heart lost with a knockback away from the source — the standard
+	# hit reaction. Guarded by death, completion, and i-frames; a hit
+	# during i-frames is a silent no-op.
+	if is_dead or GameState.is_completed or _invuln_timer > 0.0:
+		return
+	GameState.lose_heart()
+	if is_dead:
+		return
+	_invuln_timer = INVULN_TIME
+	_flicker_time = 0.0
+	var dir := -1.0 if source_x > global_position.x else 1.0
+	velocity = Vector2(dir * KNOCKBACK_X, KNOCKBACK_Y)
+	Audio.play_hurt()
+
+
+func fall_out() -> void:
+	# Falling out of the world costs one heart. A fall is not a hit — it
+	# bypasses the i-frame guard — and carries no knockback; the level
+	# teleports the player to the respawn point (or runs the death flow).
+	if is_dead or GameState.is_completed:
+		return
+	GameState.lose_heart()
+
+
+func _start_death() -> void:
+	# The last heart is gone: input locks (the completion lock's mirror)
+	# until the level's cinematic revives Lumi at the respawn point.
+	if is_dead:
+		return
+	is_dead = true
+	Audio.play_death()
+
+
+func revive() -> void:
+	# The death cinematic's last step: input unlocks, i-frames clear, and
+	# the visual is fully opaque again.
+	is_dead = false
+	_invuln_timer = 0.0
+	_visual.modulate.a = 1.0

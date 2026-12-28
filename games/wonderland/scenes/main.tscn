@@ -33,6 +33,13 @@ offset_left = 24.0
 offset_top = 24.0
 text = "Records: 0"
 
+[node name="HeartsLabel" type="Label" parent="HUD"]
+theme_override_colors/font_color = Color(0.12, 0.11, 0.1, 1)
+theme_override_styles/normal = SubResource("Style_hud")
+offset_left = 190.0
+offset_top = 24.0
+text = "Hearts: 3"
+
 [node name="WonderLabel" type="Label" parent="HUD"]
 theme_override_colors/font_color = Color(0.12, 0.11, 0.1, 1)
 theme_override_styles/normal = SubResource("Style_hud")

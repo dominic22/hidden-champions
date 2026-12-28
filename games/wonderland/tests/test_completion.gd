@@ -24,6 +24,11 @@ func _run() -> void:
 	var overlay: CanvasLayer = main.get_node("CompletionOverlay")
 	var player: CharacterBody2D = main.get_node("Level01/Spawn/Player")
 
+	# Round 3: cost a heart up front so the restart's hearts reset is a
+	# real assertion, not a tautology (the knockback never touches the
+	# teleports below).
+	player.take_damage(player.global_position.x + 50.0)
+
 	# (a) The overlay stays hidden during the run.
 	_check(not overlay.visible, "(a) the overlay is hidden during the run")
 
@@ -79,6 +84,7 @@ func _run() -> void:
 		"(d) the run state resets (clock restarted from zero)"
 	)
 	_check(gs.records_total == 9, "(d) the fresh scene re-counts the records total")
+	_check(gs.hearts == 3, "(d) the restart restores the hearts")
 	var fresh_overlay: CanvasLayer = fresh.get_node("CompletionOverlay")
 	_check(not fresh_overlay.visible, "(d) the overlay hides again")
 	var fresh_player: CharacterBody2D = fresh.get_node("Level01/Spawn/Player")

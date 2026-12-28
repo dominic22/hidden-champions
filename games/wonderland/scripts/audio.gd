@@ -22,6 +22,8 @@ var _rumble_player: AudioStreamPlayer
 var _rune_player: AudioStreamPlayer
 var _creak_player: AudioStreamPlayer
 var _flourish_player: AudioStreamPlayer
+var _hurt_player: AudioStreamPlayer
+var _death_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -68,6 +70,12 @@ func _ready() -> void:
 	_flourish_player = AudioStreamPlayer.new()
 	_flourish_player.stream = _build_note_seq([523.25, 659.25, 783.99, 1046.5], 0.3, 0.11, 0.35)
 	add_child(_flourish_player)
+	_hurt_player = AudioStreamPlayer.new()
+	_hurt_player.stream = _build_sweep(320.0, 160.0, 0.18, 0.3)
+	add_child(_hurt_player)
+	_death_player = AudioStreamPlayer.new()
+	_death_player.stream = _build_sweep(220.0, 70.0, 0.5, 0.35)
+	add_child(_death_player)
 
 
 func play_pickup() -> void:
@@ -112,6 +120,14 @@ func play_creak() -> void:
 
 func play_flourish() -> void:
 	_flourish_player.play()
+
+
+func play_hurt() -> void:
+	_hurt_player.play()
+
+
+func play_death() -> void:
+	_death_player.play()
 
 
 func _build_whoosh(duration: float, volume: float) -> AudioStreamWAV:
