@@ -1,7 +1,11 @@
 extends SceneTree
 ## Headless test: Lumi's animation state machine tracks the run — idle at
 ## rest, run while moving, jump while rising, fall while descending, the
-## transient land beat on touchdown, and push against a heavy body.
+## transient land beat on touchdown, push against a heavy body, and round
+## 4's crouch and slide states (the crouch check also pins the painted
+## path active — the sprite node only exists once the loader finds painted
+## frames; (g)'s conditionals pin every delivered frame against its
+## fallback remap).
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_lumi_anim.gd
 
@@ -82,16 +86,54 @@ func _run() -> void:
 	Input.action_release("move_right")
 	_check(visual.state == &"push", "(d) push while shoving the boulder")
 
-	# Painted frames, once delivered, must differ from the old remaps.
+	# (e) The crouch state while ducked at rest — and the painted path
+	# active: the sprite node only exists once the loader finds painted
+	# frames, so the node assertion pins the sprite mode (the state checks
+	# alone pass in either mode).
+	Input.action_press("crouch")
+	for i in range(3):
+		await physics_frame
+	_check(
+		visual.state == &"crouch" and visual.get_node_or_null("LumiSprite") != null,
+		"(e) the crouch state while ducked, painted path active"
+	)
+	Input.action_release("crouch")
+	for i in range(3):
+		await physics_frame
+
+	# (f) The slide state mid-slide (west — the boulder blocks east).
+	Input.action_press("move_left")
+	for i in range(12):
+		await physics_frame
+	Input.action_press("crouch")
+	await physics_frame
+	await physics_frame
+	_check(visual.state == &"slide", "(f) the slide state mid-slide")
+	Input.action_release("move_left")
+	Input.action_release("crouch")
+
+	# (g) Painted frames, once delivered, must differ from their fallback
+	# remaps — fall and push (delivered), and round 4's crouch and slide
+	# once those are painted.
 	if ResourceLoader.exists("res://assets/lumi/fall.png"):
 		_check(
 			visual._textures[&"fall"] != visual._textures[&"jump"],
-			"(e) fall uses its own painted frame"
+			"(g) fall uses its own painted frame"
 		)
 	if ResourceLoader.exists("res://assets/lumi/push.png"):
 		_check(
 			visual._textures[&"push"] != visual._textures[&"run"],
-			"(e) push uses its own painted frame"
+			"(g) push uses its own painted frame"
+		)
+	if ResourceLoader.exists("res://assets/lumi/crouch.png"):
+		_check(
+			visual._textures[&"crouch"] != visual._textures[&"land"],
+			"(g) crouch uses its own painted frame"
+		)
+	if ResourceLoader.exists("res://assets/lumi/slide.png"):
+		_check(
+			visual._textures[&"slide"] != visual._textures[&"run"],
+			"(g) slide uses its own painted frame"
 		)
 
 	if _failures == 0:

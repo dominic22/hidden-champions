@@ -1,13 +1,15 @@
 extends Node2D
 ## Lumi's animation state machine + visual. States: idle / run / jump / fall /
-## land / push — the transient jump and land beats come from the player's
-## jumped/landed signal seams; the rest is polled from the parent body.
+## land / push / crouch / slide — the transient jump and land beats come from
+## the player's jumped/landed signal seams; the rest is polled from the parent
+## body, with round 4's crouch/slide polling its is_crouched/is_sliding.
 ##
 ## Visual modes: painted PNG frames from assets/lumi/ when they exist.
-## Each state loads its own file; fall and push fall back to jump and run
-## until those frames land. The code-drawn chibi stays only when no frame
-## is present. The player script still drives this node's scale for facing
-## flip + squash & stretch.
+## Each state loads its own file; fall and push fall back to jump and run,
+## round 4's crouch and slide to land and run, until those frames land.
+## The code-drawn chibi stays only when no frame is present. The player
+## script still drives this node's scale for facing flip + squash &
+## stretch.
 
 const LAND_TIME := 0.18
 const FEET_Y := 16.0
@@ -20,10 +22,18 @@ const FRAME_PATHS := {
 	&"fall": "res://assets/lumi/fall.png",
 	&"land": "res://assets/lumi/land.png",
 	&"push": "res://assets/lumi/push.png",
+	&"crouch": "res://assets/lumi/crouch.png",
+	&"slide": "res://assets/lumi/slide.png",
 }
+# Fallbacks for not-yet-painted states — the loader fills a state from
+# its remap only while the state's own file is missing: fall→jump and
+# push→run (round 3's deliveries made those real), round 4's crouch→land
+# and slide→run until those frames land.
 const FRAME_REMAP := {
 	&"fall": &"jump",
 	&"push": &"run",
+	&"crouch": &"land",
+	&"slide": &"run",
 }
 
 var state: StringName = &"idle"
@@ -71,6 +81,10 @@ func _process(delta: float) -> void:
 		state = &"land"
 	elif not _player.is_on_floor():
 		state = &"jump" if _player.velocity.y < 0.0 else &"fall"
+	elif _player.is_crouched:
+		# Round 4: the low profile sits above push in the priority — a
+		# braced lean at half height would read wrong.
+		state = &"slide" if _player.is_sliding else &"crouch"
 	elif _player.is_pushing:
 		state = &"push"
 	elif absf(_player.velocity.x) > 10.0:
@@ -115,13 +129,15 @@ func _draw() -> void:
 	# Code-drawn fallback chibi (visuals/02-hero.png): mustard beret with a
 	# leaf sprout, cream face, olive cloak with a wooden button, brown boots.
 	# Pose parameters per state: vertical bob, leg swing phase, cloak hem
-	# sway (x) and lift (negative y = flared up), leg tuck, forward lean.
+	# sway (x) and lift (negative y = flared up), leg tuck, forward lean,
+	# head drop (crouch's compression).
 	var bob := 0.0
 	var leg_phase := 0.0
 	var hem_sway := 0.0
 	var hem_lift := 0.0
 	var tuck := 0.0
 	var lean := 0.0
+	var head_drop := 0.0
 	match state:
 		&"idle":
 			bob = sin(_time * 2.0) * 0.8
@@ -144,6 +160,21 @@ func _draw() -> void:
 			leg_phase = 0.6
 			hem_lift = -1.0
 			lean = 4.0
+		&"crouch":
+			# Compressed: the head rides low near -4, the cloak bunches
+			# up short, the boots stay planted.
+			bob = sin(_time * 3.0) * 0.5
+			hem_lift = -1.5
+			head_drop = 4.0
+		&"slide":
+			# Stretched: leaning hard into the momentum, legs kicked
+			# back, the cloak trailing behind.
+			leg_phase = -1.2
+			hem_sway = -3.0
+			hem_lift = -2.5
+			tuck = -1.5
+			lean = 6.0
+			head_drop = 1.5
 	var feet_y := 11.0 + tuck
 	# Boots: planted in idle, alternating in run, tucked up in jump.
 	draw_rect(Rect2(-7.0 + leg_phase * 1.5, feet_y - leg_phase * 2.5, 5.0, 5.0), Palette.BOOT_BROWN)
@@ -158,7 +189,7 @@ func _draw() -> void:
 	# Wooden clover button.
 	draw_circle(Vector2(0.0, 1.5 + bob), 1.6, Palette.BOOT_BROWN)
 	# Face (chibi head: about a third of the body height), leaning into moves.
-	var head := Vector2(lean * 0.4, -8.5 + bob)
+	var head := Vector2(lean * 0.4, -8.5 + bob + head_drop)
 	draw_circle(head, 5.5, Palette.TUNIC_CREAM)
 	draw_circle(head + Vector2(-2.0, 0.5), 0.8, Palette.INK_DARK)
 	draw_circle(head + Vector2(2.0, 0.5), 0.8, Palette.INK_DARK)

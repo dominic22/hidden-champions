@@ -13,7 +13,7 @@ Every puzzle is a little moment of "aha", every wonder you find changes how you 
 ## Gameplay
 
 ### Platforming
-- Classic run-and-jump movement with a focus on *feel*: smooth acceleration, generous coyote time, forgiving landings
+- Classic run-and-jump movement with a focus on *feel*: smooth acceleration, generous coyote time, forgiving landings — plus a duck and a momentum slide for squeezing under tight spots
 - Bouncy mushrooms? No — our own thing: swaying vines, drifting petals, springy flowers that bounce you across gaps
 - Exploration over execution: the world rewards looking around, not perfect reflexes
 

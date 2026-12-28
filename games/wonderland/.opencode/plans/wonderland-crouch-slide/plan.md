@@ -165,6 +165,16 @@ probed primitives.
    hit. Probed: no floor false-positive at rest, correct under a ceiling, clear
    after walking out. Areas don't collide by default, so bramble patches, hurt
    circles and records never block standing.
+   **Implementation note (found during task 2):** the probe's "no floor
+   false-positive at rest" holds only for bodies that *moved* into place —
+   move_and_slide's recovery leaves a body a safe-margin above the floor. A
+   body *placed* at exact contact (tests' `_settle` teleports) sits at depth 0,
+   and Godot 4.8's `intersect_shape` reports a depth-0 touch as a hit — the
+   floor then blocks every stand-up forever (task-2 checks (h)/(k) caught it).
+   Fix: the query rides `STAND_CLEARANCE = 0.01` px above the resting pose
+   (the honest "fits with a hundredth of a pixel to spare" reading, far under
+   every real obstacle margin — the 24 px ceiling's 8 px overlap and the
+   StepsP1 gap's 7 px spare are untouched).
 4. **Jump while ducked/sliding:** on a buffered jump while crouched, stand first —
    `_can_stand_up()` true → the shapes swap and the existing jump block fires
    normally (`velocity.y = jump_velocity` never touches `velocity.x`, so a
@@ -387,6 +397,42 @@ E3's acceptance to 9 ok, status stays `review`; task 5 flips nothing)
   checklist); `grep -cE "^\| [0-9]+ \|" docs/art-asset-contract.md` = 23;
   `grep -c "land.png\|run.png" docs/art-asset-contract.md` ≥ 2 (the remap note);
   no code gates.
+  **Implementation note (found during task 5):** the checklist at the worktree
+  base holds **28** numbered rows, not 21 — this plan's count was stale (the
+  round-3 prop rows 22–28 predate the worktree base). Applied as intent: the
+  two Lumi rows inserted as 7–8, the old rows 7–28 renumbered **9–30**; the
+  done-check count is therefore **30**, not 23.
+
+### Merge prep (recorded after task 5, post-sweep)
+
+The branch is complete — 6 commits, full 25-suite sweep green at HEAD
+(`9c1f5dc`). The merge into `add-wonderland` is **blocked by the user's
+uncommitted round-5 WIP** (a painted-assets delivery wiring the E2
+per-file loader) on two files this branch also changes:
+`scripts/lumi_visual.gd` and `tests/test_lumi_anim.gd`. The user chose
+to commit their WIP first — merge after they say go. Facts for that
+moment:
+
+- `edf601d` (their newer commit at the time of writing) is disjoint from
+  this branch's files — the merge itself is conflict-free against
+  committed history; only the WIP blocks it.
+- Their WIP (as seen pre-commit; re-read its committed shape at merge
+  time) replaces the all-or-nothing loader with a per-file loader +
+  `FRAME_REMAP` fallbacks (fall→jump, push→run) and paints
+  `fall.png`/`push.png`. Reconciliation in `lumi_visual.gd`: both sides
+  edit the header comment and `FRAME_PATHS` — extend their pattern to
+  the two new states (`crouch`→`crouch.png`, `slide`→`slide.png`, with
+  `FRAME_REMAP` entries crouch→land and slide→run as the honest
+  fallback), and refresh the task-4 comment citing the all-or-nothing
+  loader (their loader supersedes it). Their painted fall/push plus the
+  remaps keep the sprite path fully active.
+- `test_lumi_anim.gd`: this branch's (e)/(f) checks meet their added
+  fall/push checks — different regions of the file; expect the suite's
+  ok-count to grow past 9 once both land (their checks are
+  informational, never "fixed" by us).
+- After the merge: full sweep in the main checkout at the merged state,
+  then remove the worktree (`worktree_remove`, force only if untracked
+  import files remain).
 
 ## Edge cases already known
 

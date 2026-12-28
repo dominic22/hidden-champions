@@ -206,6 +206,30 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_gauntlet.gd` PASS (4 ok);
     `test_level_flow` 42 ok; `test_completion_trigger` 6 ok and
     `test_completion` 13 ok at the new bounds.
+- [x] **Round-4 crouch & slide** · owner: senior game developer · status: done
+  - Scope: hold Down/S while standing to duck in place, while moving to
+    slide on momentum — the capsule really shrinks 32→20 (feet-anchored)
+    so Lumi fits 21–31 px gaps; friction-based — no timers anywhere; a
+    jump cancels a slide and keeps its momentum; standing back up is
+    gated by an overlap check (forced-duck under a ceiling); no level-01
+    geometry this round — the StepsP1 underside (27 px gap, Zone 6) is the
+    one accidental crouch-only pass, verified harmless.
+  - Acceptance: new `tests/test_crouch_slide.gd` PASS (20 ok);
+    `test_player_movement` stays 5 ok; full suite green at the round-4
+    plan's Context baselines.
+  - Landed: the duck — the `crouch` action (Down/S/joypad B), the
+    feet-anchored CrouchShape swap in `player.tscn`, duck-walk capped
+    at 90 px/s, the stand-up gate (`STAND_CLEARANCE` rides above the
+    resting pose — a placed body's depth-0 floor touch is not an
+    obstacle), the buffered-jump stand-first (blocked under a ceiling:
+    consumed, no delayed surprise), the crouch muzzle for ducked
+    fireballs, and the completion lock's stand — plus the slide: entry
+    at ≥ 140 px/s arms a friction-owned momentum slide (300 px/s², it
+    settles into a duck below 40 px/s, dust puff at the kick-off,
+    v²/2f ≈ 85 px from a full run), jump-out keeps its momentum, ledge
+    walk-offs end standing with coyote intact, fast landings re-arm it,
+    and `revive()` clears the flag; `test_crouch_slide` 20 ok (3×
+    deterministic), full suite green.
 
 ## E2 Painterly hero & world art pass
 
@@ -295,10 +319,12 @@ Maps to README "Art pass".
   - Acceptance: doc greps — every referenced script path real; every asset
     file named with a dimension and an anchor rule.
 - [ ] **Painted Lumi set** · owner: senior graphic designer · status: todo
-  - Scope: user-gated on `assets/lumi/` PNG delivery (six states incl. fall +
-    push); per-file loader replaces the all-or-nothing one in
-    `scripts/lumi_visual.gd`; the code-drawn chibi stays the zero-texture
-    fallback.
+  - Scope: user-gated on `assets/lumi/` PNG delivery (eight states — the
+    six of round 2 plus round 4's crouch + slide); per-file loader
+    replaces the all-or-nothing one in `scripts/lumi_visual.gd`; the
+    code-drawn chibi stays the zero-texture fallback. Until painted,
+    crouch remaps to land.png and slide to run.png (the loader stays
+    all-or-nothing over 8 files).
   - Acceptance: `test_lumi_anim` PASS (9 ok once all six land, 7 before);
     full suite green in sprite mode.
 - [ ] **Painted terrain strips** · owner: senior graphic designer · status: todo
@@ -366,8 +392,12 @@ gamefeel ethos, layered onto the shipped systems. Complements the README
 - [ ] **Lumi animation state machine** · owner: senior motion designer · status: review
   - Scope: idle/run/jump/fall/land/push states driven off the existing
     `jumped`/`landed` signal seams in `scripts/player.gd`; squash & stretch
-    stays.
-  - Acceptance: `-s res://tests/test_<lumi_anim>.gd` prints its PASS line;
+    stays. Round 4 appends crouch/slide to the state list (polled off the
+    player's new `is_crouched`/`is_sliding`, priority above push).
+  - Acceptance: `-s res://tests/test_<lumi_anim>.gd` prints its PASS line
+    (9 ok — round 4's (e) crouch check also pins the painted path active
+    via the `LumiSprite != null` assertion; the state checks alone pass in
+    either visual mode);
     Reviewer check — chunky, expressive, squash & stretch everywhere.
 - [ ] **Dust & sparkle feedback** · owner: senior motion designer · status: review
   - Scope: landing dust puffs, pickup sparkles, wonder-pickup burst.
@@ -541,6 +571,11 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
 - Gate sequence-break hardening — a strength-pushed boulder parked at a
   closed gate can act as a step over it. Harmless for MVP (completion
   deliberately checks no puzzle state); revisit if gates must be absolute.
+- Crouch-gated level geometry — duck tunnels. The round-4 crouch capsule
+  fits 21–31 px gaps; today only the accidental StepsP1 underside (Zone 6,
+  27 px) passes crouch-only — deliberate duck tunnels are future level work
+  (the pending Zone-6 rework decides whether to embrace that lane or wall
+  it).
 
 ## Epic → README roadmap traceability
 
