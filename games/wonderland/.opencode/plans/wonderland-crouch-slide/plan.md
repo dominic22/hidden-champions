@@ -46,10 +46,17 @@ the duck is hold-based) and **no per-frame randomness**.
 
 **Runtime-verified this session at `c1fd09c` "feat(wonderland): add crumbling
 platforms"** — one commit past the briefed `7e21b6b` (the round-3 task-9 commit
-landed after the brief was written). Game files (`scenes/ scripts/ tests/
-project.godot EPICS.md docs/ README.md assets/`) are clean in the working tree;
-`--import` runs clean. The full 22-file headless suite was re-run this session at
-`--fixed-fps 60`, all exit 0 — the plan's numbers ride this verified base:
+landed after the brief was written). The user's zone-ramp commits then landed
+in parallel (`00f2e19` zone 3, `1dc01a9` zone 4), growing `test_checkpoints`
+to 8 ok and `test_level_flow` to 31 ok — the table below is verified against
+the test sources at `1dc01a9`; **the implementer re-runs the full sweep at
+current HEAD before task 1** and re-verifies the geometry claims (walk-unders,
+gate bands, the StepsP1 underside) against the live `level_01.tscn`, which the
+in-flight round-3 work keeps moving. Game files (`scenes/ scripts/ tests/
+project.godot EPICS.md docs/ README.md assets/`) are otherwise clean in the
+working tree; `--import` runs clean. The full 22-file headless suite runs
+green at `--fixed-fps 60`, all exit 0 — the plan's numbers ride this verified
+base:
 
 | suite | ok | suite | ok |
 | --- | --- | --- | --- |
@@ -70,12 +77,13 @@ pre-existing, not a gate. Counting notes: `test_checkpoints` runs checks (a)–(
 = 8 ok; `test_level_flow` prints 27 placement pins + 3 critter spawn pins + 1
 record count = 31 ok — both re-verified against the test sources this round.)
 
-**The level is mid-round-3:** hearts, lanterns, the Brambling, bramble patches and
-the moving/crumbling platform *systems* are landed and tested, but only part of the
-level rework is placed (Brambling1, MeadowHop1/2, Brambles1, Checkpoint1 are in
-`level_01.tscn`; StepsP1–P3 and the Perch stand as before; no moving/crumbling
-platform is placed yet; round-3 E1 items from "zone ramp 3–4" on are `todo`). This
-plan must not assume any round-3 geometry that isn't in the file today.
+**The level is mid-round-3 and actively moving:** hearts, lanterns, the
+Brambling, bramble patches and the moving/crumbling platform *systems* are
+landed and tested, and the zone-3/4 ramps landed during this plan's review
+(`00f2e19`, `1dc01a9`) — later zones may land while this round builds. This
+plan must not assume any round-3 geometry that isn't in the file at the moment
+a task starts; every geometry claim here is re-verified against the live
+`level_01.tscn` before it is relied on.
 
 **The player today** (`scripts/player.gd`, 250 lines, read in full): tunables
 `run_speed 230, acceleration 1800, deceleration 2200, gravity 1500, jump_velocity
