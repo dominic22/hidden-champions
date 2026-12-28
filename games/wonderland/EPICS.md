@@ -92,7 +92,7 @@ Maps to README "Vertical slice".
   - Round-2 finding (2026-12-28 playtest): the level is too easy and too
     short — superseded by the four east-extension items below; the pass
     re-runs over the extended level at sign-off.
-- [ ] **East extension — Tinderwood Steps ascent** · owner: senior game developer · status: todo
+- [x] **East extension — Tinderwood Steps ascent** · owner: senior game developer · status: done
   - Scope: east ground to x=6000 and the Zone 6 precision ascent per
     `docs/level-01-design.md` (rises 58→62, gaps 78→76) plus
     `tests/test_traversal.gd`.

@@ -35,6 +35,12 @@ size = Vector2(140, 30)
 [sub_resource type="RectangleShape2D" id="Rect_p3"]
 size = Vector2(160, 30)
 
+[sub_resource type="RectangleShape2D" id="Rect_east"]
+size = Vector2(2500, 120)
+
+[sub_resource type="RectangleShape2D" id="Rect_steps"]
+size = Vector2(140, 30)
+
 [node name="Level" type="Node2D" unique_id=321638074]
 script = ExtResource("1_level")
 
@@ -87,6 +93,46 @@ shape = SubResource("Rect_ground")
 script = ExtResource("2_terrain")
 size = Vector2(3200, 120)
 
+[node name="EastGround" type="StaticBody2D" parent="."]
+position = Vector2(4750, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EastGround"]
+shape = SubResource("Rect_east")
+
+[node name="TerrainVisual" type="Node2D" parent="EastGround"]
+script = ExtResource("2_terrain")
+size = Vector2(2500, 120)
+
+[node name="StepsP1" type="StaticBody2D" parent="."]
+position = Vector2(3765, 458)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StepsP1"]
+shape = SubResource("Rect_steps")
+
+[node name="TerrainVisual" type="Node2D" parent="StepsP1"]
+script = ExtResource("2_terrain")
+size = Vector2(140, 30)
+
+[node name="StepsP2" type="StaticBody2D" parent="."]
+position = Vector2(3983, 398)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StepsP2"]
+shape = SubResource("Rect_steps")
+
+[node name="TerrainVisual" type="Node2D" parent="StepsP2"]
+script = ExtResource("2_terrain")
+size = Vector2(140, 30)
+
+[node name="StepsP3" type="StaticBody2D" parent="."]
+position = Vector2(4199, 336)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StepsP3"]
+shape = SubResource("Rect_steps")
+
+[node name="TerrainVisual" type="Node2D" parent="StepsP3"]
+script = ExtResource("2_terrain")
+size = Vector2(140, 30)
+
 [node name="Platform1" type="StaticBody2D" parent="." unique_id=124326067]
 position = Vector2(400, 460)
 
@@ -120,9 +166,12 @@ size = Vector2(160, 30)
 [node name="AmbientGrass" type="Node2D" parent="."]
 position = Vector2(0, 500)
 script = ExtResource("9_grass")
+end_x = 6000.0
 
 [node name="FloatingPetals" type="Node2D" parent="."]
 script = ExtResource("11_petals")
+band_center = 2950.0
+band_half_width = 3050.0
 
 [node name="Spawn" type="Marker2D" parent="." unique_id=95341363]
 position = Vector2(150, 484)
@@ -161,6 +210,9 @@ wonder_name = &"embers"
 
 [node name="Record4" parent="." instance=ExtResource("4_vinyl")]
 position = Vector2(3310, 460)
+
+[node name="Record6" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(4199, 291)
 
 [node name="WonderGate" parent="." instance=ExtResource("8_gate")]
 position = Vector2(3525, 400)
