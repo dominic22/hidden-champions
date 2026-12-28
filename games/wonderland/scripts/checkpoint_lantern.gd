@@ -44,8 +44,8 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if _paint() != null:
-		# Canvas bottom lands on the ground contact, 30 px below the origin.
-		PAINTED.draw_bottom_center(self, _painted, Vector2(0.0, 30.0))
+		# Housing center sits on the origin so the live flame stays in the lamp.
+		draw_texture(_painted, Vector2(-24.0, -42.0))
 	else:
 		# Post from the lantern head down to the ground (30 px below).
 		draw_line(Vector2(0.0, 2.0), Vector2(0.0, 30.0), Palette.BOOT_BROWN, 4.0)

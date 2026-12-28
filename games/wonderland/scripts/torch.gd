@@ -11,7 +11,7 @@ signal lit
 
 const PAINTED := preload("res://scripts/painted_prop.gd")
 const PAINT_PATH := "res://assets/props/torch.png"
-const CUP_ANCHOR := Vector2(24.0, 66.0)
+const CUP_ANCHOR := Vector2(24.0, 50.0)
 
 @export var order_index := 0
 
@@ -49,7 +49,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if _paint() != null:
-		# Cup mouth at canvas (24, 66) sits on the node origin.
+		# Cup mouth sits on the node origin so the live flame stays in the cup.
 		draw_texture(_painted, -CUP_ANCHOR)
 	else:
 		# Stone stand from the cup down to the ground contact (30 px below).
