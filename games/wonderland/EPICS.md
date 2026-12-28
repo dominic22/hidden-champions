@@ -159,11 +159,17 @@ Maps to README "Art pass".
     spin-mark, and a painted shine held world-fixed while the record spins.
     Both refs are busy collages — nothing croppable, so paint follows the
     sampled palette.
-- [ ] **Rounded HUD skin** · owner: senior graphic designer · status: todo
+- [ ] **Rounded HUD skin** · owner: senior graphic designer · status: review
   - Scope: friendly rounded counter/countdown skin per README "UI stays
     minimal and rounded" — never gamey.
   - Acceptance: Reviewer check; `scripts/hud.gd` behavior unchanged; full
     suite green.
+  - Landed: a shared rounded `StyleBoxFlat` (14px corners, warm cream at
+    0.9 alpha, soft ink shadow, generous content margins) applied to both
+    HUD labels via `theme_override_styles/normal`, with ink-dark font
+    color — the counter and countdown now sit in friendly cream pills.
+    Rides directly on the labels, so the node tree, `scripts/hud.gd`, and
+    the `HUD/RecordLabel` test path are all untouched.
 
 ## E3 Motion & juice pass
 
