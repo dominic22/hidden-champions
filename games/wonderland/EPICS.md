@@ -143,7 +143,7 @@ gamefeel ethos, layered onto the shipped systems. Complements the README
 - [ ] **Dust & sparkle feedback** · owner: senior motion designer · status: review
   - Scope: landing dust puffs, pickup sparkles, wonder-pickup burst.
   - Acceptance: Reviewer check; headless smoke clean.
-- [ ] **Ambient world motion** · owner: senior motion designer · status: todo
+- [ ] **Ambient world motion** · owner: senior motion designer · status: review
   - Scope: swaying grass and flowers, drifting clouds, floating petals per
     `visuals/01-gameplay.png`.
   - Acceptance: Reviewer check; headless smoke clean.
