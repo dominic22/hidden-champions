@@ -252,11 +252,15 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
 *Owner: senior game developer (lead); all four roles review.* Maps to README
 "Vertical slice".
 
-- [ ] **Full verification sweep** · owner: senior game developer · status: todo
+- [x] **Full verification sweep** · owner: senior game developer · status: done
   - Scope: every test under `tests/` plus the new ones, level smoke, and a
     frame-rate check.
   - Acceptance: all runs exit 0 printing their PASS lines with zero
     `SCRIPT ERROR`/`ERROR:` in the logs; stable 60 fps.
+  - Verified: all 13 tests exit 0 with PASS lines and zero errors (76 ok-lines
+    total); the main smoke and level scene run clean at `--fixed-fps 60`.
+    Headless runs pin the fixed timestep, not wall-clock render speed —
+    on-screen 60 fps rides with the user playtest checklist item below.
 - [ ] **Style consistency review** · owner: senior game developer · status: todo
   - Scope: side-by-side of the running level against `visuals/` — hero,
     world, motion, audio; each role signs off its remit; findings become
