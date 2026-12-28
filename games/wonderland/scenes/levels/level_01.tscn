@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
 [ext_resource type="Script" path="res://scripts/terrain_visual.gd" id="2_terrain"]
@@ -38,7 +38,7 @@ script = ExtResource("1_level")
 motion_scale = Vector2(0, 0)
 
 [node name="SkySprite" type="Sprite2D" parent="Sky/SkyLayer"]
-position = Vector2(-640, -450)
+position = Vector2(0, -90)
 texture = SubResource("GradTex_sky")
 centered = false
 
@@ -69,7 +69,7 @@ script = ExtResource("2_terrain")
 size = Vector2(3200, 120)
 
 [node name="Platform1" type="StaticBody2D" parent="."]
-position = Vector2(400, 400)
+position = Vector2(400, 460)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Platform1"]
 shape = SubResource("Rect_p1")
@@ -79,7 +79,7 @@ script = ExtResource("2_terrain")
 size = Vector2(140, 30)
 
 [node name="Platform2" type="StaticBody2D" parent="."]
-position = Vector2(650, 320)
+position = Vector2(620, 405)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Platform2"]
 shape = SubResource("Rect_p2")
@@ -89,7 +89,7 @@ script = ExtResource("2_terrain")
 size = Vector2(140, 30)
 
 [node name="Platform3" type="StaticBody2D" parent="."]
-position = Vector2(950, 250)
+position = Vector2(850, 350)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Platform3"]
 shape = SubResource("Rect_p3")
@@ -108,13 +108,13 @@ position_smoothing_enabled = true
 position_smoothing_speed = 6.0
 
 [node name="Record1" parent="." instance=ExtResource("4_vinyl")]
-position = Vector2(400, 355)
+position = Vector2(400, 415)
 
 [node name="Record2" parent="." instance=ExtResource("4_vinyl")]
-position = Vector2(650, 275)
+position = Vector2(620, 360)
 
 [node name="Record3" parent="." instance=ExtResource("4_vinyl")]
-position = Vector2(950, 200)
+position = Vector2(850, 305)
 
 [node name="StrengthFlower" parent="." instance=ExtResource("5_wonder")]
 position = Vector2(1900, 464)
