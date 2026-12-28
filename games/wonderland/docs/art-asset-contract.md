@@ -242,11 +242,10 @@ Notes:
   `crouch.png`/`slide.png` are painted, crouch must differ from its
   land remap and slide from its run remap; the hill bands must be
   exactly 2000/2200 px wide).
-- **Lumi's loader is currently all-or-nothing over all eight files**
-  (until the E2 per-file loader lands): a delivery omitting any one of
-  them — `crouch.png` and `slide.png` included — keeps the whole set
-  code-drawn; the crouch→land / slide→run remaps above only hold once
-  every file exists.
+- **Lumi's loader is per-file** (the E2 loader, landed with the round-3
+  deliveries): each state loads its own PNG as it arrives — a missing
+  state falls back to its remap (crouch→land, slide→run until painted),
+  and the code-drawn chibi shows only when no frame exists at all.
 - **Paint quality is user QA:** machine gates can't judge art. After each
   area wires, review it side-by-side against `visuals/` and iterate by
   re-painting — the engine always consumes the latest PNG as-is.

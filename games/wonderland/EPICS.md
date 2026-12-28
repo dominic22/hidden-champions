@@ -323,10 +323,11 @@ Maps to README "Art pass".
     six of round 2 plus round 4's crouch + slide); per-file loader
     replaces the all-or-nothing one in `scripts/lumi_visual.gd`; the
     code-drawn chibi stays the zero-texture fallback. Until painted,
-    crouch remaps to land.png and slide to run.png (the loader stays
-    all-or-nothing over 8 files).
-  - Acceptance: `test_lumi_anim` PASS (9 ok once all six land, 7 before);
-    full suite green in sprite mode.
+    crouch remaps to land.png and slide to run.png (the per-file loader's
+    fallback).
+  - Acceptance: `test_lumi_anim` PASS (11 ok at the round-4 merge —
+    fall/push painted, their (g) conditionals passing; 13 once crouch +
+    slide land); full suite green in sprite mode.
 - [ ] **Painted terrain strips** · owner: senior graphic designer · status: todo
   - Scope: user-gated on `assets/terrain/{grass_strip,earth_tile}.png`; PNG
     mode in `scripts/terrain_visual.gd` with the painterly `_draw` as
@@ -395,9 +396,10 @@ gamefeel ethos, layered onto the shipped systems. Complements the README
     stays. Round 4 appends crouch/slide to the state list (polled off the
     player's new `is_crouched`/`is_sliding`, priority above push).
   - Acceptance: `-s res://tests/test_<lumi_anim>.gd` prints its PASS line
-    (9 ok — round 4's (e) crouch check also pins the painted path active
-    via the `LumiSprite != null` assertion; the state checks alone pass in
-    either visual mode);
+    (11 ok at the round-4 merge — round 4's (e) crouch check also pins
+    the painted path active via the `LumiSprite != null` assertion, and
+    (g)'s delivered-frame conditionals pass for the painted fall/push;
+    the state checks alone pass in either visual mode);
     Reviewer check — chunky, expressive, squash & stretch everywhere.
 - [ ] **Dust & sparkle feedback** · owner: senior motion designer · status: review
   - Scope: landing dust puffs, pickup sparkles, wonder-pickup burst.
