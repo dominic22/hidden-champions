@@ -313,8 +313,8 @@ consumes them; every task's commit stages new `.uid` files and flips its EPICS i
   add `todo`: "Round-5 ambient density extension" (task 12), "Round-5 art contract
   addendum" (task 13). **E3** — append scope lines: the vine sway + chute feel join the
   ambient-motion item; Lumi's grab state joins the animation-state item (acceptance
-  grows to `test_lumi_anim` 10 ok with task 7 — round 4's task 4 already grew it to
-  9). **E4** — add `todo`: "Round-5 traversal
+  grows to `test_lumi_anim` 13 ok with task 7 — the round-entry tree already runs
+  12: round 4's task 4 plus the user's painted fall/push/run-strip checks). **E4** — add `todo`: "Round-5 traversal
   cues" (flips at task 5 when `play_slide` exists; scope notes the boing/creak reuse).
   **MVP definition of done:** "all 9 records findable" → "all 12 records findable";
   "~12–18 min" → "~14–20 min". Note the `edf601d` baseline repair as landed in E1's
