@@ -1,10 +1,7 @@
-[gd_scene format=3]
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/levels/level_01.tscn" id="1_level"]
 
 [node name="Main" type="Node2D"]
 
-[node name="ScaffoldLayer" type="CanvasLayer" parent="."]
-
-[node name="ScaffoldLabel" type="Label" parent="ScaffoldLayer"]
-offset_left = 24.0
-offset_top = 24.0
-text = "Wonderland scaffold OK"
+[node name="Level01" parent="." instance=ExtResource("1_level")]

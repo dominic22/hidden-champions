@@ -1,0 +1,105 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/terrain_visual.gd" id="2_terrain"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
+
+[sub_resource type="RectangleShape2D" id="Rect_ground"]
+size = Vector2(3200, 120)
+
+[sub_resource type="RectangleShape2D" id="Rect_p1"]
+size = Vector2(140, 30)
+
+[sub_resource type="RectangleShape2D" id="Rect_p2"]
+size = Vector2(140, 30)
+
+[sub_resource type="RectangleShape2D" id="Rect_p3"]
+size = Vector2(160, 30)
+
+[sub_resource type="Gradient" id="Gradient_sky"]
+colors = PackedColorArray(0.78, 0.85, 0.95, 1, 0.96, 0.89, 0.82, 1)
+
+[sub_resource type="GradientTexture2D" id="GradTex_sky"]
+gradient = SubResource("Gradient_sky")
+width = 1280
+height = 900
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[node name="Level" type="Node2D"]
+script = ExtResource("1_level")
+
+[node name="Sky" type="ParallaxBackground" parent="."]
+
+[node name="SkyLayer" type="ParallaxLayer" parent="Sky"]
+motion_scale = Vector2(0, 0)
+
+[node name="SkySprite" type="Sprite2D" parent="Sky/SkyLayer"]
+position = Vector2(-640, -450)
+texture = SubResource("GradTex_sky")
+centered = false
+
+[node name="HillsFar" type="ParallaxLayer" parent="Sky"]
+motion_scale = Vector2(0.2, 0.2)
+motion_mirroring = Vector2(2000, 0)
+
+[node name="FarPoly" type="Polygon2D" parent="Sky/HillsFar"]
+color = Color(0.66, 0.75, 0.63, 1)
+polygon = PackedVector2Array(0, 420, 0, 140, 350, -30, 700, 150, 1050, -10, 1400, 160, 1750, 20, 2000, 140, 2000, 420)
+
+[node name="HillsNear" type="ParallaxLayer" parent="Sky"]
+motion_scale = Vector2(0.4, 0.4)
+motion_mirroring = Vector2(2200, 0)
+
+[node name="NearPoly" type="Polygon2D" parent="Sky/HillsNear"]
+color = Color(0.478, 0.62, 0.455, 1)
+polygon = PackedVector2Array(-100, 500, -100, 300, 300, 220, 700, 340, 1100, 200, 1500, 330, 1900, 240, 2100, 300, 2100, 500)
+
+[node name="Ground" type="StaticBody2D" parent="."]
+position = Vector2(1500, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground"]
+shape = SubResource("Rect_ground")
+
+[node name="TerrainVisual" type="Node2D" parent="Ground"]
+script = ExtResource("2_terrain")
+size = Vector2(3200, 120)
+
+[node name="Platform1" type="StaticBody2D" parent="."]
+position = Vector2(400, 400)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform1"]
+shape = SubResource("Rect_p1")
+
+[node name="TerrainVisual" type="Node2D" parent="Platform1"]
+script = ExtResource("2_terrain")
+size = Vector2(140, 30)
+
+[node name="Platform2" type="StaticBody2D" parent="."]
+position = Vector2(650, 320)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform2"]
+shape = SubResource("Rect_p2")
+
+[node name="TerrainVisual" type="Node2D" parent="Platform2"]
+script = ExtResource("2_terrain")
+size = Vector2(140, 30)
+
+[node name="Platform3" type="StaticBody2D" parent="."]
+position = Vector2(950, 250)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform3"]
+shape = SubResource("Rect_p3")
+
+[node name="TerrainVisual" type="Node2D" parent="Platform3"]
+script = ExtResource("2_terrain")
+size = Vector2(160, 30)
+
+[node name="Spawn" type="Marker2D" parent="."]
+position = Vector2(150, 484)
+
+[node name="Player" parent="Spawn" instance=ExtResource("3_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Spawn/Player"]
+position_smoothing_enabled = true
+position_smoothing_speed = 6.0
