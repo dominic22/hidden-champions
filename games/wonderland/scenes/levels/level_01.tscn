@@ -116,6 +116,9 @@ position = Vector2(620, 360)
 [node name="Record3" parent="." unique_id=176082605 instance=ExtResource("4_vinyl")]
 position = Vector2(850, 305)
 
+[node name="Record5" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(1560, 460)
+
 [node name="StrengthFlower" parent="." unique_id=30909447 instance=ExtResource("5_wonder")]
 position = Vector2(1900, 464)
 

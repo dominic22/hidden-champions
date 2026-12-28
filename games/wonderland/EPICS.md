@@ -65,7 +65,7 @@ hard-edge polygons, visibly far from the painterly storybook target in
 *Owner: senior game developer.* Implements `docs/level-01-design.md`.
 Maps to README "Vertical slice".
 
-- [ ] **Zones 1–3 layout per the design doc** · owner: senior game developer · status: todo
+- [x] **Zones 1–3 layout per the design doc** · owner: senior game developer · status: done
   - Scope: place Record5 at (1560, 460); keep the platform grove and puzzle
     placements exactly as the design doc's Zone map specifies.
   - Acceptance: `tests/test_level.gd` and `tests/test_collectibles.gd` print

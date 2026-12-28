@@ -1,0 +1,57 @@
+extends SceneTree
+## Headless test: level 01's placements match docs/level-01-design.md — five
+## records, both wonder flowers, both puzzle assemblies in their zones.
+## Run: godot --headless --path games/wonderland --fixed-fps 60 -s res://tests/test_level_flow.gd
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	await _run()
+
+
+func _run() -> void:
+	var level: Node2D = load("res://scenes/levels/level_01.tscn").instantiate()
+	root.add_child(level)
+	await physics_frame
+
+	# The design doc's placements table — exact positions.
+	var placements := {
+		"Record1": Vector2(400, 415),
+		"Record2": Vector2(620, 360),
+		"Record3": Vector2(850, 305),
+		"Record4": Vector2(3310, 460),
+		"Record5": Vector2(1560, 460),
+		"StrengthFlower": Vector2(1900, 464),
+		"EmbersFlower": Vector2(2900, 464),
+		"Gatekeeper": Vector2(2150, 0),
+		"BloomstonePath": Vector2(2750, 0),
+	}
+	for node_name in placements:
+		var node := level.get_node_or_null(NodePath(node_name))
+		_check(
+			node != null and node.position == placements[node_name],
+			"%s sits at the design doc position" % node_name
+		)
+
+	# Five records in the level.
+	var records := 0
+	for child in level.get_children():
+		if child is Area2D and child.name.begins_with("Record"):
+			records += 1
+	_check(records == 5, "five vinyl records are placed")
+
+	if _failures == 0:
+		print("LEVEL FLOW PASS")
+		quit(0)
+	else:
+		quit(1)
+
+
+func _check(ok: bool, msg: String) -> void:
+	if ok:
+		print("ok - " + msg)
+	else:
+		_failures += 1
+		push_error("FAILED - " + msg)
+		print("FAILED - " + msg)
