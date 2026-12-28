@@ -1,0 +1,22 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/twin_gates.gd" id="1_tg"]
+[ext_resource type="PackedScene" path="res://scenes/puzzle/thorn_gate.tscn" id="2_thorns"]
+[ext_resource type="PackedScene" path="res://scenes/puzzle/boulder.tscn" id="3_boulder"]
+[ext_resource type="PackedScene" path="res://scenes/puzzle/plinth.tscn" id="4_plinth"]
+[ext_resource type="PackedScene" path="res://scenes/puzzle/gate.tscn" id="5_gate"]
+
+[node name="TwinGates" type="Node2D"]
+script = ExtResource("1_tg")
+
+[node name="ThornGate" parent="." instance=ExtResource("2_thorns")]
+position = Vector2(50, 450)
+
+[node name="Boulder" parent="." instance=ExtResource("3_boulder")]
+position = Vector2(200, 484)
+
+[node name="Plinth" parent="." instance=ExtResource("4_plinth")]
+position = Vector2(400, 490)
+
+[node name="VineGate" parent="." instance=ExtResource("5_gate")]
+position = Vector2(490, 450)

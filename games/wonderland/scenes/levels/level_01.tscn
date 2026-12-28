@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/floating_petals.gd" id="11_petals"]
 [ext_resource type="Script" path="res://scripts/camera.gd" id="12_camera"]
 [ext_resource type="Script" path="res://scripts/painted_hills.gd" id="13_hills"]
+[ext_resource type="PackedScene" path="res://scenes/puzzle/twin_gates.tscn" id="14_twin"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
 colors = PackedColorArray(0.78, 0.85, 0.95, 1, 0.96, 0.89, 0.82, 1)
@@ -213,6 +214,19 @@ position = Vector2(3310, 460)
 
 [node name="Record6" parent="." instance=ExtResource("4_vinyl")]
 position = Vector2(4199, 291)
+
+[node name="EmbersFlower7" parent="." instance=ExtResource("5_wonder")]
+position = Vector2(4380, 464)
+wonder_name = &"embers"
+
+[node name="TwinGates" parent="." instance=ExtResource("14_twin")]
+position = Vector2(4450, 0)
+
+[node name="StrengthFlower7" parent="." instance=ExtResource("5_wonder")]
+position = Vector2(4600, 464)
+
+[node name="Record7" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(5005, 460)
 
 [node name="WonderGate" parent="." instance=ExtResource("8_gate")]
 position = Vector2(3525, 400)

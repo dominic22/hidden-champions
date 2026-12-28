@@ -1,7 +1,7 @@
 extends SceneTree
-## Headless test: both puzzle gates (the Strength vine gate and the thorn
-## gate) are unjumpable and leave no alternate route — no gap to squeeze
-## under, and no arc over them, however the jump is timed.
+## Headless test: the puzzle gates (the Strength vine gate, the thorn gate,
+## and the Twin Gates pair) are unjumpable and leave no alternate route — no
+## gap to squeeze under, and no arc over them, however the jump is timed.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_gates.gd
 
@@ -27,6 +27,8 @@ func _run() -> void:
 
 	await _check_gate(level.get_node("Gatekeeper/Gate"), "vine gate", player, apex_bottom)
 	await _check_gate(level.get_node("BloomstonePath/ThornGate"), "thorn gate", player, apex_bottom)
+	await _check_gate(level.get_node("TwinGates/ThornGate"), "twin thorn gate", player, apex_bottom)
+	await _check_gate(level.get_node("TwinGates/VineGate"), "twin vine gate", player, apex_bottom)
 
 	if _failures == 0:
 		print("GATES PASS")

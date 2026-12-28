@@ -98,7 +98,7 @@ Maps to README "Vertical slice".
     `tests/test_traversal.gd`.
   - Acceptance: `test_traversal` prints its PASS line (5 ok, 3× consecutive
     runs); `test_level_flow` green at 12 ok-lines.
-- [ ] **East extension — Twin Gates puzzle** · owner: senior game developer · status: todo
+- [x] **East extension — Twin Gates puzzle** · owner: senior game developer · status: done
   - Scope: the Zone 7 sequential Embers→Strength double gate (burn the thorn
     gate, then boulder→plinth→vine gate); `tests/test_twin_gates.gd`.
   - Acceptance: `test_twin_gates` PASS (6 ok); `test_gates` 16 ok.
