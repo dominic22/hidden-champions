@@ -50,6 +50,8 @@ through the Wonder Gate to finish.
   order chain, and `test_wonder.gd`'s expiry check as the switching check),
   run as `-s res://tests/test_<topic>.gd` — PASS-line greps with
   `SCRIPT ERROR`/`ERROR:` excluded (headless exits 0 even on script errors).
+  Round 4 adds `test_crouch_slide.gd` (ducking, the shrinking capsule, the
+  momentum slide, and their edge cases) to the suite.
 - By eye: side-by-side against the zone art refs below; final sign-off in
   epic E7 with all four senior roles.
 - Feel: the playtest checklist tracked in EPICS.md (E7).
@@ -132,6 +134,32 @@ The enemy/patch distribution is honest about the pinned headless corridors:
 the Hollow's torch flight lanes and the finale corridor (5770–5900) are
 structurally critter-free; late-ramp difficulty grows through precision,
 the order chain, and the gauntlet rather than enemy count.
+
+## Crouch & slide (round 4)
+
+- **The verb pair** (settled at the round-4 plan gate): hold Down/S while
+  standing to **duck** in place (a low profile, a slower walk capped at
+  90 px/s); hold Down/S while moving to **slide** on momentum (entry needs
+  ≥ 140 px/s; friction 300 px/s² decays it; below 40 px/s it settles into a
+  duck). Release to return to normal.
+- **The capsule really shrinks**: standing r10/h32 → crouch r10/h20, both
+  capsule bottoms anchored at Lumi's feet — so floors, platform carries and
+  the stomp classification are structurally unchanged. Crouch-only gaps are
+  21–31 px tall.
+- **Standing back up is gated**: an overlap check with the standing capsule
+  (the player's own body excluded) must come back clear; under a low ceiling
+  Lumi stays ducked until she walks out (forced-duck).
+- **Zero timers** (round-3 house rule): the slide is pure momentum +
+  friction — never a fixed duration — and the duck is hold-based. A jump
+  cancels a slide and keeps its horizontal momentum (blocked under a
+  ceiling: the buffered jump is consumed, no delayed surprise). Crouch
+  mid-air is a no-op; landing re-evaluates the held input.
+- **Movement-feel only this round** — no deliberate crouch-gated geometry.
+  One accidental crouch-only pass exists: StepsP1's underside (the 27 px
+  gap under the Tinderwood steps ledge, closed to standing travel by
+  design in Zone 6) threads crouched with 7 px spare — verified harmless
+  to every pinned trajectory. The pending Zone-6 rework decides whether to
+  embrace the duck lane or wall it.
 
 ## Zone details
 
