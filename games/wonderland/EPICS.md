@@ -222,8 +222,9 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
 
 - [x] **Embers flower & fireball** · owner: senior game developer · status: done
   - Scope: parametrize `scripts/wonder_flower.gd` by kind; straight-flying
-    Area2D fireball (420 px/s, 1.2s lifetime); `shoot` input (X / gamepad B).
-  - Acceptance: `-s res://tests/test_<wonder_kinds>.gd`,
+    Area2D fireball (420 px/s, 1.2s lifetime); `shoot` input (F / gamepad
+    right shoulder — the plan-gate binding choice).
+  - Acceptance: `-s res://tests/test_wonder.gd` (both flower kinds),
     `-s res://tests/test_<fireball>.gd`, `-s res://tests/test_<shoot>.gd`
     print their PASS lines.
 - [x] **Bloomstone Path assembly** · owner: senior game developer · status: done

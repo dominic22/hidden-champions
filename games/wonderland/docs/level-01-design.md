@@ -143,7 +143,8 @@ Completion criteria).
   blocks the path; two torch stands and a record wait beyond it (x
   3270/3310/3350).
 - **Teach**: pick the crimson flower (~250px before the gate) for 8s of
-  Embers; **shoot** (planned input: X / gamepad B, per the Embers plan) fires
+  Embers; **shoot** (input: F / gamepad right shoulder, the plan-gate
+  binding choice) fires
   straight-flying fireballs at 420 px/s with a 1.2s lifetime (range ≈504px)
   on the muzzle line y≈476 — gate and torches are all within range.
 - **Solve**: a fireball burns the thorn gate open (all-or-nothing, collision
