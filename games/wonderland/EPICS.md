@@ -164,7 +164,7 @@ Maps to README "Vertical slice".
     AnimatableBody2D, sine of absolute accumulated time — phase-locked, no
     per-frame randomness; public `origin` for the placements pin).
   - Acceptance: new `tests/test_moving_platform.gd` PASS (3 ok); suite green.
-- [ ] **Round-3 crumbling platforms** · owner: senior game developer · status: todo
+- [x] **Round-3 crumbling platforms** · owner: senior game developer · status: done
   - Scope: touch-cycled ledges (`scripts/crumbling_platform.gd`: idle →
     shaking → gone → regen, deterministic from the touch frame); the cycle is
     platforming physics, not a countdown clock.
