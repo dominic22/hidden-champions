@@ -14,3 +14,8 @@ script = ExtResource("2_hud")
 offset_left = 24.0
 offset_top = 24.0
 text = "Records: 0"
+
+[node name="WonderLabel" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 56.0
+text = "Strength — 8.0s"
