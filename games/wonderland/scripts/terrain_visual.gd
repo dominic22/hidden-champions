@@ -11,12 +11,17 @@ const PAINTED := preload("res://scripts/painted_prop.gd")
 const GRASS_PATH := "res://assets/terrain/grass_strip.png"
 const EARTH_PATH := "res://assets/terrain/earth_tile.png"
 const GRASS_OVERHANG := 12.0
+const SEAM_OVERLAP := 14.0
 
 @export var size := Vector2(200.0, 40.0)
 
 var _grass: Texture2D
 var _earth: Texture2D
 var _paint_checked := false
+
+
+func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 
 func _draw() -> void:
@@ -105,7 +110,10 @@ func _painted_terrain() -> bool:
 	var earth_top := top + GRASS_OVERHANG
 	var earth_h := size.y - GRASS_OVERHANG
 	if earth_h > 0.0:
-		draw_texture_rect(_earth, Rect2(-half.x, earth_top, size.x, earth_h), true)
+		# Tuck the earth under the grass so the join is not a bare tile edge.
+		draw_texture_rect(
+			_earth, Rect2(-half.x, earth_top - SEAM_OVERLAP, size.x, earth_h + SEAM_OVERLAP), true
+		)
 	var strip_h := float(_grass.get_height())
 	draw_texture_rect(_grass, Rect2(-half.x, earth_top - strip_h, size.x, strip_h), true)
 	return true

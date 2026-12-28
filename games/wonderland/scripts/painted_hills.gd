@@ -12,6 +12,7 @@ const RIDGE_STEP := 12.0
 const PAINTED := preload("res://scripts/painted_prop.gd")
 const FAR_PATH := "res://assets/backdrop/hills_far.png"
 const NEAR_PATH := "res://assets/backdrop/hills_near.png"
+const SKIRT := 900.0
 
 @export var band_width := 2000.0
 @export var horizon_y := 140.0
@@ -20,6 +21,8 @@ const NEAR_PATH := "res://assets/backdrop/hills_near.png"
 @export var haze_color := Color(0.96, 0.89, 0.82)
 
 var _band: Texture2D
+var _skirt := Color(0.36, 0.58, 0.30)
+var _skirt_pending := true
 var _paint_checked := false
 
 
@@ -88,6 +91,25 @@ func _painted_band() -> bool:
 		_band = PAINTED.load_texture(path)
 	if _band == null or _band.get_width() != int(band_width):
 		return false
+	if _skirt_pending:
+		_skirt = _bottom_color(_band)
+		_skirt_pending = false
 	# Ridge baseline is painted on the contract row, which matches horizon_y.
 	draw_texture(_band, Vector2.ZERO)
+	# The painted canvas ends in a straight cut. Continue the bottom color
+	# downward so that screen-edge never lands inside the view.
+	draw_rect(Rect2(0.0, float(_band.get_height()), float(_band.get_width()), SKIRT), _skirt)
 	return true
+
+
+func _bottom_color(band: Texture2D) -> Color:
+	var img := band.get_image()
+	if img == null:
+		return _skirt
+	if img.is_compressed():
+		img.decompress()
+	var y := img.get_height() - 1
+	var sum := Color(0.0, 0.0, 0.0, 0.0)
+	for x in range(img.get_width()):
+		sum += img.get_pixel(x, y)
+	return sum / float(img.get_width())

@@ -4,8 +4,10 @@
 > epic E1 implements; the Zone 4 Embers passage follows the mechanics settled
 > in `.opencode/plans/wonderland-embers/plan.md` (the "Bloomstone Path"), the
 > round-2 east extension (zones 6–9) follows
-> `.opencode/plans/wonderland-round-2/plan.md`, and the round-3 difficulty and
-> density pass follows `.opencode/plans/wonderland-round-3/plan.md`.
+> `.opencode/plans/wonderland-round-2/plan.md`, the round-3 difficulty and
+> density pass follows `.opencode/plans/wonderland-round-3/plan.md`, and the
+> round-5 variety pass (zones 10–12 — hills, chutes, bounce flowers,
+> grab-vines) follows `.opencode/plans/wonderland-round-5/plan.md`.
 > Placements use the live geometry of `scenes/levels/level_01.tscn` on branch
 > `add-wonderland`. Planned nodes are described by role — no file paths exist
 > for them yet.
@@ -23,35 +25,69 @@ and hazards, checkpoint lanterns, the Brambling enemy, moving and crumbling
 platforms, an order-chain torch door, and a finale gauntlet; plus a
 code-drawn ambient forest pass and interactive props for density.
 
+**Round 5 (the variety pass).** The 2026-12-28 playtest reports the level
+"still a bit short and empty and doesn't have a lot of different elements"
+— round 5 answers with **four new element families** woven through the
+world: **rolling hills terrain** (the flat y=500 run finally rolls — one
+audited west mound plus a whole east extension of berms, plateaus and
+ridges, all additive so no pinned flat number moves), **slide-down chute
+roads** (deterministic friction physics, zero clocks), **springy bounce
+flowers + swaying grab-vines** (the README's platforming promise — "springy
+flowers that bounce you across gaps", "swaying vines" — delivered as the
+sanctioned way past rises the jump band forbids), and the **ambient forest
+density extension** (the round-3 pass grows east and onto the hills). The
+three new zones sit **east of the gauntlet** (6000…7620): the Rolling
+Meadow (10), the Canopy Climb (11) and the Long Chute (12) — and the
+**Wonder Gate moves east with them** (5900 → 7540, records 9 → 12), so the
+gauntlet becomes the late-run challenge and the chute run is the new
+finale. One honest supersession comes with the move: round 3 pinned
+completion firing ON Crumble9 (the gate band overlapped the ledge); the
+band no longer does, so that pin is superseded — the sprint exits the
+gauntlet east and completion fires on the flat run-out at x≈7530 (see
+Completion criteria).
+
 **Two user decisions shape round 3.** Wonders are **permanent** — they last
 until replaced, death, or restart; there is no countdown anywhere. And **no
 timers at all**: no torch burn-out, no clocks of any kind.
 
 **No clocks (interpretation note).** The moving platforms' sine phase and
 the crumbling ledges' touch→shake→regen cycles are platforming physics, not
-countdown clocks — they stay, and no later pass "fixes" them.
+countdown clocks — they stay, and no later pass "fixes" them. Round 5's
+additions ride the same ruling: the vine's sway is the moving platform's
+absolute-phase sine, and the chute's slide is friction — neither is a clock.
 
-**Target playtime.** ~12–18 min for a first run, ~7–9 min on a repeat run.
+**Target playtime.** ~14–20 min for a first run, ~8–10 min on a repeat run.
 
 **Flow.** Wander east from a cozy meadow, hop up a petal grove, earn the
 Wonder of Strength to wake the Garden Gatekeeper, earn the Wonder of Embers
 to burn through the Bloomstone Path, climb the Tinderwood ferry and its
 crumbling ledge, pass the Twin Gates' guarded approach, light the Lantern
-Hollow's torch chain in order, run the Long Meadow gauntlet, then step
-through the Wonder Gate to finish.
+Hollow's torch chain in order, run the Long Meadow gauntlet, roll east over
+the meadow's hills and ride its gentle chute, bounce and vine-swing the
+optional canopy, ride the Long Chute down to its run-out, then step through
+the Wonder Gate to finish.
 
 **How it's tested.**
 
-- Headless suite: the tests under `tests/` (sixteen today; round 3 adds
-  `test_hearts.gd`, `test_checkpoints.gd`, `test_brambling.gd`,
+- Headless suite: the tests under `tests/` (twenty-five today; round 3
+  added `test_hearts.gd`, `test_checkpoints.gd`, `test_brambling.gd`,
   `test_brambles.gd`, `test_moving_platform.gd`, `test_crumbling.gd`,
-  `test_torch_chain.gd`, `test_gauntlet.gd` — and genuinely rewrites
+  `test_torch_chain.gd`, `test_gauntlet.gd` — genuinely rewriting
   `test_traversal.gd` for the ferry route, `test_lantern_door.gd` for the
-  order chain, and `test_wonder.gd`'s expiry check as the switching check),
-  run as `-s res://tests/test_<topic>.gd` — PASS-line greps with
+  order chain, and `test_wonder.gd`'s expiry check as the switching check;
+  round 4 added `test_crouch_slide.gd`), run as
+  `-s res://tests/test_<topic>.gd` — PASS-line greps with
   `SCRIPT ERROR`/`ERROR:` excluded (headless exits 0 even on script errors).
-  Round 4 adds `test_crouch_slide.gd` (ducking, the shrinking capsule, the
-  momentum slide, and their edge cases) to the suite.
+  Round 5 adds five more — `test_hills.gd`, `test_chute.gd`,
+  `test_bounce_flower.gd`, `test_grab_vine.gd`, `test_hill_country.gd`
+  (thirty at round end) — and genuinely rewrites `test_gauntlet.gd`'s (d)
+  (the sprint exits the gauntlet east onto the flat shelf, no completion),
+  `test_completion.gd` (the moved corridor and the 12-record totals),
+  `test_completion_trigger.gd` (the new teleport and east-edge bound),
+  `test_level_flow.gd` (the new placement pins and record count) and
+  `test_lumi_anim.gd` (+1 for the grab state). `test_player_movement.gd`'s
+  five pins stay: the chute and grab seams are floor- and input-gated,
+  dormant on ordinary ground.
 - By eye: side-by-side against the zone art refs below; final sign-off in
   epic E7 with all four senior roles.
 - Feel: the playtest checklist tracked in EPICS.md (E7).
@@ -68,20 +104,34 @@ through the Wonder Gate to finish.
 | 6 | Tinderwood Steps | 3600…4300 | Precision ascent — ferry and crumbling ledge |
 | 7 | The Twin Gates | 4300…5000 | Guarded approach, then the sequential double gate |
 | 8 | Lantern Hollow | 5000…5600 | Order-chain torch door, two flowers |
-| 9 | The Long Meadow | 5600…6000 | The finale gauntlet + the Wonder Gate |
+| 9 | The Long Meadow | 5600…6000 | The gauntlet — the late-run challenge, no longer the finale (round 5) |
+| 10 | The Rolling Meadow | 6000…6640 | Rolling hills + the gentle teaching chute; the flower-required plateau and Record10 |
+| 11 | The Canopy Climb | 6640…7080 | The optional record route — bounce up, ride the vine, land the canopy (Record11) |
+| 12 | The Long Chute | 7080…7620 | The new finale — the big chute ride, the run-out, the Wonder Gate |
 
 **Ground geometry (load-bearing).** The main ground of
 `scenes/levels/level_01.tscn` spans x −100…3100, top y=500; the Gatekeeper's
 own puzzle ground spans 2100…2800 and the Bloomstone Path's spans 2700…3600,
 both at the same top. Round 2 added the `EastGround` (2500×120 at (4750, 560))
 spanning 3500…6000, overlapping the Bloomstone ground's last 100px at the
-same top — every ground pair overlaps; no exact abutment seam exists for the
-capsule to catch. Playable ground is x −100…6000. Ground stays continuous —
-**still no pits** in round 3: every hazard sits ON the ground, and every
-fall lands on ground. The only fall edges are the west end (x < −100) and
-the east end (x > 6000, unreachable past the full-height completion
-trigger); both cost one heart and respawn at the last touched checkpoint
-lantern (see Hearts & checkpoints).
+same top. Round 5 extends east with `EastGround2` (hill_terrain,
+5900…7620), overlapping `EastGround`'s last 100 px flat-on-flat — every
+ground pair still overlaps; no exact abutment seam exists for the capsule
+to catch. Playable ground is x −100…7620. **Round 5's hills are additive** —
+mounds, plateaus and ridges sit ON the flat base as `hill_terrain` bodies
+built from const control-point profiles, so no pinned flat number moves:
+the one west addition is `MeadowMound` (1445–1615, crest 476 at 1530), the
+only genuinely free stretch in the west clearance audit (every other west
+stretch is pinned — the spawn shelf, all five critter patrols, the patch
+bands, the walk-under platforms, the fireball corridors, the
+checkpoint/heart teleports); east of the gauntlet the rolling `EastGround2`
+profile plus `MeadowPlateau`, the two canopy plateaus and `ChuteRidge`
+carry the variety. Ground stays continuous — **still no pits**: every
+hazard sits ON the ground, every fall lands on ground (valley dips stay
+≤ 8 px below 500 — gentle, never pit-feel). The only fall edges are the
+west end (x < −100) and the east end (x > 7620, unreachable past the
+full-height completion trigger at the gate band); both cost one heart and
+respawn at the last touched checkpoint lantern (see Hearts & checkpoints).
 
 ## Hearts, checkpoints & hazards (round 3)
 
@@ -96,8 +146,10 @@ lantern (see Hearts & checkpoints).
   Lumi at the last touched lantern with 3 hearts. Dying is the full reset
   — intended; it costs a moment, never progress: records, gate progress,
   and torch progress all survive death.
-- **Checkpoint lanterns**: six wayshrine lanterns — an unlit post lantern
-  that blooms warm on touch — placed eastward along the run. Touching one
+- **Checkpoint lanterns**: nine wayshrine lanterns — an unlit post lantern
+  that blooms warm on touch — placed eastward along the run (six through
+  round 4; round 5 adds Checkpoint7/8/9 east of the gauntlet, each on a
+  flat shelf so the post's ground contact reads true). Touching one
   refills hearts and moves the respawn point (only eastward — re-touching
   an earlier lantern never moves it back). Fall-outs (KILL_Y) cost one
   heart and respawn at the last touched lantern, or at the spawn if none
@@ -131,9 +183,13 @@ lantern (see Hearts & checkpoints).
 | 9 | the gauntlet | BrambleField with a riding critter, GauntletElevator, Crumble9, the finale sprint; Checkpoint6 |
 
 The enemy/patch distribution is honest about the pinned headless corridors:
-the Hollow's torch flight lanes and the finale corridor (5770–5900) are
-structurally critter-free; late-ramp difficulty grows through precision,
-the order chain, and the gauntlet rather than enemy count.
+the Hollow's torch flight lanes and the completion corridor (5770–5900
+through round 4; round 5 moves it east with the Wonder Gate — the flat
+7470–7620) are structurally critter-free; late-ramp difficulty grows
+through precision, the order chain, and the gauntlet rather than enemy
+count. Round 5 adds no enemies or hazards anywhere (the plan gate settled
+it): zones 10–12's variety is terrain and traversal — the hills, the
+chutes, the bounce flower and the vine — and the new finale stays chill.
 
 ## Crouch & slide (round 4)
 
@@ -160,6 +216,83 @@ the order chain, and the gauntlet rather than enemy count.
   design in Zone 6) threads crouched with 7 px spare — verified harmless
   to every pinned trajectory. The pending Zone-6 rework decides whether to
   embrace the duck lane or wall it.
+- **Round 5 pairs the slide with the chute roads**: a momentum slide onto
+  a chute face compounds the entry speed (slide speed + the along-slope
+  gain, capped at `chute_max_speed`) — the one deliberate interaction, and
+  zero-input chute boarding stays true without it (see Hills, chutes,
+  flowers & vines).
+
+## Hills, chutes, flowers & vines (round 5)
+
+Round 5's traversal families — all deterministic: const profiles,
+absolute phases, pure velocity math. Zero clocks, zero per-frame
+randomness (the house rule).
+
+- **Rolling hills (additive, const profiles).** The flat y=500 base stays
+  the level's spine; every hill is a `hill_terrain` StaticBody2D sitting
+  ON it. A `TerrainProfile` Node2D (`scripts/terrain_profile.gd`) holds the
+  whole level's ground-top control table (an exported `PackedVector2Array`
+  of x:top_y points) and answers `ground_top_at(x)` with smoothstep
+  interpolation between bracketing control points — C1 continuity, no
+  kink snags; the ambient dressing queries it (a flat-500 fallback when no
+  profile node exists, so synthetic scenes keep working).
+  `scripts/hill_terrain.gd` samples its exported profile span every ~8 px
+  into ONE continuous `ConcavePolygonShape2D`, the polygon descending
+  60+ px into the flat base so every hill/ground pair overlaps like the
+  grounds themselves; it exports `chute_spans` and answers
+  `is_chute(world_x)`. Walkable slopes stay ≤ ~33° (the `ChuteRidge` west
+  face, the steepest) against Godot's default `floor_max_angle` 45°; cliff
+  flanks are deliberately 50–60° — NOT floors, the capsule slides, which
+  is what makes the bounce flower required; valley dips stay ≤ 8 px below
+  500.
+- **Chute roads (friction physics, not timers).** Aboard a `chute_spans`
+  face the player gains three tunables (`chute_acceleration := 650`,
+  `chute_max_speed := 430`, `chute_steer := 400`): the horizontal axis
+  clamp is replaced by steering (`velocity.x += axis * chute_steer *
+  delta` — brake or boost, always reversible), an along-slope gain of
+  `chute_acceleration` derived from `get_floor_normal()` (a pure rotation
+  — the downslope direction), and a speed-magnitude cap at
+  `chute_max_speed`. Jump, coyote and jump-cut stay untouched — jumping
+  off always works (chill); walking up a chute face fights the down-slope
+  gain and honestly loses (the ice-slide read); boarding works with zero
+  input. The `_aboard_chute` flag is set after `move_and_slide()` when
+  the floor collider is a `hill_terrain` answering `is_chute(x)` — dormant
+  on every ordinary floor, so the pinned movement numbers never move.
+  Round 4's slide compounds aboard (the pairing above). Audio: the
+  round's ONE new cue — `play_slide` on the existing
+  `_build_whoosh(0.4, 0.35)` builder — fired once on boarding.
+- **Springy bounce flowers (the sanctioned launcher).**
+  `scripts/bounce_flower.gd` — an Area2D with an r-12 pad circle at the
+  bloom and NO solid collision (the player sweeps through; nothing else's
+  trajectory changes) — exports `launch_impulse := -650`. The **geometric
+  landing guard** (the Brambling stomp precedent): the pad fires only
+  when the player body enters AND `velocity.y > 0` AND the capsule bottom
+  is above the bloom center — a flat-ground walk-past reads floor jitter
+  (`velocity.y ≈ 5`) but its capsule bottom sits below the bloom center,
+  so it never fires; a landing from above crosses the centerline mid-fall
+  and bounces that frame. The player seam `bounce(impulse)` sets
+  `velocity.y`, punches the stretch squash and reuses `play_boing`; the
+  flower's cap squashes on the beat and regrows. Distinct from the
+  cosmetic squash mushrooms (no bounce, pinned): a big round pad-bloom,
+  golden with a flame-gold heart, in the `wonder_flower.gd` petal-crown
+  language. Fireballs pass (not torch/thorns/critter).
+- **Swaying grab-vines (the handhold).** `scripts/grab_vine.gd` — the
+  GrabVine family; the level's instance is `Vine1`: a drawn strand bowing
+  on an absolute-phase sine (the `moving_platform` pattern — never
+  `Time.get_ticks`), a `GrabHandle` AnimatableBody2D whose physics-frame
+  position is the analytic bowed tip, an r-16 grab Area2D on it, and a
+  public `handle_velocity()` (the analytic derivative — deterministic
+  release momentum). Player seams, polled and input-gated: `is_grabbing`;
+  the handle's grab area calls `grab(handle)` (guards: dead, completed —
+  the stomp rule); while grabbing, velocity zeroes and Lumi hangs at the
+  handle + (0, 18); a buffered jump press releases with
+  `handle_velocity() + (0, jump_velocity)` — sway momentum preserved, jump
+  impulse added. Damage, death and completion clear the grab (never a
+  dangling ghost). Lumi's visual gains a `grab` state at the head of the
+  priority chain (grab > airborne > push > run > idle — a grabbed Lumi is
+  not on the floor), honestly remapped to `jump.png` until a `grab.png`
+  row lands, with a code-drawn hands-up hang. Vine grab reuses
+  `play_creak`; the release plays the existing jump cue.
 
 ## Zone details
 
@@ -197,7 +330,14 @@ the order chain, and the gauntlet rather than enemy count.
   jumpable), `Brambling1` patrolling 1150–1300 beneath `MeadowHop1` (140×20
   at (1225, 450) → top 440, an 8 px walk-under) — the hop platform is the
   safe dodge route AND the stomp perch (drop from it onto the critter — the
-  free kill); `MeadowHop2` (140×20 at (1700, 450)) stretches the hop lesson.
+  free kill); `MeadowHop2` (140×20 at (1700, 450)) stretches the hop lesson. Round 5
+  breaks the flat run mid-meadow with `MeadowMound` — the clearance
+  audit's ONE west undulation (span 1445–1615, crest 476 at 1530, both
+  slopes ≤ 16°): it sits in the only genuinely free west stretch
+  (between Brambles1's east edge 1430 and MeadowHop2's west edge 1630),
+  clears both MeadowHop walk-unders by ≥ 15 px, and Record5's pickup
+  circle still clears the raised east face (capsule 449–481 vs the
+  record's 450–470 circle).
 - **Beats**: a relaxed run — then the golden Strength flower pulls the eye;
   the boulder, plinth, and vine gate compose the puzzle picture. The first
   critter teaches the stomp before any flower is in hand.
@@ -272,7 +412,20 @@ the order chain, and the gauntlet rather than enemy count.
   0.15s — rising hops are fair-and-tense at rises 57–62 with gaps 74–78 (the
   gap must shrink as the rise grows); rises above ~65 are unreachable;
   flat/descending gaps run ≤ ~99. The ferry's phase and the crumble's
-  touch→regen cycle are platforming physics, not clocks.
+  touch→regen cycle are platforming physics, not clocks. Round 5 adds two
+  sanctioned exceptions, both deterministic and environmental. **Bounce
+  -flower band**: a pad launch of −650 reaches apex ≈ 141 — rises 75–120
+  are flower-reachable with ≥ 20 px of margin, and nothing above ~135 is;
+  a −650 launch clears every 100-tall gate band (capsule bottom 500 − 141
+  = 359 vs gate top 400), so **no flower sits within 300 px of any gate
+  band** (held by construction — nearest gate 5570, nearest flower 6395,
+  825 px — and pinned headless). **Vine reach**: a handle is catchable
+  when the jump apex carries the capsule into its r-16 grab circle —
+  `Vine1`'s handle at (6935, 340) hangs its circle at 324–356, and the
+  jump east off CanopyPlateau1's edge (top 420) puts the apex capsule at
+  336.5, inside the circle; every handle hangs ≥ 130 px above a walking
+  capsule on the ground below, so a walk-under can never grab
+  (geometrically impossible — no guard needed).
 - **Refs**: `visuals/01-gameplay.png` (platform rhythm),
   `visuals/pass-1-storybook/05-world.png`.
 
