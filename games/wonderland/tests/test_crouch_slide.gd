@@ -228,6 +228,170 @@ func _run() -> void:
 	)
 	Input.action_release("crouch")
 
+	# (l) a crouch press at run speed slides — the entry keeps momentum.
+	# The same continuous run then feeds (m) and (n): friction decays the
+	# slide into a duck, and the full stop honors v²/2f.
+	_settle(player, Vector2(50.0, GROUND_TOP - 16.0))
+	Input.action_press("move_right")
+	for i in range(12):
+		await physics_frame
+	Input.action_press("crouch")
+	var slide_start := player.position.x
+	await physics_frame
+	await physics_frame
+	_check(
+		player.is_sliding and player.is_crouched and absf(player.velocity.x) > 200.0,
+		"(l) a crouch press at run speed slides (entry keeps momentum)"
+	)
+
+	# (m) the slide decays by friction into a duck.
+	guard = 0
+	while player.is_sliding and guard < 90:
+		await physics_frame
+		guard += 1
+	_check(
+		(
+			not player.is_sliding
+			and player.is_crouched
+			and absf(player.velocity.x) < player.slide_stop_speed + 1.0
+		),
+		"(m) the slide decays by friction into a duck (Down held)"
+	)
+
+	# (n) the slide distance honors v²/2f (70–110 px from 230 at 300) —
+	# measured at the drop, before any duck-walk can add distance.
+	var drop_x := player.position.x
+	_check(
+		drop_x - slide_start > 70.0 and drop_x - slide_start < 110.0,
+		"(n) the slide distance honors v²/2f (traveled %.2f px)" % (drop_x - slide_start)
+	)
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+
+	# (o) releasing mid-slide stands and stops at the normal deceleration.
+	_settle(player, Vector2(400.0, GROUND_TOP - 16.0))
+	Input.action_press("move_right")
+	for i in range(12):
+		await physics_frame
+	Input.action_press("crouch")
+	for i in range(6):
+		await physics_frame
+	Input.action_release("crouch")
+	Input.action_release("move_right")
+	await physics_frame
+	await physics_frame
+	var stood_mid: bool = not player.is_crouched and not player.is_sliding
+	var stop_start := player.position.x
+	guard = 0
+	while absf(player.velocity.x) > 0.5 and guard < 30:
+		await physics_frame
+		guard += 1
+	_check(
+		stood_mid and player.position.x - stop_start < 14.0,
+		(
+			"(o) releasing mid-slide stands and stops at the normal deceleration (%.2f px)"
+			% (player.position.x - stop_start)
+		)
+	)
+
+	# (p) a jump out of a slide keeps its horizontal momentum at the apex.
+	_settle(player, Vector2(400.0, GROUND_TOP - 16.0))
+	Input.action_press("move_right")
+	for i in range(12):
+		await physics_frame
+	Input.action_press("crouch")
+	for i in range(6):
+		await physics_frame
+	Input.action_press("jump")
+	await physics_frame
+	await physics_frame
+	Input.action_release("jump")
+	guard = 0
+	while player.velocity.y < -20.0 and guard < 40:
+		await physics_frame
+		guard += 1
+	_check(
+		not player.is_crouched and player.velocity.x > 100.0,
+		"(p) a jump out of a slide keeps horizontal momentum at the apex"
+	)
+	Input.action_release("crouch")
+	Input.action_release("move_right")
+
+	# (q) sliding off a ledge ends in a normal standing fall, coyote intact.
+	_settle(player, Vector2(900.0, GROUND_TOP - 16.0))
+	Input.action_press("move_right")
+	for i in range(12):
+		await physics_frame
+	Input.action_press("crouch")
+	guard = 0
+	while player.is_on_floor() and guard < 90:
+		await physics_frame
+		guard += 1
+	for i in range(3):
+		await physics_frame
+	var fell_standing: bool = not player.is_crouched and not player.is_on_floor()
+	Input.action_press("jump")
+	await physics_frame
+	await physics_frame
+	Input.action_release("jump")
+	await physics_frame
+	_check(
+		fell_standing and player.velocity.y < 0.0,
+		"(q) sliding off a ledge ends in a standing fall, coyote intact"
+	)
+	Input.action_release("crouch")
+	Input.action_release("move_right")
+
+	# (r) landing at ≥ slide_entry_speed with Down held re-enters a slide.
+	# The drop lands east of the ceiling — open ground for the touchdown.
+	Input.action_press("move_right")
+	Input.action_press("crouch")
+	player.position = Vector2(500.0, -200.0)
+	player.velocity = Vector2.ZERO
+	guard = 0
+	while not player.is_on_floor() and guard < 90:
+		await physics_frame
+		guard += 1
+	for i in range(2):
+		await physics_frame
+	_check(
+		player.is_sliding and player.is_crouched,
+		"(r) landing at speed with Down held re-enters a slide"
+	)
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+
+	# (s) determinism: the same slide twice from the same state stops
+	# frame-exact identically.
+	var slide_a: float = await _run_one_slide(player)
+	var slide_b: float = await _run_one_slide(player)
+	_check(
+		absf(slide_a - slide_b) <= 0.01,
+		"(s) the same slide twice stops frame-exact identically (%.4f vs %.4f)" % [slide_a, slide_b]
+	)
+
+	# (t) with Strength, a slide into a boulder shoves it without sticking.
+	gs.start_wonder(&"strength")
+	var boulder: RigidBody2D = load("res://scenes/puzzle/boulder.tscn").instantiate()
+	boulder.position = Vector2(396.0, GROUND_TOP - 16.0)
+	root.add_child(boulder)
+	await physics_frame
+	await physics_frame
+	_settle(player, Vector2(320.0, GROUND_TOP - 16.0))
+	Input.action_press("move_right")
+	for i in range(12):
+		await physics_frame
+	Input.action_press("crouch")
+	for i in range(40):
+		await physics_frame
+	var shoved := boulder.global_position.x - 396.0
+	_check(
+		shoved >= 20.0 and not player.is_sliding and player.is_on_floor(),
+		"(t) a Strength slide into the boulder shoves it cleanly (moved %.2f px)" % shoved
+	)
+	Input.action_release("crouch")
+	Input.action_release("move_right")
+
 	if _failures == 0:
 		print("CROUCH SLIDE PASS")
 		quit(0)
@@ -243,6 +407,30 @@ func _settle(player: CharacterBody2D, pos: Vector2) -> void:
 		await physics_frame
 		if player.is_on_floor():
 			return
+
+
+func _run_one_slide(player: CharacterBody2D) -> float:
+	# One full slide from a fixed state — (s)'s determinism probe: settle
+	# west of the ceiling, rest, run up, press crouch, wait out the
+	# friction. Returns the distance from the press to the full stop.
+	_settle(player, Vector2(50.0, GROUND_TOP - 16.0))
+	Input.action_release("crouch")
+	Input.action_release("move_right")
+	for i in range(6):
+		await physics_frame
+	Input.action_press("move_right")
+	for i in range(12):
+		await physics_frame
+	Input.action_press("crouch")
+	var start_x := player.position.x
+	var slide_guard := 0
+	while (player.is_sliding or absf(player.velocity.x) > 0.5) and slide_guard < 90:
+		await physics_frame
+		slide_guard += 1
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	await physics_frame
+	return player.position.x - start_x
 
 
 func _check(ok: bool, msg: String) -> void:

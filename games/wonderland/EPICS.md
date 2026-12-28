@@ -206,7 +206,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_gauntlet.gd` PASS (4 ok);
     `test_level_flow` 42 ok; `test_completion_trigger` 6 ok and
     `test_completion` 13 ok at the new bounds.
-- [ ] **Round-4 crouch & slide** · owner: senior game developer · status: in-progress
+- [x] **Round-4 crouch & slide** · owner: senior game developer · status: done
   - Scope: hold Down/S while standing to duck in place, while moving to
     slide on momentum — the capsule really shrinks 32→20 (feet-anchored)
     so Lumi fits 21–31 px gaps; friction-based — no timers anywhere; a
@@ -217,14 +217,19 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_crouch_slide.gd` PASS (20 ok);
     `test_player_movement` stays 5 ok; full suite green at the round-4
     plan's Context baselines.
-  - Landed so far: the duck half — the `crouch` action (Down/S/joypad B),
-    the feet-anchored CrouchShape swap in `player.tscn`, duck-walk capped
+  - Landed: the duck — the `crouch` action (Down/S/joypad B), the
+    feet-anchored CrouchShape swap in `player.tscn`, duck-walk capped
     at 90 px/s, the stand-up gate (`STAND_CLEARANCE` rides above the
     resting pose — a placed body's depth-0 floor touch is not an
     obstacle), the buffered-jump stand-first (blocked under a ceiling:
     consumed, no delayed surprise), the crouch muzzle for ducked
-    fireballs, and the completion lock's stand; `test_crouch_slide`
-    11 ok. The slide half follows.
+    fireballs, and the completion lock's stand — plus the slide: entry
+    at ≥ 140 px/s arms a friction-owned momentum slide (300 px/s², it
+    settles into a duck below 40 px/s, dust puff at the kick-off,
+    v²/2f ≈ 85 px from a full run), jump-out keeps its momentum, ledge
+    walk-offs end standing with coyote intact, fast landings re-arm it,
+    and `revive()` clears the flag; `test_crouch_slide` 20 ok (3×
+    deterministic), full suite green.
 
 ## E2 Painterly hero & world art pass
 

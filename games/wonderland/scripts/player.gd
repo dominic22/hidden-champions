@@ -38,10 +38,14 @@ const STAND_CLEARANCE := 0.01
 @export var muzzle_offset := Vector2(16.0, -8.0)
 @export var crouch_speed := 90.0
 @export var crouch_muzzle_offset := Vector2(16.0, 0.0)
+@export var slide_entry_speed := 140.0
+@export var slide_friction := 300.0
+@export var slide_stop_speed := 40.0
 
 var facing := 1
 var is_pushing := false
 var is_crouched := false
+var is_sliding := false
 var is_dead := false
 
 var _coyote_timer := 0.0
@@ -111,7 +115,14 @@ func _physics_process(delta: float) -> void:
 		if _can_stand_up():
 			_exit_crouch()
 	var axis := Input.get_axis(&"move_left", &"move_right")
-	if axis != 0.0:
+	if is_sliding:
+		# The slide owns velocity.x: pure friction toward a stop — no axis
+		# influence, no facing change mid-slide. Below the stop speed it
+		# settles into a duck (Down still held); by construction no timer.
+		velocity.x = move_toward(velocity.x, 0.0, slide_friction * delta)
+		if absf(velocity.x) < slide_stop_speed:
+			is_sliding = false
+	elif axis != 0.0:
 		var walk_speed := crouch_speed if is_crouched else run_speed
 		velocity.x = move_toward(velocity.x, axis * walk_speed, acceleration * delta)
 		facing = 1 if axis > 0.0 else -1
@@ -191,7 +202,12 @@ func _enter_crouch() -> void:
 	# The capsule really shrinks: the standing shape goes dark and the
 	# feet-anchored crouch capsule takes over. Deferred toggles — never
 	# mid-physics — and the origin never moves, so the feet stay planted.
+	# Entry at speed arms the slide (the momentum carry); the puff marks
+	# the kick-off. A duck-walk can never re-arm it — 90 < 140, no loop.
 	is_crouched = true
+	is_sliding = absf(velocity.x) >= slide_entry_speed
+	if is_sliding:
+		_spawn_dust_puff()
 	_standing_shape.set_deferred("disabled", true)
 	_crouch_shape.set_deferred("disabled", false)
 
@@ -200,6 +216,7 @@ func _exit_crouch() -> void:
 	# The mirror swap back to the full capsule. Callers gate on
 	# _can_stand_up() so the restore never embeds her in a ceiling.
 	is_crouched = false
+	is_sliding = false
 	_crouch_shape.set_deferred("disabled", true)
 	_standing_shape.set_deferred("disabled", false)
 
@@ -306,8 +323,10 @@ func _start_death() -> void:
 
 func revive() -> void:
 	# The death cinematic's last step: input unlocks, i-frames clear, and
-	# the visual is fully opaque again.
+	# the visual is fully opaque again. A death mid-slide can never leak
+	# the flag into the respawned run.
 	is_dead = false
+	is_sliding = false
 	_invuln_timer = 0.0
 	_visual.modulate.a = 1.0
 
