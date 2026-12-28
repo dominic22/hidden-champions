@@ -2,11 +2,13 @@
 
 > Detailed design for the first MVP vertical slice. This doc is the spec that
 > epic E1 implements; the Zone 4 Embers passage follows the mechanics settled
-> in `.opencode/plans/wonderland-embers/plan.md` (the "Bloomstone Path"), and
-> the round-2 east extension (zones 6–9) follows
-> `.opencode/plans/wonderland-round-2/plan.md`. Placements use the live
-> geometry of `scenes/levels/level_01.tscn` on branch `add-wonderland`.
-> Planned nodes are described by role — no file paths exist for them yet.
+> in `.opencode/plans/wonderland-embers/plan.md` (the "Bloomstone Path"), the
+> round-2 east extension (zones 6–9) follows
+> `.opencode/plans/wonderland-round-2/plan.md`, and the round-3 difficulty and
+> density pass follows `.opencode/plans/wonderland-round-3/plan.md`.
+> Placements use the live geometry of `scenes/levels/level_01.tscn` on branch
+> `add-wonderland`. Planned nodes are described by role — no file paths exist
+> for them yet.
 
 ## Overview
 
@@ -14,23 +16,39 @@
 exercises every pillar — gamefeel platforming, a Strength puzzle, a small
 Embers puzzle, vinyl collectibles, and the level-complete loop — in the
 painterly storybook style of `visuals/` once the art pass (epic E2) lands.
-Round 2 answers the E7 review finding "too easy, too short": four more
-zones east, four more records, and a difficulty ramp that ends in two
-structural puzzles and a finale run.
+Round 2 answered "too easy, too short" with four more zones east. Round 3
+answers the 2026-12-28 playtest findings — "still looking really empty" and
+"not very difficult at all" — with real stakes on the critical path: hearts
+and hazards, checkpoint lanterns, the Brambling enemy, moving and crumbling
+platforms, an order-chain torch door, and a finale gauntlet; plus a
+code-drawn ambient forest pass and interactive props for density.
 
-**Target playtime.** ~8–12 min for a first run, ~5–6 min on a repeat run.
+**Two user decisions shape round 3.** Wonders are **permanent** — they last
+until replaced, death, or restart; there is no countdown anywhere. And **no
+timers at all**: no torch burn-out, no clocks of any kind.
+
+**No clocks (interpretation note).** The moving platforms' sine phase and
+the crumbling ledges' touch→shake→regen cycles are platforming physics, not
+countdown clocks — they stay, and no later pass "fixes" them.
+
+**Target playtime.** ~12–18 min for a first run, ~7–9 min on a repeat run.
 
 **Flow.** Wander east from a cozy meadow, hop up a petal grove, earn the
 Wonder of Strength to wake the Garden Gatekeeper, earn the Wonder of Embers
-to burn through the Bloomstone Path, climb the Tinderwood Steps, solve the
-Twin Gates in sequence, light the Lantern Hollow, run the Long Meadow, then
-step through the Wonder Gate to finish.
+to burn through the Bloomstone Path, climb the Tinderwood ferry and its
+crumbling ledge, pass the Twin Gates' guarded approach, light the Lantern
+Hollow's torch chain in order, run the Long Meadow gauntlet, then step
+through the Wonder Gate to finish.
 
 **How it's tested.**
 
-- Headless suite: the tests under `tests/` (thirteen today; round 2 adds
-  `test_traversal.gd`, `test_twin_gates.gd`, `test_lantern_door.gd`), run
-  as `-s res://tests/test_<topic>.gd` — PASS-line greps with
+- Headless suite: the tests under `tests/` (sixteen today; round 3 adds
+  `test_hearts.gd`, `test_checkpoints.gd`, `test_brambling.gd`,
+  `test_brambles.gd`, `test_moving_platform.gd`, `test_crumbling.gd`,
+  `test_torch_chain.gd`, `test_gauntlet.gd` — and genuinely rewrites
+  `test_traversal.gd` for the ferry route, `test_lantern_door.gd` for the
+  order chain, and `test_wonder.gd`'s expiry check as the switching check),
+  run as `-s res://tests/test_<topic>.gd` — PASS-line greps with
   `SCRIPT ERROR`/`ERROR:` excluded (headless exits 0 even on script errors).
 - By eye: side-by-side against the zone art refs below; final sign-off in
   epic E7 with all four senior roles.
@@ -42,24 +60,77 @@ step through the Wonder Gate to finish.
 | ---- | ---- | ------- | ------- |
 | 1 | Intro Meadow | −100…320 | Safe first steps, world-alive mood, sightline east |
 | 2 | Petal Grove | 320…950 | Teach jump feel, first records |
-| 3 | Garden Gatekeeper | 950…2600 | Strength wonder, the main puzzle |
-| 4 | Bloomstone Path | 2600…3400 | Embers wonder, the small second puzzle |
+| 3 | Garden Gatekeeper | 950…2600 | Strength wonder, the main puzzle, first stakes |
+| 4 | Bloomstone Path | 2600…3400 | Embers wonder, hazards under the puzzle |
 | 5 | Grove Vista | 3400…3600 | Breather at the intro's east edge, sightline up the Steps |
-| 6 | Tinderwood Steps | 3600…4300 | Precision ascent — the difficulty ramp begins |
-| 7 | The Twin Gates | 4300…5000 | Sequential Embers→Strength double gate |
-| 8 | Lantern Hollow | 5000…5600 | Four-torch door, two flowers |
-| 9 | The Long Meadow | 5600…6000 | Finale run + the Wonder Gate |
+| 6 | Tinderwood Steps | 3600…4300 | Precision ascent — ferry and crumbling ledge |
+| 7 | The Twin Gates | 4300…5000 | Guarded approach, then the sequential double gate |
+| 8 | Lantern Hollow | 5000…5600 | Order-chain torch door, two flowers |
+| 9 | The Long Meadow | 5600…6000 | The finale gauntlet + the Wonder Gate |
 
 **Ground geometry (load-bearing).** The main ground of
 `scenes/levels/level_01.tscn` spans x −100…3100, top y=500; the Gatekeeper's
 own puzzle ground spans 2100…2800 and the Bloomstone Path's spans 2700…3600,
-both at the same top. Round 2 adds the `EastGround` (2500×120 at (4750, 560))
+both at the same top. Round 2 added the `EastGround` (2500×120 at (4750, 560))
 spanning 3500…6000, overlapping the Bloomstone ground's last 100px at the
-same top — every ground pair overlaps; no exact abutment seam exists for
-the capsule to catch. Playable ground becomes x −100…6000. Ground stays
-continuous (no pits); the only fall edges are the west end (x < −100) and
-the east end (x > 6000), both handled by the `KILL_Y` respawn in
-`scripts/level.gd` (see Completion criteria).
+same top — every ground pair overlaps; no exact abutment seam exists for the
+capsule to catch. Playable ground is x −100…6000. Ground stays continuous —
+**still no pits** in round 3: every hazard sits ON the ground, and every
+fall lands on ground. The only fall edges are the west end (x < −100) and
+the east end (x > 6000, unreachable past the full-height completion
+trigger); both cost one heart and respawn at the last touched checkpoint
+lantern (see Hearts & checkpoints).
+
+## Hearts, checkpoints & hazards (round 3)
+
+- **Hearts**: Lumi has 3. The HUD shows a "Hearts: 3" rounded pill beside
+  the records pill (text, not glyphs — the ♥ glyph is a default-font
+  coverage risk on the web path). Damage sources: bramble patches, the
+  Brambling's touch, and fall-outs.
+- **Damage**: one heart lost, 1.0 s of i-frames, and a knockback away from
+  the damage source (`scripts/player.gd` — no movement-tuning changes; the
+  pinned movement tests stay untouched).
+- **Death**: at 0 hearts, the death sequence (fade + respawn) restores
+  Lumi at the last touched lantern with 3 hearts. Dying is the full reset
+  — intended; it costs a moment, never progress: records, gate progress,
+  and torch progress all survive death.
+- **Checkpoint lanterns**: six wayshrine lanterns — an unlit post lantern
+  that blooms warm on touch — placed eastward along the run. Touching one
+  refills hearts and moves the respawn point (only eastward — re-touching
+  an earlier lantern never moves it back). Fall-outs (KILL_Y) cost one
+  heart and respawn at the last touched lantern, or at the spawn if none
+  has been touched yet.
+- **Wonder-flower regrow**: flowers are no longer single-use — on death the
+  level re-instantiates any picked flower (the level snapshots every
+  `WonderFlower` child at `_ready`), so re-acquisition is always possible.
+  This is the reversal of the old post-MVP soft-checkpoints decision.
+- **Hazards**: permanent on-ground bramble patches — dark bramble tangles
+  with thorn spikes, `Area2D` damage zones. Not burnable (fireballs pass
+  through — they are not the thorn gate's `thorns` group); never fade or
+  regrow; the jump-over is always available (a 60-wide patch against ~99px
+  of flat jump range). The wide BrambleField (90) is jumpable only at a
+  perfect full-speed takeoff — the platform chain above it is the reliable
+  no-damage route.
+
+**Difficulty curve (the ramp lives on the critical path):**
+
+| Zone | Stakes | What round 3 adds |
+| ---- | ------ | ----------------- |
+| 1–2 | none — tutorial | nothing (gentle stays gentle) |
+| 3 | first hazards | Brambles1 (jumpable), Brambling1 under a hop platform (the stomp perch), Checkpoint1 |
+| 4 | hazards under the puzzle | Brambles2 before the thorn gate, two critters, a hop platform, Checkpoint2 |
+| 5 | breather | nothing |
+| 6 | precision | Ferry1 (a moving platform) replaces StepsP2; Crumble1 (a crumbling ledge) replaces StepsP3; the crumble is the descent; Checkpoint3 |
+| 7 | guarded approach | Brambling4 patrols the approach corridor; Checkpoint4 before the sequential puzzle |
+| 8 | puzzle depth | the order-chain torch door (no timers); Checkpoint5 |
+| 9 | the gauntlet | BrambleField with a riding critter, GauntletElevator, Crumble9, the finale sprint; Checkpoint6 |
+
+The enemy/patch distribution is honest about the pinned headless corridors:
+the Hollow's torch flight lanes and the finale corridor (5770–5900) are
+structurally critter-free; late-ramp difficulty grows through precision,
+the order chain, and the gauntlet rather than enemy count.
+
+## Zone details
 
 ### Zone 1 — Intro Meadow (x −100…320)
 
@@ -90,59 +161,87 @@ the east end (x > 6000), both handled by the `KILL_Y` respawn in
 ### Zone 3 — Garden Gatekeeper (x 950…2600)
 
 - **Layout**: a long meadow run (950…2100) onto the puzzle ground
-  (2100…2800).
+  (2100…2800). Round 3 adds the first stakes mid-run: `Brambles1` (a
+  60-wide bramble patch at (1400, 490) → spans 1370–1430, comfortably
+  jumpable), `Brambling1` patrolling 1150–1300 beneath `MeadowHop1` (140×20
+  at (1225, 450) → top 440, an 8 px walk-under) — the hop platform is the
+  safe dodge route AND the stomp perch (drop from it onto the critter — the
+  free kill); `MeadowHop2` (140×20 at (1700, 450)) stretches the hop lesson.
 - **Beats**: a relaxed run — then the golden Strength flower pulls the eye;
-  the boulder, plinth, and vine gate compose the puzzle picture.
-- **Placements**: Record5 (new, E1) at (1560, 460) mid-run; the
-  `StrengthFlower` at (1900, 464); the boulder at (2150, 484); the rune plinth
-  at (2400, 490); the vine gate at (2550, 450) — all existing except Record5.
+  the boulder, plinth, and vine gate compose the puzzle picture. The first
+  critter teaches the stomp before any flower is in hand.
+- **Placements**: `Checkpoint1` at (1050, 470); Record5 at (1560, 460)
+  mid-run; the `StrengthFlower` at (1900, 464); the boulder at (2150, 484);
+  the rune plinth at (2400, 490); the vine gate at (2550, 450).
 - **Refs**: `visuals/05-puzzle-strength.png`,
   `visuals/pass-1-storybook/11-puzzle-strength.png`.
 
 ### Zone 4 — Bloomstone Path (x 2600…3400)
 
-- **Layout**: ground 2700…3600 (E6); the Embers flower, the thorn-vine gate,
-  and two torch stands.
-- **Beats**: the crimson flower grants fireballs; a shot burns the thorn
-  gate away in a fade; beyond it, torch stands light one by one and a record
-  glints between them.
-- **Placements** (E6, per the Embers plan): `EmbersFlower` at (2900, 464);
-  the thorn-vine gate at (3150, 450), 36×100 spanning y 400…500; torch
-  stands at (3270, 470) and (3350, 470), flame circles r≈14 sitting on the
-  fireball flight line y≈476; Record4 at (3310, 460) between them.
+- **Layout**: ground 2700…3600 (E6); the Embers flower, the thorn-vine
+  gate, and two torch stands. Round 3 adds hazards around the puzzle:
+  `Brambles2` at (2990, 490) → spans 2960–3020 (60 px clear of the Embers
+  flower and 30+ px clear of the thorn gate's approach); `Brambling2`
+  patrolling 2600–2720 (east of the Gatekeeper's vine gate);
+  `Brambling3` patrolling 3380–3520 (the Grove Vista stretch);
+  `BloomstoneHop` (140×20 at (2700, 450) → top 440, 8 px walk-under —
+  outside the 2900–3150 fireball corridor, so shots to the thorn gate stay
+  clean).
+- **Beats**: the crimson flower grants fireballs — **permanent** Embers;
+  a shot burns the thorn gate away in a fade; beyond it, torch stands light
+  one by one and a record glints between them. The two critters texture the
+  swap: before the Embers flower they are stomp-only (Strength can't touch
+  them and there is no fireball yet); after it, the fireball adds the ranged
+  kill on top of the stomp.
+- **Placements** (E6, per the Embers plan): `Checkpoint2` at (2850, 470);
+  `EmbersFlower` at (2900, 464); the thorn-vine gate at (3150, 450), 36×100
+  spanning y 400…500; torch stands at (3270, 470) and (3350, 470), flame
+  circles r≈14 sitting on the fireball flight line y≈476; Record4 at
+  (3310, 460) between them.
 - **Refs**: `visuals/06-puzzle-embers.png`,
   `visuals/pass-1-storybook/06-puzzle-embers.png`.
 
 ### Zone 5 — Grove Vista (x 3400…3600)
 
 - **Layout**: open ground at the Bloomstone Path's east edge; the Steps
-  rise ahead (round 2 moved the Wonder Gate to Zone 9).
+  rise ahead (round 2 moved the Wonder Gate to Zone 9). Brambling3's east
+  patrol (to 3520) reaches into the vista's west edge — the breather keeps
+  its center clear.
 - **Beats**: a breather after the Embers puzzle — torchlight behind, the
   ascent ahead; the last flat ground before the difficulty ramp.
-- **Placements**: none — deliberately empty of mechanics.
+- **Placements**: none new — deliberately empty of mechanics at its center.
 - **Refs**: `visuals/pass-1-storybook/05-world.png`.
 
 ### Zone 6 — Tinderwood Steps (x 3600…4300)
 
-- **Layout**: three stepped platforms ascend east off the EastGround —
-  StepsP1 (3765, 458) top 443 (rise 58); StepsP2 (3983, 398) top 383 (rise
-  60, gap 78 from P1's east edge 3835); StepsP3 (4199, 336) top 321 (rise
-  62, gap 76 from 4053). StepsP1's body under-hangs to y 473, 5px below the
-  standing capsule top 468: it gates ground-level travel BY DESIGN — this
-  is an ascent zone. Falls from the Steps land between P1's east edge 3835
-  and the Zone 7 thorn gate; re-climbing P1's east face (rise 57) costs at
-  most one re-climb. P2/P3 sit high enough (bottoms 413/351) that the
-  ground path runs clear under them.
-- **Beats**: the difficulty ramp — tighter rises and gaps than the grove
-  ever asked (grove: 55/80; steps: rises 58–62, gaps 76–78); the record at
-  the top is the reward.
-- **Placements**: Record6 at (4199, 291) on StepsP3, ~62px east of the
-  natural landing arc — a deliberate walk-to after the hop.
+- **Layout**: the stepped ascent, now with a moving ferry and a crumbling
+  ledge: StepsP1 (3765, 458) top 443 (rise 57); **Ferry1** — a moving
+  platform centered at (3983, 393), amplitude (55, 0), period 5 s —
+  replaces StepsP2 (the same catch height, top 383; its center oscillates
+  3928–4038, so the P1 catch exists on its west swing); **Crumble1** — a
+  crumbling platform at (4199, 336), top 321, span 4129–4269 — replaces
+  StepsP3 at identical numbers (caught from the ferry's east swing).
+  StepsP1's body under-hangs to y 473, 5px below the standing capsule top
+  468: it gates ground-level travel BY DESIGN — this is an ascent zone.
+  Falls from the chain land between P1's east edge 3835 and the Zone 7
+  thorn gate; re-climbing P1's east face (rise 57) costs at most one
+  re-climb.
+- **Beats**: the difficulty ramp — a moving catch and a ledge that won't
+  hold still; the record at the top is the reward, and the crumble doubles
+  as the descent (stand, grab, and the ledge drops you to the ground west
+  of the zone-7 approach — no damage).
+- **Placements**: `Checkpoint3` at (3650, 470) at the zone entry; Record6
+  at (4199, 291) on Crumble1, ~62px east of the natural landing arc — a
+  deliberate walk-to after the hop (walk before it crumbles).
+- **Column discipline (load-bearing)**: the chain never leaves x ≤ 4270,
+  so the max-jump east-drift still lands west of the zone-7 thorn gate's
+  face 4482 — no new sequence break.
 - **Jump-feasibility band (load-bearing for future zone design)**: with run
   230 px/s, gravity 1500, jump −450 (apex 67.5px), coyote 0.12s, jump buffer
-  0.15s — rising hops are fair-and-tense at rises 58–62 with gaps 74–78 (the
+  0.15s — rising hops are fair-and-tense at rises 57–62 with gaps 74–78 (the
   gap must shrink as the rise grows); rises above ~65 are unreachable;
-  flat/descending gaps run ≤ ~99.
+  flat/descending gaps run ≤ ~99. The ferry's phase and the crumble's
+  touch→regen cycle are platforming physics, not clocks.
 - **Refs**: `visuals/01-gameplay.png` (platform rhythm),
   `visuals/pass-1-storybook/05-world.png`.
 
@@ -152,12 +251,20 @@ the east end (x > 6000), both handled by the `KILL_Y` respawn in
   boulder at 4650, rune plinth at 4850, vine gate at 4940 — two gates, two
   wonders, strictly sequential (picking a flower overwrites the active
   wonder in `scripts/game_state.gd`, so the puzzle can never require both
-  wonders at once).
-- **Beats**: burn the thorn gate with Embers first; then the Strength
-  window opens — push the boulder 200px onto the plinth (≈1.6s of pushing
-  at 140 px/s inside the 8s window) to raise the vine gate.
-- **Placements**: `EmbersFlower7` (4380, 464), `StrengthFlower7` (4600,
-  464), Record7 (5005, 460) — the payoff east of the opened vine gate.
+  wonders at once). Round 3 adds a guarded approach: `Brambling4` patrols
+  4315–4385 in the landing corridor west of the thorn gate — its hurt
+  reach (4401) stays overlap-free clear of the headless gates-test settle
+  capsule (west edge 4412), the one honest exception to the 25 px rule
+  (the settle is a standing start; its jump arcs push east, away from the
+  reach).
+- **Beats**: dodge or stomp the guard, then burn the thorn gate with
+  Embers first; the Strength swap opens the boulder push — **the swap is
+  the tension now, not a clock race**: nothing expires, so the puzzle is
+  about choosing (and re-choosing) the right wonder. Push the boulder
+  200px onto the plinth at 140 px/s to raise the vine gate.
+- **Placements**: `Checkpoint4` at (4445, 470) between guard and gate;
+  `EmbersFlower7` (4380, 464), `StrengthFlower7` (4600, 464), Record7
+  (5005, 460) — the payoff east of the opened vine gate.
 - **Refs**: `visuals/06-puzzle-embers.png` (thorn gate),
   `visuals/05-puzzle-strength.png` (boulder/plinth) — composed into one
   challenge.
@@ -169,33 +276,53 @@ the east end (x > 6000), both handled by the `KILL_Y` respawn in
   walk-under platform (140×20 at local (380, 452) → top 442, body 442–462:
   6px clearance keeps the ground path open; top 442 = a rise-58 hop), and
   the vine gate at 5570.
-- **Beats**: light all four torches to raise the vine gate; the platform
-  torch asks for a positioned hop-shot. Torch3's flame circle (398–426)
-  sits above the ground flight line (~476) — stray ground shots cannot
+- **Beats — the order-chain door (no timers)**: gold pips 1–4 mark the
+  torch stands; light them west→east in order. An out-of-order shot's
+  flame catches and gutters within the same frame (it never stands),
+  snuffing every lit torch and resetting the board — relight from Torch1.
+  The fourth in-order torch opens the vine gate and freezes the chain (the
+  latch, on top of `gate.gd`'s structural open-latch). The platform torch
+  asks for a positioned hop-shot; Torch3's flame circle (398–426) sits
+  above the ground flight line (~476) — stray ground shots cannot
   false-light it, and a platform-level shot at Torch3 cannot reach Torch4
   (Δy 54 > flame r14).
-- **Placements**: `EmbersFlower8a` (5060, 464), `EmbersFlower8b` (5250,
-  464) — both on open ground west of the platform; the deliberate
-  two-flower redundancy keeps the hollow soft-lock-free. Record8 at
-  (5340, 412) on the platform beside Torch3.
+- **Placements**: `Checkpoint5` at (5020, 470), 40 px west of
+  `EmbersFlower8a` (5060, 464) — no accidental pickup on respawn;
+  `EmbersFlower8b` (5250, 464). With permanent wonders, 8a is the
+  necessary Embers re-acquisition after the Twin Gates' forced Strength
+  swap; 8b stays as post-death grace. Record8 at (5340, 412) on the
+  platform beside Torch3.
 - **Refs**: `visuals/09-night-lofi.png` (lantern glows),
   `visuals/06-puzzle-embers.png` (torches).
 
 ### Zone 9 — The Long Meadow (x 5600…6000)
 
-- **Layout**: open meadow to the Wonder Gate; one optional Perch platform
-  (140×20 at (5700, 450) → top 440, a rise-60 hop; body 440–460 leaves 8px
-  walk-under clearance so the ground run to the gate stays open) with
-  Record9 at (5700, 410) on it. The hop comes in from beyond the Perch's
-  east face — the walk-under clearance means it is no wall, and the
-  lantern gate leaves too tight a gap to hop from the west.
-- **Beats**: the finale run — the vista opens into key-art framing at the
-  gate; the Perch record is the last flourish.
-- **Placements**: the Wonder Gate arch centered at (5900, 400); its
-  completion trigger spans the full play height (~40px wide, from ground
-  top y=500 up ~200px) so a max jump (apex ≈68px) cannot clear it; ground
-  ends at x=6000 — the same ~80px overrun margin east of the trigger as
-  the intro had.
+- **Layout**: the finale gauntlet — the Perch is **removed** (its
+  walk-under geometry pins it exactly where the gauntlet's field must sit,
+  and the Wonder Gate at 5900 forbids an east move; its geometry is
+  incompatible, superseded). In its place: `BrambleField` (a 90-wide
+  bramble patch at (5705, 490) → spans 5660–5750 — jumpable only at a
+  perfect full-speed takeoff) with `Brambling5` riding it (patrols
+  5665–5745; critters are bramble-immune, thematically); the
+  `GauntletElevator` — a moving platform at (5700, 428), amplitude
+  (0, 26), period 5 s — hovering over the field, its top oscillating
+  392–444 (the ground catch, rise 56, exists only near the low phase; at
+  its lowest the platform's bottom 464 clears a walking player's head 468
+  by 4 px and the field critter's body top 476 by 12 px, so the ground
+  lane never blocks); `Crumble9` — a crumbling platform at (5830, 388),
+  span 5760–5900, top 373 (unreachable from the ground, rise 127; a
+  10 px gap from the elevator's east extreme) — the finale sprint ledge.
+- **Beats**: catch the elevator low → ride high → hop east onto Crumble9
+  → sprint to Record9 → the Wonder Gate. The completion trigger spans the
+  full play height and the gate band (5880–5920) overlaps Crumble9's east
+  tip — **completion fires ON the ledge**, at x≈5880 mid-sprint, and the
+  input lock settles Lumi there; the east drop is flavor, not the
+  trigger. The brave ground route through the field costs hearts — the
+  chain above it is the reliable no-damage route.
+- **Placements**: `Checkpoint6` at (5600, 470) between the open lantern
+  gate and the elevator column; Record9 at (5820, 343) mid-ledge — the
+  100% flourish asks for the gauntlet's hardest catch. The Wonder Gate
+  arch centered at (5900, 400); ground ends at x=6000.
 - **Refs**: `visuals/03-key-art.png` (finale framing),
   `visuals/09-night-lofi.png` (audio mood for the outro flourish).
 
@@ -206,17 +333,18 @@ the east end (x > 6000), both handled by the `KILL_Y` respawn in
 - **Setup**: the boulder rests on the puzzle ground at x=2150; the rune
   plinth waits 250px east at x=2400; the vine gate at x=2550 blocks the path.
 - **Teach**: the Strength flower at x=1900 glows 250px before the boulder —
-  picking it up starts the HUD countdown ("Strength — 8.0s") and the boulder
-  pushes at 140 px/s instead of 2 px/s (`scripts/player.gd` strength gate);
-  a golden aura marks the change (aura polish is E2/E3).
+  picking it grants permanent Strength (no countdown — the HUD pill names
+  the active wonder) and the boulder pushes at 140 px/s instead of 2 px/s
+  (`scripts/player.gd` strength gate); a golden aura marks the change.
 - **Solve**: push the boulder east onto the plinth; once it settles
   (`scripts/plinth.gd`: boulder in group `boulder`, speed < 30), the plinth's
   rune glows and the gate slides up 90px over 0.8s with its collision off
   (`scripts/gate.gd`).
-- **Soft-reset**: a boulder shoved off the world respawns at its spawn
-  (`scripts/level.gd`); if the flower expires first, the boulder reverts to
-  weak-push and the single-use flower is gone — a known soft-lock risk, kept
-  small by the 250px spacing; flower respawn is a post-MVP decision.
+- **Soft-reset (structural, round 3)**: the old expiry soft-lock risk is
+  gone — Strength persists until swapped, and the Embers flower at 2900
+  sits beyond the Gatekeeper's gate, so a swap can never strand the
+  boulder; flowers regrow on death, and a boulder shoved off the world
+  respawns at its spawn (`scripts/level.gd`).
 - **Acceptance**: `tests/test_strength_puzzle.gd` stays green; the gate is
   100px tall vs a ≈68px jump apex — unjumpable, but the margin is thin, so E1
   pins it with a headless assertion (no alternate route east).
@@ -226,11 +354,11 @@ the east end (x > 6000), both handled by the `KILL_Y` respawn in
 - **Setup**: the Embers flower at x=2900; the thorn-vine gate at x=3150
   blocks the path; two torch stands and a record wait beyond it (x
   3270/3310/3350).
-- **Teach**: pick the crimson flower (~250px before the gate) for 8s of
-  Embers; **shoot** (input: F / gamepad right shoulder, the plan-gate
-  binding choice) fires
-  straight-flying fireballs at 420 px/s with a 1.2s lifetime (range ≈504px)
-  on the muzzle line y≈476 — gate and torches are all within range.
+- **Teach**: pick the crimson flower (~250px before the gate) for
+  permanent Embers; **shoot** (input: F / gamepad right shoulder, the
+  plan-gate binding choice) fires straight-flying fireballs at 420 px/s
+  with a 1.2s lifetime (range ≈504px) on the muzzle line y≈476 — gate and
+  torches are all within range.
 - **Solve**: a fireball burns the thorn gate open (all-or-nothing, collision
   off, 0.4s fade); walk through; light each torch with one fireball
   (idempotent). The record between the torches is the payoff — lighting both
@@ -238,84 +366,108 @@ the east end (x > 6000), both handled by the `KILL_Y` respawn in
   torch-payoff question deliberately: no extra unlock — "puzzle keys first,
   powers second" — and it makes the puzzle soft-lock-free by construction.*
 - **Soft-reset**: the burned gate stays burned and the record is reachable
-  on foot, so Embers expiring mid-puzzle can never block progression; unlit
-  torches are a missed flourish, nothing more.
+  on foot; unlit torches are a missed flourish, nothing more. Embers never
+  expires, so nothing here can expire mid-puzzle.
 - **Acceptance**: the Embers chain's headless tests (fireball, shoot, puzzle
-  assembly) print their PASS lines as they land per
-  `.opencode/plans/wonderland-embers/plan.md`; like the vine gate, the thorn
-  gate is 100px tall and has no alternate route (E1 pins it headless).
+  assembly) print their PASS lines; like the vine gate, the thorn gate is
+  100px tall and has no alternate route (E1 pins it headless).
 
 ### The Twin Gates (Embers → Strength, strictly sequential)
 
 - **Setup** (assembly at (4450, 0)): thorn gate at x=4500; boulder at 4650;
   rune plinth at 4850; vine gate at 4940.
 - **Teach**: the Embers flower (4380) and the Strength flower (4600) sit
-  before their gates in order; the HUD countdown shows which wonder is
-  live — picking the second overwrites the first
-  (`scripts/game_state.gd`), so the gate order forces the solve order.
+  before their gates in order; the HUD pill shows which wonder is live —
+  picking the second overwrites the first (`scripts/game_state.gd`), so
+  the gate order forces the solve order. **The swap is the tension**:
+  with permanent wonders the puzzle is about managing which wonder you
+  hold, not racing a clock.
 - **Solve**: burn the thorn gate (one fireball, all-or-nothing); push the
-  boulder 200px east onto the plinth inside the Strength window (≈1.6s of
-  pushing at 140 px/s); the plinth's rune glows and the vine gate slides
-  up (`scripts/gate.gd`).
-- **Soft-reset**: the thorn gate stays burned and the boulder respawns at
-  its spawn if shoved off the world (`scripts/level.gd`); the
-  flower-expiry risk profile matches the Gatekeeper's — kept small by
-  spacing (200px push, flowers near their gates). Flowers are single-use;
-  respawn stays a post-MVP decision.
+  boulder 200px east onto the plinth at 140 px/s; the plinth's rune glows
+  and the vine gate slides up (`scripts/gate.gd`).
+- **Soft-reset**: the thorn gate stays burned; the boulder respawns at its
+  spawn if shoved off the world (`scripts/level.gd`); flowers regrow on
+  death. No clock means no expiry risk at all — the only failure is
+  walking away with the wrong wonder, and both flowers regrow.
 - **Acceptance**: `tests/test_twin_gates.gd` prints its PASS line; both
   gates are pinned unjumpable in `tests/test_gates.gd` (MARGIN 25
   unchanged).
 
-### The Lantern Hollow (four torches, one vine gate)
+### The Lantern Hollow (four torches, one order, no timers)
 
 - **Setup** (assembly at (5000, 0)): torches at 5180/5290/5380/5510 —
   three on the ground, one on the hop-up platform (top 442); the vine
-  gate at 5570.
+  gate at 5570. Gold pips 1–4 mark the stands.
 - **Teach**: the Bloomstone Path lit torches as ambience; the Hollow makes
-  torches the key — four flames, four shots, and the platform torch asks
-  for a positioned hop-shot.
-- **Solve**: light all four torches (one fireball each, idempotent,
-  permanent); the assembly script counts the `lit` signals and raises the
-  vine gate when all four have fired.
-- **Soft-lock policy (deliberate)**: a wasted Embers window can never
-  hard-lock the hollow — a second Embers flower (5250) waits past the
-  first, and torches stay lit permanently so partial progress is never
-  lost. Flower respawn stays post-MVP.
+  torches the key — four flames, four shots, in west→east order, and the
+  platform torch asks for a positioned hop-shot.
+- **Solve**: light the torches in pip order (one fireball each); the fourth
+  opens the vine gate and freezes the chain. An out-of-order shot catches,
+  gutters within the same frame, snuffs every lit torch, and resets the
+  board. Zero clocks — pure event order.
+- **Soft-lock policy (deliberate)**: any wrong shot is recovered by
+  relighting from Torch1; Embers is permanent, and both flowers regrow on
+  death — the chain can never lock.
 - **Acceptance**: `tests/test_lantern_door.gd` prints its PASS line
-  (including the stray-shot assertions); the vine gate is pinned
-  unjumpable in `tests/test_gates.gd`.
+  (including the stray-shot assertions — (f) first, unchanged);
+  `tests/test_torch_chain.gd` pins the chain on a synthetic board; the
+  vine gate is pinned unjumpable in `tests/test_gates.gd`.
 
-## Wonder flower & collectible placements
+## Wonder flower, collectible & hazard placements
 
-| Pickup | Position | Zone | Status |
-| ------ | -------- | ---- | ------ |
+| Pickup / node | Position | Zone | Status |
+| ------------- | -------- | ---- | ------ |
 | Record1 | (400, 415) | 2 | exists |
 | Record2 | (620, 360) | 2 | exists |
 | Record3 | (850, 305) | 2 | exists |
 | Record5 | (1560, 460) | 3 | exists (E1) |
 | Record4 | (3310, 460) | 4 | exists (E6) |
-| Record6 | (4199, 291) | 6 | exists (round 2) |
+| Record6 | (4199, 291) | 6 | exists (round 2; moves onto Crumble1, round 3) |
 | Record7 | (5005, 460) | 7 | exists (round 2) |
 | Record8 | (5340, 412) | 8 | exists (round 2, on the platform) |
-| Record9 | (5700, 410) | 9 | exists (round 2, on the Perch) |
+| Record9 | (5820, 343) | 9 | round 3 (planned, on Crumble9; moves off the Perch) |
 | `StrengthFlower` | (1900, 464) | 3 | exists |
 | `EmbersFlower` | (2900, 464) | 4 | exists (E6) |
 | `EmbersFlower7` | (4380, 464) | 7 | exists (round 2) |
 | `StrengthFlower7` | (4600, 464) | 7 | exists (round 2) |
 | `EmbersFlower8a` | (5060, 464) | 8 | exists (round 2) |
 | `EmbersFlower8b` | (5250, 464) | 8 | exists (round 2) |
+| Checkpoint1 | (1050, 470) | 3 | round 3 (planned) |
+| Checkpoint2 | (2850, 470) | 4 | round 3 (planned) |
+| Checkpoint3 | (3650, 470) | 6 | round 3 (planned) |
+| Checkpoint4 | (4445, 470) | 7 | round 3 (planned) |
+| Checkpoint5 | (5020, 470) | 8 | round 3 (planned) |
+| Checkpoint6 | (5600, 470) | 9 | round 3 (planned) |
+| `Brambles1` (patch 60) | (1400, 490) → 1370–1430 | 3 | round 3 (planned) |
+| `Brambling1` (patrol 1150–1300) | (1225, 488) | 3 | round 3 (planned) |
+| `MeadowHop1` (140×20, top 440) | (1225, 450) | 3 | round 3 (planned) |
+| `MeadowHop2` (140×20, top 440) | (1700, 450) | 3 | round 3 (planned) |
+| `Brambles2` (patch 60) | (2990, 490) → 2960–3020 | 4 | round 3 (planned) |
+| `Brambling2` (patrol 2600–2720) | (2660, 488) | 4 | round 3 (planned) |
+| `Brambling3` (patrol 3380–3520) | (3450, 488) | 4 | round 3 (planned) |
+| `BloomstoneHop` (140×20, top 440) | (2700, 450) | 4 | round 3 (planned) |
+| `Ferry1` (amplitude (55,0), period 5) | (3983, 393) | 6 | round 3 (planned, replaces StepsP2) |
+| `Crumble1` (140×30, top 321) | (4199, 336) | 6 | round 3 (planned, replaces StepsP3) |
+| `Brambling4` (patrol 4315–4385) | (4350, 488) | 7 | round 3 (planned) |
+| `BrambleField` (patch 90) | (5705, 490) → 5660–5750 | 9 | round 3 (planned) |
+| `Brambling5` (patrol 5665–5745) | (5705, 488) | 9 | round 3 (planned) |
+| `GauntletElevator` (amplitude (0,26), period 5) | (5700, 428) | 9 | round 3 (planned) |
+| `Crumble9` (140×30, top 373) | (5830, 388) | 9 | round 3 (planned) |
+| `Perch` | — | 9 | removed in round 3 (planned) |
 
-Nine records total — all findable in one ~8–12 min run; the completion
-overlay reports "records x/9" (round 2 task 7 counts the total from the
-scene, so the scene stays the single source).
+Nine records total — all findable in one ~12–18 min run; the completion
+overlay reports "records x/9" (the scene stays the single source of the
+total). Wonder flowers regrow on death (round 3), so no placement is ever
+permanently missable.
 
 ## Completion criteria
 
 - **Level complete**: entering the Wonder Gate trigger (x≈5900, Zone 9)
   locks input and shows the completion overlay — run time, records x/9
   (total counted from the scene), and "Press R to restart" (epic E5; the
-  restart re-counts the total from the fresh scene). A run timer in
-  `scripts/game_state.gd` is E5 scope.
+  restart re-counts the total from the fresh scene). In round 3 the gate
+  band overlaps the finale ledge, so the trigger fires mid-sprint ON
+  Crumble9 at x≈5880 and the input lock settles Lumi aboard.
 - **All four gates are structural**: the only path east passes the
   Gatekeeper's vine gate (2550), the Bloomstone thorn gate (3150), the
   Twin Gates (thorn 4500, vine 4940), and the Lantern Hollow vine gate
@@ -323,17 +475,17 @@ scene, so the scene stays the single source).
   separate puzzle-state check is needed at completion (the known
   boulder-as-a-step sequence break stays post-MVP, EPICS.md backlog).
 - **Records are optional but tracked**: the overlay shows the count;
-  "9/9" is the 100% flourish; the Perch and platform records ask for the
-  two hardest hops in the level.
-- **Fall/respawn policy (MVP)**: keep today's single-spawn respawn
-  (`scripts/level.gd`, `KILL_Y`). There are no hazards and no death — a
-  fall off the west end respawns at `Spawn` (150, 484); the east end
-  (x > 6000) is unreachable past the full-height completion trigger.
-  Zone-entry soft checkpoints are **declared post-MVP** (EPICS.md
-  backlog). This honors the README's "no timers, no fail-state pressure":
-  the only cost of a fall is walking back — at most one re-climb on the
-  Steps.
-- **MVP exit**: completable start→end in ~8–12 min; all 9 records
+  "9/9" is the 100% flourish; the gauntlet ledge and the Hollow platform
+  ask for the two hardest catches in the level.
+- **Fall/respawn policy (round 3)**: hearts, hazards, and checkpoint
+  lanterns replace the old no-fail walk — kindly. The README's old "no
+  timers, no fail-state pressure" resolves on both axes: **zero clocks
+  anywhere** (wonders permanent, no torch timers, no countdowns — the
+  platform phases and crumble cycles are physics, not clocks), and the
+  fail-state pressure is the kind kind — dense lanterns, hearts refill on
+  every touch, one-heart falls, and deaths that never lose records, gate
+  progress, or torch progress. A mistake costs a moment, never the run.
+- **MVP exit**: completable start→end in ~12–18 min; all 9 records
   findable; every puzzle teachable without text; headless suite green
   with clean logs; style review vs `visuals/` passed with four-role
   sign-off (E7).
@@ -347,18 +499,20 @@ the soundscape (E4) layers the beats:
 | ---- | -------- | ----------- |
 | 1 | `visuals/01-gameplay.png`, `visuals/pass-1-storybook/05-world.png` | Music starts; birdsong bed; wind in grass |
 | 2 | `visuals/02-hero.png`, `visuals/01-gameplay.png` | Jump/land SFX; record chimes |
-| 3 | `visuals/05-puzzle-strength.png`, `visuals/pass-1-storybook/11-puzzle-strength.png` | Wonder flourish; boulder rumble; rune chime; gate creak |
-| 4 | `visuals/06-puzzle-embers.png`, `visuals/pass-1-storybook/06-puzzle-embers.png` | Fireball whoosh; flame crackle; record chime |
+| 3 | `visuals/05-puzzle-strength.png`, `visuals/pass-1-storybook/11-puzzle-strength.png` | Wonder flourish; boulder rumble; rune chime; gate creak; first hurt + critter pop cues |
+| 4 | `visuals/06-puzzle-embers.png`, `visuals/pass-1-storybook/06-puzzle-embers.png` | Fireball whoosh; flame crackle; record chime; checkpoint chime |
 | 5 | `visuals/pass-1-storybook/05-world.png` | Wind gusts ahead of the ascent (design intent, E4 review) |
-| 6 | `visuals/01-gameplay.png` (platform rhythm) | Closer footsteps on the Steps (design intent, E4 review) |
+| 6 | `visuals/01-gameplay.png` (platform rhythm) | Closer footsteps on the Steps; crumble shake reuses the rumble |
 | 7 | `visuals/06-puzzle-embers.png`, `visuals/05-puzzle-strength.png` | Whoosh + rumble as one sequential beat (existing cues) |
-| 8 | `visuals/09-night-lofi.png` (lantern glows) | Torch-light crackle cues (existing flame crackle, reused) |
+| 8 | `visuals/09-night-lofi.png` (lantern glows) | Torch-light crackle cues; the order-chain snuff gutters with the same crackle |
 | 9 | `visuals/03-key-art.png`, `visuals/09-night-lofi.png` | Completion flourish over the loop |
 
 Style notes: painterly rendering with soft gradients and visible brush
 texture (README Art Style); the fire palette follows
 `visuals/06-puzzle-embers.png` — crimson, dark orange, flame gold; UI stays
-minimal and rounded (HUD skin is E2).
+minimal and rounded (HUD skin is E2). Round 3's procedural cues (hurt,
+death, checkpoint chime, critter pop, mushroom boing) follow the same
+soft-never-shrill rule.
 
 ## Build notes
 
@@ -381,6 +535,16 @@ sixteen headless tests under `tests/`.
 
 **To build** (planned nodes by role — no files exist yet):
 
+- *Round 3* (per `.opencode/plans/wonderland-round-3/plan.md`): the hearts
+  system (HUD pill + damage/death flow in `scripts/game_state.gd` and
+  `scripts/player.gd`), permanent wonders (no expiry, no countdown), the
+  wayshrine checkpoint lanterns + fall-out respawn + wonder-flower
+  regrow, the Brambling enemy (stomp + fireball kills), the bramble patch
+  hazard, the moving platform (Ferry1, GauntletElevator), the crumbling
+  platform (Crumble1, Crumble9), the zone 3/4 hazard ramp, the order-chain
+  torch door, the Long Meadow gauntlet (Perch removed, Record9 moved), the
+  ambient forest pass, squash mushrooms and pushable pebbles, and the art
+  contract's round-3 addendum.
 - *Epic E2 art path* (user-gated, per the contract in
   `docs/art-asset-contract.md`): painted PNGs under `assets/` for Lumi,
   terrain, backdrop, and props — wired area by area with the code-drawn

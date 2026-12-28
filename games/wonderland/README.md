@@ -5,8 +5,9 @@
 
 ## Vision
 
-Wander through a cozy, painterly world at your own pace. No timers, no fail-state pressure —
-just you, a warm lofi soundtrack, and clever puzzles scattered along the way.
+Wander through a cozy, painterly world. No clocks anywhere — wander at your own pace. Hearts
+are few and lanterns are kind: a mistake costs a moment, never the run. Just you, a warm lofi
+soundtrack, and clever puzzles scattered along the way.
 Every puzzle is a little moment of "aha", every wonder you find changes how you see the path ahead.
 
 ## Gameplay
@@ -22,18 +23,18 @@ Every puzzle is a little moment of "aha", every wonder you find changes how you 
 - Optional side puzzles hide collectibles (sketchbook pages? cassette tapes? vinyl records 🎵) for 100% runs
 
 ### Wonders ✨
-Magical flower-like pickups that grant temporary abilities. Wonders are **puzzle keys first, powers second**:
+Magical flower-like pickups that grant lasting abilities. Wonders are **puzzle keys first, powers second**:
 
 | Wonder | Ability | Puzzle Use |
 |--------|---------|------------|
-| 💪 **Wonder of Strength** | Tremendous power for a short time | Push boulders, lift heavy gates, punch through cracked walls |
+| 💪 **Wonder of Strength** | Tremendous power | Push boulders, lift heavy gates, punch through cracked walls |
 | 🔥 **Wonder of Embers** | Shoot fireballs | Light torches, melt ice, burn thorny vines |
 | ❄️ **Wonder of Frost** | Freeze things in place | Create platforms from waterfalls, stop moving hazards |
 | 🌬️ **Wonder of Breeze** | Gusts of wind | Blow leaves, spin windmills, extend glides |
 
 *(More wonders to be dreamed up…)*
 
-The abilities are intentionally temporary — puzzles are designed around *when* and *where* you use a wonder, not twitchy combat.
+The abilities last until replaced, death, or restart — puzzles are designed around *which* wonder you hold and *where* you use it, not twitchy combat.
 
 ## Art Style
 
