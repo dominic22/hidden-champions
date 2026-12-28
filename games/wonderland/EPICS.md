@@ -183,6 +183,9 @@ soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
     loop (audio binaries allowed like PNGs).
   - Acceptance: Reviewer check — mix reads clearly on laptop speakers; full
     suite green.
+  - State: the procedural mix is balanced in code (music −3 dB, ambience
+    −8 dB, per-sample gains on every one-shot). The produced loop swap is
+    blocked until the produced audio file lands under `assets/`.
 
 ## E5 MVP loop gates
 
