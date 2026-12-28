@@ -153,7 +153,7 @@ Maps to README "Vertical slice".
     otherwise; the squash/fade death is shared by both verbs.
   - Acceptance: new `tests/test_brambling.gd` PASS (6 ok, incl. the stomp-kill
     and the rising-touch cases); `test_player_movement` stays 5 ok.
-- [ ] **Round-3 bramble patches** · owner: senior game developer · status: todo
+- [x] **Round-3 bramble patches** · owner: senior game developer · status: done
   - Scope: on-ground damage zones (`scripts/bramble_patch.gd`, group
     `hazard`, painterly bramble tangle with thorn spikes); no pits — ground
     stays continuous; the KILL_Y fall edges cost 1 heart and respawn at the
