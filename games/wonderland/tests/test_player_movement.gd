@@ -1,6 +1,7 @@
 extends SceneTree
 ## Headless gamefeel tests for the player controller.
-## Run: godot --headless --path games/wonderland --fixed-fps 60 -s res://tests/test_player_movement.gd
+## Run: godot --headless --path games/wonderland --fixed-fps 60
+##      -s res://tests/test_player_movement.gd
 ## Physics is stepped deterministically via `await physics_frame`.
 
 const GROUND_TOP := 250.0
