@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/gate.gd" id="1_gate"]
+
+[sub_resource type="RectangleShape2D" id="Rect_g"]
+size = Vector2(30, 100)
+
+[node name="Gate" type="StaticBody2D"]
+script = ExtResource("1_gate")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Rect_g")

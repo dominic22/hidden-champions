@@ -15,6 +15,10 @@ signal landed
 @export var coyote_time := 0.12
 @export var jump_buffer_time := 0.15
 @export var jump_cut_multiplier := 0.5
+@export var push_speed := 140.0
+@export var push_acceleration := 3000.0
+@export var weak_push_speed := 2.0
+@export var weak_push_acceleration := 30.0
 
 var facing := 1
 
@@ -60,9 +64,30 @@ func _physics_process(delta: float) -> void:
 		velocity.y *= jump_cut_multiplier
 
 	move_and_slide()
+	_push_rigid_bodies(delta)
 
 	# Facing flip and squash & stretch compose on the visual's scale.
 	_visual.scale = Vector2(facing * (1.0 - _squash * 0.6), 1.0 + _squash)
+
+
+func _push_rigid_bodies(delta: float) -> void:
+	# Godot 4's move_and_slide does not push rigid bodies — push explicitly.
+	for i in range(get_slide_collision_count()):
+		var col := get_slide_collision(i)
+		var other := col.get_collider()
+		if other is RigidBody2D and absf(col.get_normal().x) > 0.5:
+			_push_body(other, delta)
+
+
+func _push_body(body: RigidBody2D, delta: float) -> void:
+	if GameState.active_wonder == &"strength":
+		body.linear_velocity.x = move_toward(
+			body.linear_velocity.x, facing * push_speed, push_acceleration * delta
+		)
+	else:
+		body.linear_velocity.x = move_toward(
+			body.linear_velocity.x, facing * weak_push_speed, weak_push_acceleration * delta
+		)
 
 
 func _punch_squash(target: float) -> void:
