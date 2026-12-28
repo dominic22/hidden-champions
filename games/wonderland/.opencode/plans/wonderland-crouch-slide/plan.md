@@ -165,6 +165,16 @@ probed primitives.
    hit. Probed: no floor false-positive at rest, correct under a ceiling, clear
    after walking out. Areas don't collide by default, so bramble patches, hurt
    circles and records never block standing.
+   **Implementation note (found during task 2):** the probe's "no floor
+   false-positive at rest" holds only for bodies that *moved* into place —
+   move_and_slide's recovery leaves a body a safe-margin above the floor. A
+   body *placed* at exact contact (tests' `_settle` teleports) sits at depth 0,
+   and Godot 4.8's `intersect_shape` reports a depth-0 touch as a hit — the
+   floor then blocks every stand-up forever (task-2 checks (h)/(k) caught it).
+   Fix: the query rides `STAND_CLEARANCE = 0.01` px above the resting pose
+   (the honest "fits with a hundredth of a pixel to spare" reading, far under
+   every real obstacle margin — the 24 px ceiling's 8 px overlap and the
+   StepsP1 gap's 7 px spare are untouched).
 4. **Jump while ducked/sliding:** on a buffered jump while crouched, stand first —
    `_can_stand_up()` true → the shapes swap and the existing jump block fires
    normally (`velocity.y = jump_velocity` never touches `velocity.x`, so a
