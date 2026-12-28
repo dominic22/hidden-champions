@@ -1,0 +1,57 @@
+extends CharacterBody2D
+## Lumi — gamefeel-first player controller.
+## Tunables are exported so the jump can be polished in the editor.
+## Input is polled (never event-driven) so headless tests can drive it
+## with Input.action_press/action_release.
+
+signal jumped
+signal landed
+
+@export var run_speed := 230.0
+@export var acceleration := 1800.0
+@export var deceleration := 2200.0
+@export var gravity := 1500.0
+@export var jump_velocity := -450.0
+@export var coyote_time := 0.12
+@export var jump_buffer_time := 0.15
+@export var jump_cut_multiplier := 0.5
+
+var facing := 1
+
+var _coyote_timer := 0.0
+var _jump_buffer_timer := 0.0
+var _airborne := false
+
+
+func _physics_process(delta: float) -> void:
+	var axis := Input.get_axis(&"move_left", &"move_right")
+	if axis != 0.0:
+		velocity.x = move_toward(velocity.x, axis * run_speed, acceleration * delta)
+		facing = 1 if axis > 0.0 else -1
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, deceleration * delta)
+
+	if is_on_floor():
+		_coyote_timer = coyote_time
+		if _airborne:
+			_airborne = false
+			landed.emit()
+	else:
+		_airborne = true
+		_coyote_timer -= delta
+		velocity.y += gravity * delta
+
+	_jump_buffer_timer -= delta
+	if Input.is_action_just_pressed(&"jump"):
+		_jump_buffer_timer = jump_buffer_time
+
+	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
+		velocity.y = jump_velocity
+		_coyote_timer = 0.0
+		_jump_buffer_timer = 0.0
+		jumped.emit()
+
+	if Input.is_action_just_released(&"jump") and velocity.y < 0.0:
+		velocity.y *= jump_cut_multiplier
+
+	move_and_slide()
