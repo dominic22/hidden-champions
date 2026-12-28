@@ -21,6 +21,9 @@ var facing := 1
 var _coyote_timer := 0.0
 var _jump_buffer_timer := 0.0
 var _airborne := false
+var _squash := 0.0
+
+@onready var _visual: Node2D = $LumiVisual
 
 
 func _physics_process(delta: float) -> void:
@@ -36,6 +39,7 @@ func _physics_process(delta: float) -> void:
 		if _airborne:
 			_airborne = false
 			landed.emit()
+			_punch_squash(-0.35)
 	else:
 		_airborne = true
 		_coyote_timer -= delta
@@ -50,8 +54,19 @@ func _physics_process(delta: float) -> void:
 		_coyote_timer = 0.0
 		_jump_buffer_timer = 0.0
 		jumped.emit()
+		_punch_squash(0.25)
 
 	if Input.is_action_just_released(&"jump") and velocity.y < 0.0:
 		velocity.y *= jump_cut_multiplier
 
 	move_and_slide()
+
+	# Facing flip and squash & stretch compose on the visual's scale.
+	_visual.scale = Vector2(facing * (1.0 - _squash * 0.6), 1.0 + _squash)
+
+
+func _punch_squash(target: float) -> void:
+	# Stretch on jump (positive), squash on land (negative), then settle back.
+	var tw := create_tween()
+	tw.tween_property(self, ":_squash", target, 0.05)
+	tw.tween_property(self, ":_squash", 0.0, 0.15)

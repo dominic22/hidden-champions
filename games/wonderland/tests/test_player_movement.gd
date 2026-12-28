@@ -82,6 +82,22 @@ func _run() -> void:
 	await physics_frame
 	_check(player.velocity.y < 0.0, "(d) buffered jump fires on landing")
 
+	# (e) squash & stretch: the visual scale leaves 1:1 right after a jump.
+	var visual: Node2D = player.get_node("LumiVisual")
+	_settle(player, Vector2(100.0, GROUND_TOP - 16.0))
+	for i in range(20):
+		await physics_frame  # let any previous squash tween fully decay
+	var scale_before := visual.scale
+	Input.action_press("jump")
+	await physics_frame
+	await physics_frame
+	Input.action_release("jump")
+	await physics_frame
+	_check(
+		scale_before == Vector2.ONE and visual.scale != Vector2.ONE,
+		"(e) jump stretches the visual away from 1:1 scale"
+	)
+
 	if _failures == 0:
 		print("PLAYER MOVEMENT PASS")
 		quit(0)
