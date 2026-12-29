@@ -27,6 +27,7 @@ var _death_player: AudioStreamPlayer
 var _checkpoint_player: AudioStreamPlayer
 var _critter_player: AudioStreamPlayer
 var _boing_player: AudioStreamPlayer
+var _slide_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -88,6 +89,9 @@ func _ready() -> void:
 	_boing_player = AudioStreamPlayer.new()
 	_boing_player.stream = _build_sweep(180.0, 420.0, 0.12, 0.25)
 	add_child(_boing_player)
+	_slide_player = AudioStreamPlayer.new()
+	_slide_player.stream = _build_whoosh(0.4, 0.35)
+	add_child(_slide_player)
 
 
 func play_pickup() -> void:
@@ -152,6 +156,10 @@ func play_critter_pop() -> void:
 
 func play_boing() -> void:
 	_boing_player.play()
+
+
+func play_slide() -> void:
+	_slide_player.play()
 
 
 func _build_whoosh(duration: float, volume: float) -> AudioStreamWAV:

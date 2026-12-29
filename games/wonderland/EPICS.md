@@ -260,7 +260,7 @@ Maps to README "Vertical slice".
     (`tests/test_hills.gd`).
   - Acceptance: `test_hills` PASS (4 ok — walk-over tracking, cliff-not-floor,
     the flat-500 fallback seam, determinism), run 3×; full suite green.
-- [ ] **Round-5 chute roads** · owner: senior game developer · status: todo
+- [x] **Round-5 chute roads** · owner: senior game developer · status: done
   - Scope: the ice-slide feel as pure friction physics — player tunables
     `chute_acceleration` / `chute_max_speed` / `chute_steer`, the aboard flag
     off the floor collider's `is_chute(x)`, along-slope gain from the floor
@@ -742,7 +742,7 @@ soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
     tasks; flips when all four cues exist (the Brambling task).
   - Acceptance: full suite green; smoke clean; Reviewer check — the cues read
     softly, never shrill.
-- [ ] **Round-5 traversal cues** · owner: senior acoustic designer · status: todo
+- [x] **Round-5 traversal cues** · owner: senior acoustic designer · status: review
   - Scope: the round's traversal sounds — the chute hiss is ONE new stream
     (`play_slide` via the existing `_build_whoosh` builder), fired once on
     boarding; the bounce reuses `play_boing`, the vine grab reuses

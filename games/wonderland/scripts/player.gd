@@ -41,6 +41,9 @@ const STAND_CLEARANCE := 0.01
 @export var slide_entry_speed := 140.0
 @export var slide_friction := 300.0
 @export var slide_stop_speed := 40.0
+@export var chute_acceleration := 650.0
+@export var chute_max_speed := 430.0
+@export var chute_steer := 400.0
 
 var facing := 1
 var is_pushing := false
@@ -48,6 +51,9 @@ var is_crouched := false
 var is_sliding := false
 var is_dead := false
 
+var _aboard_chute := false
+var _chute_floor: HillTerrain
+var _chute_speed := 0.0
 var _coyote_timer := 0.0
 var _jump_buffer_timer := 0.0
 var _airborne := false
@@ -115,7 +121,32 @@ func _physics_process(delta: float) -> void:
 		if _can_stand_up():
 			_exit_crouch()
 	var axis := Input.get_axis(&"move_left", &"move_right")
-	if is_sliding:
+	if _aboard_chute and is_on_floor():
+		# The chute owns velocity while aboard. The ride speed is the
+		# branch's own along-slope state: the floor contact flattens the
+		# reported velocity back to the horizontal every frame (the
+		# up-direction slide inside move_and_slide), so a ride fed from
+		# `velocity` itself sinks cos-squared per frame and stalls —
+		# the state is authoritative instead, seeded once at boarding
+		# and emitted fresh each frame as a pure along-slope vector, so
+		# the motion itself tracks the face and the 1 px floor snap
+		# only ever covers the smoothstep curvature, never a flattened
+		# heading. Steering replaces the axis clamp (brake or boost,
+		# always reversible — and weaker than the slope, so walking up
+		# honestly loses, the ice read): the horizontal press folds
+		# onto the tangent by its downhill.x projection, the
+		# into-surface rest cancelled by the floor contact — exactly
+		# what the surface does to a horizontal push. The gain is the
+		# pure along-slope pull, and the cap bounds the ride in both
+		# directions so it cannot tunnel. The slide's friction never
+		# runs here — a momentum slide aboard compounds instead of
+		# decaying. Jump, coyote and jump-cut run untouched below.
+		var downhill := _downhill_tangent()
+		_chute_speed += axis * chute_steer * delta * downhill.x
+		_chute_speed += chute_acceleration * delta
+		_chute_speed = clampf(_chute_speed, -chute_max_speed, chute_max_speed)
+		velocity = downhill * _chute_speed
+	elif is_sliding:
 		# The slide owns velocity.x: pure friction toward a stop — no axis
 		# influence, no facing change mid-slide. Below the stop speed it
 		# settles into a duck (Down still held); by construction no timer.
@@ -175,6 +206,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y *= jump_cut_multiplier
 
 	move_and_slide()
+	_update_chute_aboard()
 	_push_rigid_bodies(delta)
 	_shoot_fireball(delta)
 
@@ -184,6 +216,55 @@ func _physics_process(delta: float) -> void:
 func _compose_visual_scale() -> void:
 	# Facing flip and squash & stretch compose on the visual's scale.
 	_visual.scale = Vector2(facing * (1.0 - _squash * 0.6), 1.0 + _squash)
+
+
+func _update_chute_aboard() -> void:
+	# The chute seam: aboard only while the floor itself is chute
+	# terrain — a hill whose chute span covers the capsule's x. Wall
+	# contacts never count; only a floor does. A fast tangent ride
+	# presses into the face so gently that move_and_slide records no
+	# slide collision at all (the floor snap alone keeps contact), so
+	# the floor hill is cached whenever a collision IS recorded and the
+	# flag latches to it while the floor holds — is_chute is re-answered
+	# at the live x every frame, so boarding and leaving the span both
+	# read the frame they happen; only leaving the floor (a jump, a
+	# walk-off, a knockback) drops the flag. It reflects the frame that
+	# just ended, so the aboard branch reads it one physics tick later —
+	# deterministic, no clock. Boarding fires the slide hiss exactly
+	# once.
+	if is_on_floor():
+		for i in range(get_slide_collision_count()):
+			var col := get_slide_collision(i)
+			if col.get_normal().y > -0.5:
+				continue
+			var hill := col.get_collider() as HillTerrain
+			if hill != null and hill.is_chute(global_position.x):
+				_chute_floor = hill
+				break
+	else:
+		_chute_floor = null
+	var aboard := _chute_floor != null and _chute_floor.is_chute(global_position.x)
+	if aboard and not _aboard_chute:
+		# The ride speed seeds from the momentum that boarded — a walk
+		# run-up, a slide, a landing — projected onto the face's
+		# downhill tangent, so entry speed compounds (the round-4
+		# read) and no stale ride ever leaks into the next one: every
+		# boarding re-seeds.
+		_chute_speed = velocity.dot(_downhill_tangent())
+		Audio.play_slide()
+	_aboard_chute = aboard
+
+
+func _downhill_tangent() -> Vector2:
+	# The floor normal rotated a quarter turn onto its tangent, flipped
+	# to the side that truly descends — the fixed rotation is the
+	# uphill tangent on west-facing faces, so the y sign decides. Only
+	# ever asked while a floor holds, so the normal is always valid.
+	var normal := get_floor_normal()
+	var downhill := Vector2(-normal.y, normal.x)
+	if downhill.y < 0.0:
+		downhill = -downhill
+	return downhill
 
 
 func _can_stand_up() -> bool:
@@ -324,9 +405,12 @@ func _start_death() -> void:
 func revive() -> void:
 	# The death cinematic's last step: input unlocks, i-frames clear, and
 	# the visual is fully opaque again. A death mid-slide can never leak
-	# the flag into the respawned run.
+	# the slide or chute flags into the respawned run.
 	is_dead = false
 	is_sliding = false
+	_aboard_chute = false
+	_chute_floor = null
+	_chute_speed = 0.0
 	_invuln_timer = 0.0
 	_visual.modulate.a = 1.0
 
