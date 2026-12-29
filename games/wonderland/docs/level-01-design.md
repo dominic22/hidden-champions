@@ -5,9 +5,14 @@
 > in `.opencode/plans/wonderland-embers/plan.md` (the "Bloomstone Path"), the
 > round-2 east extension (zones 6–9) follows
 > `.opencode/plans/wonderland-round-2/plan.md`, the round-3 difficulty and
-> density pass follows `.opencode/plans/wonderland-round-3/plan.md`, and the
+> density pass follows `.opencode/plans/wonderland-round-3/plan.md`, the
 > round-5 variety pass (zones 10–12 — hills, chutes, bounce flowers,
-> grab-vines) follows `.opencode/plans/wonderland-round-5/plan.md`.
+> grab-vines) follows `.opencode/plans/wonderland-round-5/plan.md` (its
+> unexecuted remainder rides round 6), and the round-6 dynamism pass — ONE
+> combined round adding pits & gaps, one-way leaf ledges, the
+> hopper/flyer/spitter critter trio, Strength-cracked walls, dew drops and
+> the reactive world in zone 13 — follows
+> `.opencode/plans/wonderland-round-6/plan.md`.
 > Placements use the live geometry of `scenes/levels/level_01.tscn` on branch
 > `add-wonderland`. Planned nodes are described by role — no file paths exist
 > for them yet.
@@ -44,7 +49,31 @@ finale. One honest supersession comes with the move: round 3 pinned
 completion firing ON Crumble9 (the gate band overlapped the ledge); the
 band no longer does, so that pin is superseded — the sprint exits the
 gauntlet east and completion fires on the flat run-out at x≈7530 (see
-Completion criteria).
+Completion criteria). *(Round 6 supersedes these numbers before they
+landed — the gate moves once, to (8340, 400), records 9 → 13; see the
+round-6 paragraph below.)*
+
+**Round 6 (the dynamism pass).** The 2026-12-29 playtest asks for "more
+elements — areas where the character can fall down, flowers, other block
+elements; look at what most jump and run games support; it must be much
+more dynamic." Round 6 answers as **ONE combined round** (user decision)
+that absorbs round 5's unexecuted remainder (chute roads, bounce flowers,
+grab-vines, the west mound, zones 10–12 + the Wonder Gate relocation, the
+ambient density extension, the art addendum) and adds the **eight new
+element families** recorded in EPICS: **pits & gaps** (round 3's "no
+pits" decision reversed by the user's 2026-12-29 decision — a fall costs
+1 heart and respawns at the last lantern, the existing KILL_Y flow),
+**one-way leaf ledges** (jump-through from below, drop-through via
+Down+Jump), the **hopper**, the **flyer** and the **spitter plant** (the
+critter trio — the Brambling's contract, both kill verbs everywhere),
+**Strength-cracked walls** (the README's unbuilt "punch through cracked
+walls"), **dew drops** (the coin-analog — trails of pickups that make
+the world sing), and the **reactive world** (grass parts, flowers nod,
+bushes burst, butterflies flee, fireflies gather). Everything new lands
+in a fresh east zone — **zone 13, The Sunken Hollow (7620…8400)** — plus
+an audited set of west placements (the mound, `Hopper2`, the dew
+trails), with the **Wonder Gate's final move to (8340, 400)** carrying
+all the completion churn once.
 
 **Two user decisions shape round 3.** Wonders are **permanent** — they last
 until replaced, death, or restart; there is no countdown anywhere. And **no
@@ -54,9 +83,14 @@ timers at all**: no torch burn-out, no clocks of any kind.
 the crumbling ledges' touch→shake→regen cycles are platforming physics, not
 countdown clocks — they stay, and no later pass "fixes" them. Round 5's
 additions ride the same ruling: the vine's sway is the moving platform's
-absolute-phase sine, and the chute's slide is friction — neither is a clock.
+absolute-phase sine, and the chute's slide is friction — neither is a
+clock. Round 6's additions ride it too: the hopper's pause→wind-up→hop
+and the spitter's wind-up→lob→settle are touch/phase-triggered state
+cycles (the crumbling-platform pattern), the flyer rides the
+absolute-phase sine idiom, and the reactive world's terms are pure
+per-frame functions — no countdowns anywhere.
 
-**Target playtime.** ~14–20 min for a first run, ~8–10 min on a repeat run.
+**Target playtime.** ~16–22 min for a first run, ~9–12 min on a repeat run.
 
 **Flow.** Wander east from a cozy meadow, hop up a petal grove, earn the
 Wonder of Strength to wake the Garden Gatekeeper, earn the Wonder of Embers
@@ -64,30 +98,47 @@ to burn through the Bloomstone Path, climb the Tinderwood ferry and its
 crumbling ledge, pass the Twin Gates' guarded approach, light the Lantern
 Hollow's torch chain in order, run the Long Meadow gauntlet, roll east over
 the meadow's hills and ride its gentle chute, bounce and vine-swing the
-optional canopy, ride the Long Chute down to its run-out, then step through
-the Wonder Gate to finish.
+optional canopy, ride the Long Chute down to its run-out, hop the Sunken
+Hollow's teaching pit, leaf-ledge its wide gap past the critter trio,
+punch the cracked wall for the dew hoard, then step through the Wonder Gate
+to finish.
 
 **How it's tested.**
 
-- Headless suite: the tests under `tests/` (twenty-five today; round 3
+- Headless suite: the tests under `tests/` (twenty-six today; round 3
   added `test_hearts.gd`, `test_checkpoints.gd`, `test_brambling.gd`,
   `test_brambles.gd`, `test_moving_platform.gd`, `test_crumbling.gd`,
   `test_torch_chain.gd`, `test_gauntlet.gd` — genuinely rewriting
   `test_traversal.gd` for the ferry route, `test_lantern_door.gd` for the
   order chain, and `test_wonder.gd`'s expiry check as the switching check;
-  round 4 added `test_crouch_slide.gd`), run as
+  round 4 added `test_crouch_slide.gd`, and round 5's landed hills task
+  added `test_hills.gd`), run as
   `-s res://tests/test_<topic>.gd` — PASS-line greps with
   `SCRIPT ERROR`/`ERROR:` excluded (headless exits 0 even on script errors).
-  Round 5 adds five more — `test_hills.gd`, `test_chute.gd`,
-  `test_bounce_flower.gd`, `test_grab_vine.gd`, `test_hill_country.gd`
-  (thirty at round end) — and genuinely rewrites `test_gauntlet.gd`'s (d)
-  (the sprint exits the gauntlet east onto the flat shelf, no completion),
-  `test_completion.gd` (the moved corridor and the 12-record totals),
-  `test_completion_trigger.gd` (the new teleport and east-edge bound),
-  `test_level_flow.gd` (the new placement pins and record count) and
-  `test_lumi_anim.gd` (+1 for the grab state). `test_player_movement.gd`'s
-  five pins stay: the chute and grab seams are floor- and input-gated,
-  dormant on ordinary ground.
+  Round 6 — ONE combined round absorbing round 5's remainder (user
+  decision) — adds twelve new suites (thirty-eight files at round end):
+  - `test_chute.gd` (round 5's remainder)
+  - `test_bounce_flower.gd` (round 5's remainder)
+  - `test_grab_vine.gd` (round 5's remainder)
+  - `test_hill_country.gd` (round 5's remainder)
+  - `test_pits.gd` (round 6)
+  - `test_one_way.gd` (round 6)
+  - `test_hopper.gd` (round 6)
+  - `test_flyer.gd` (round 6)
+  - `test_spitter.gd` (round 6)
+  - `test_cracked_wall.gd` (round 6)
+  - `test_dew_drops.gd` (round 6)
+  - `test_reactive_world.gd` (round 6)
+
+  The genuine rewrites all ride the Wonder Gate's single move to
+  (8340, 400): `test_gauntlet.gd`'s (d) (the sprint exits the gauntlet
+  east onto the flat shelf, no completion), `test_completion.gd` (the
+  moved corridor and the 13-record totals), `test_completion_trigger.gd`
+  (the new teleport and east-edge bound), `test_level_flow.gd` (the new
+  placement pins and record count) and `test_lumi_anim.gd` (+1 for the
+  grab state, 12 → 13). `test_player_movement.gd`'s five pins stay: the
+  chute, grab and leaf-ledge seams are floor- and input-gated, dormant on
+  ordinary ground.
 - By eye: side-by-side against the zone art refs below; final sign-off in
   epic E7 with all four senior roles.
 - Feel: the playtest checklist tracked in EPICS.md (E7).
@@ -107,7 +158,8 @@ the Wonder Gate to finish.
 | 9 | The Long Meadow | 5600…6000 | The gauntlet — the late-run challenge, no longer the finale (round 5) |
 | 10 | The Rolling Meadow | 6000…6640 | Rolling hills + the gentle teaching chute; the flower-required plateau and Record10 |
 | 11 | The Canopy Climb | 6640…7080 | The optional record route — bounce up, ride the vine, land the canopy (Record11) |
-| 12 | The Long Chute | 7080…7620 | The new finale — the big chute ride, the run-out, the Wonder Gate |
+| 12 | The Long Chute | 7080…7620 | The penultimate beat — the big chute ride, the run-out east (round 6 hands the finale to zone 13) |
+| 13 | The Sunken Hollow | 7620…8400 | The dynamism zone — the teaching pit, the leaf-ledge bridge over the wide gap, the critter trio, the cracked-wall dew nook, the Wonder Gate finale (round 6) |
 
 **Ground geometry (load-bearing).** The main ground of
 `scenes/levels/level_01.tscn` spans x −100…3100, top y=500; the Gatekeeper's
@@ -115,41 +167,59 @@ own puzzle ground spans 2100…2800 and the Bloomstone Path's spans 2700…3600,
 both at the same top. Round 2 added the `EastGround` (2500×120 at (4750, 560))
 spanning 3500…6000, overlapping the Bloomstone ground's last 100px at the
 same top. Round 5 extends east with `EastGround2` (hill_terrain,
-5900…7620), overlapping `EastGround`'s last 100 px flat-on-flat — every
-ground pair still overlaps; no exact abutment seam exists for the capsule
-to catch. Playable ground is x −100…7620. **Round 5's hills are additive** —
+5900…7620), overlapping `EastGround`'s last 100 px flat-on-flat, and
+round 6 adds `EastGround3` (hill_terrain, 7620…8400), overlapping
+`EastGround2`'s flat run-out flat-on-flat — every ground pair still
+overlaps; no exact abutment seam exists for the capsule to catch.
+Playable ground is x −100…8400. **Round 5's hills are additive** —
 mounds, plateaus and ridges sit ON the flat base as `hill_terrain` bodies
 built from const control-point profiles, so no pinned flat number moves:
-the one west addition is `MeadowMound` (1445–1615, crest 476 at 1530), the
-only genuinely free stretch in the west clearance audit (every other west
-stretch is pinned — the spawn shelf, all five critter patrols, the patch
-bands, the walk-under platforms, the fireball corridors, the
-checkpoint/heart teleports); east of the gauntlet the rolling `EastGround2`
-profile plus `MeadowPlateau`, the two canopy plateaus and `ChuteRidge`
-carry the variety. Ground stays continuous — **still no pits**: every
-hazard sits ON the ground, every fall lands on ground (valley dips stay
-≤ 8 px below 500 — gentle, never pit-feel). The only fall edges are the
-west end (x < −100) and the east end (x > 7620, unreachable past the
-full-height completion trigger at the gate band); both cost one heart and
-respawn at the last touched checkpoint lantern (see Hearts & checkpoints).
+the one west mound is `MeadowMound` (1445–1615, crest 476 at 1530), in the
+first of only two genuinely free west stretches — the other is 1770–1900,
+between `MeadowHop2`'s east edge and the StrengthFlower, `Hopper2`'s home
+(round 6; every other west stretch is pinned — the spawn shelf, the
+critter patrols, the patch bands, the walk-under platforms, the fireball
+corridors, the checkpoint/heart teleports); east of the gauntlet the
+rolling `EastGround2` profile plus `MeadowPlateau`, the two canopy
+plateaus and `ChuteRidge` carry the variety, and `EastGround3` carries
+the Hollow. **Round 6 reverses round 3's "no pits"** (the user's
+2026-12-29 playtest decision): the ground gains real fall-down holes —
+span-split terrain, not new bodies, so a pit fall is the existing KILL_Y
+flow (1 heart, respawn at the last lantern, never instant death). **No
+gap west of 7760** — carving the west would gamble every pinned corridor;
+the audit is the record: the only gaps are the Hollow's Gap A
+(7760–7830) and Gap B (7950–8080), the dressing scripts skip gap x's,
+`ground_top_at` clamps inside a gap to the west edge's top, and Gap B's
+leaf-ledge bridge keeps the level completable. The west end (x < −100)
+and the east end (x > 8400, unreachable past the full-height completion
+trigger at the gate band) remain fall edges; every fall — pit or edge —
+costs one heart and respawns at the last touched checkpoint lantern
+(see Hearts & checkpoints).
 
 ## Hearts, checkpoints & hazards (round 3)
 
 - **Hearts**: Lumi has 3. The HUD shows a "Hearts: 3" rounded pill beside
   the records pill (text, not glyphs — the ♥ glyph is a default-font
-  coverage risk on the web path). Damage sources: bramble patches, the
-  Brambling's touch, and fall-outs.
+  coverage risk on the web path). Damage sources: bramble patches, critter
+  contact (the Brambling — plus, in round 6, the hopper, the flyer and the
+  spitter plant), the spitter's spore shots (round 6), and fall-outs
+  (edges and pits alike).
 - **Damage**: one heart lost, 1.0 s of i-frames, and a knockback away from
   the damage source (`scripts/player.gd` — no movement-tuning changes; the
   pinned movement tests stay untouched).
 - **Death**: at 0 hearts, the death sequence (fade + respawn) restores
   Lumi at the last touched lantern with 3 hearts. Dying is the full reset
-  — intended; it costs a moment, never progress: records, gate progress,
-  and torch progress all survive death.
-- **Checkpoint lanterns**: nine wayshrine lanterns — an unlit post lantern
-  that blooms warm on touch — placed eastward along the run (six through
-  round 4; round 5 adds Checkpoint7/8/9 east of the gauntlet, each on a
-  flat shelf so the post's ground contact reads true). Touching one
+  — intended; it costs a moment, never progress: records, dew tallies,
+  gate progress, and torch progress all survive death — and a shattered
+  cracked wall stays shattered (round 6).
+- **Checkpoint lanterns**: eleven wayshrine lanterns — an unlit post
+  lantern that blooms warm on touch — placed eastward along the run (six
+  through round 4; round 5's Checkpoint7/8/9 east of the gauntlet, each
+  on a flat shelf so the post's ground contact reads true; round 6's
+  Checkpoint10/11 flanking the Sunken Hollow's gaps, their respawn
+  markers on solid ground — 10's at 7611 on the chute run-out west of
+  Gap A, 11's at 8091 east of Gap B's lip — so both respawn walks
+  re-touch their lanterns). Touching one
   refills hearts and moves the respawn point (only eastward — re-touching
   an earlier lantern never moves it back). Fall-outs (KILL_Y) cost one
   heart and respawn at the last touched lantern, or at the spawn if none
@@ -184,12 +254,17 @@ respawn at the last touched checkpoint lantern (see Hearts & checkpoints).
 
 The enemy/patch distribution is honest about the pinned headless corridors:
 the Hollow's torch flight lanes and the completion corridor (5770–5900
-through round 4; round 5 moves it east with the Wonder Gate — the flat
-7470–7620) are structurally critter-free; late-ramp difficulty grows
-through precision, the order chain, and the gauntlet rather than enemy
-count. Round 5 adds no enemies or hazards anywhere (the plan gate settled
-it): zones 10–12's variety is terrain and traversal — the hills, the
-chutes, the bounce flower and the vine — and the new finale stays chill.
+through round 4; round 6 moves it east with the Wonder Gate — the Sunken
+Hollow's flat 8270–8400) are structurally critter-free; late-ramp
+difficulty grows through precision, the order chain, and the gauntlet
+rather than enemy count. Round 5 adds no enemies or hazards anywhere (the
+plan gate settled it): zones 10–12's variety is terrain and traversal —
+the hills, the chutes, the bounce flower and the vine. **Round 6 is the
+dynamism pass** — the pits, the critter trio and the spore shots live in
+zone 13's fresh ground, the west gains only the audited set (`Hopper2`
+plus dew trails — Area2D pickups that cannot alter a trajectory), every
+new hazard costs exactly one heart (never instant death), and the
+completion corridor stays structurally free.
 
 ## Crouch & slide (round 4)
 
@@ -294,6 +369,111 @@ randomness (the house rule).
   row lands, with a code-drawn hands-up hang. Vine grab reuses
   `play_creak`; the release plays the existing jump cue.
 
+## Pits, ledges, critters, walls & dew (round 6)
+
+Round 6's eight families, debuting in zone 13 — same house rules as every
+round: const geometry, absolute phases, physics-tick state cycles,
+position-locked hashes; zero clocks, zero per-frame randomness.
+
+- **Pits & gaps (span-split terrain, not new bodies).**
+  `scripts/hill_terrain.gd` gains `gaps` (local x pairs, node-anchored
+  like `chute_spans`): the collision builder splits the profile span at
+  the gaps and emits one closed `ConcavePolygonShape2D` per sub-span,
+  each descending below its top — the gap between sub-spans is open to
+  KILL_Y, so a fall is the existing flow (1 heart + lantern respawn,
+  never instant death; `play_fall_wind` — a whoosh-builder reuse — is
+  the fall's new cue, fired in `fall_out()`).
+  `scripts/terrain_profile.gd` gains the world-x gap rows with
+  `is_gap(x)` and a static seam; `ground_top_at` clamps inside a gap to
+  the west edge's top; the three dressing scripts (grass, trees, flora)
+  each skip elements whose base x falls inside a gap. The painterly
+  slope rendering builds one ribbon per sub-span — paint ≡ collision,
+  no ribbon painted across a gap mouth (the FOOT_EXTEND drape hangs
+  over the lips deliberately, the grass-overhang idiom) — and the 90°
+  end faces get the saturated flank treatment plus `EARTH_SHADOW` depth
+  strata below the lips: the pit walls, within the established terrain
+  language.
+- **One-way leaf ledges** (`scripts/leaf_ledge.gd` +
+  `scenes/platforms/leaf_ledge.tscn`): a StaticBody2D whose top-face
+  shape carries `one_way_collision` — jump up through from below, land
+  from above, walk in through its side. **Drop-through is Down+Jump
+  while standing on one**: a floor-collider flag (the chute seam's
+  pattern) plus one branch in the buffered-jump block — the ledge's
+  shape disables and re-arms after a 0.25 s physics-tick state cycle
+  (the crumbling pattern, never a clock), and the jump is consumed (no
+  delayed surprise — the round-4 precedent). On ordinary ground the
+  round-4 chord stands unchanged: Down+Jump is stand-and-jump, Down
+  alone always ducks. The look rides the grove platforms' painterly
+  language with a drawn leaf-lip row (position-locked hashes);
+  fireballs pass — nothing about a ledge is torch or critter.
+- **The critter trio — the Brambling's contract, not its file.** Each
+  new critter joins group `critter`, implements `die()` (the squash/fade
+  pop, `play_critter_pop`, shapes off) and `reset()` (revive at spawn
+  for the death flow), and carries a Hurt Area2D poll with the geometric
+  stomp read (falling AND the capsule bottom above the centerline →
+  `die()` + stomp bounce, no heart lost); contact damage otherwise
+  (i-frames apply). The fireball routing (`scripts/fireball.gd`) and
+  the level's `_reset_critters()` work unchanged.
+  - **Hopper** (`scripts/hopper.gd`, CharacterBody2D): a
+    pause→wind-up(squash)→hop state cycle on physics ticks from the
+    spawn/reset frame — hop impulse toward the patrol direction, gravity
+    lands it, `hop_half` bounds flip the direction (it can never hop
+    into a pit); the landing thud reuses `play_footstep`.
+  - **Flyer** (`scripts/flyer.gd`, AnimatableBody2D — a physics body
+    precisely so the fireball's `body_entered` sees it): the
+    absolute-phase sine path verbatim from the moving-platform idiom
+    (public `origin`, `amplitude`, `period`), positioned analytically
+    every physics frame; stompable at its dips, fireball-killable
+    anytime.
+  - **Spitter plant** (`scripts/spitter_plant.gd`, StaticBody2D):
+    stationary, proximity-gated — the wind-up (0.5 s squash)→lob→settle
+    (0.8 s) cycle runs only while the player is inside its
+    `trigger_band`, re-arming on the next tick if the player stays (the
+    crumbling pattern, no countdown). The wind-up reuses `play_creak`,
+    the lob `play_fireball`. The **spore shot**
+    (`scripts/spore_shot.gd`, an Area2D): a deterministic parabola read
+    at the lob tick (velocity toward the player's x, vy −300, gravity
+    1500), 1-heart contact damage, despawn on solid contact; NOT
+    torch-group, so fireballs pass shots — kill the source.
+- **Strength-cracked walls** (`scripts/cracked_wall.gd` +
+  `scenes/props/cracked_wall.tscn`, StaticBody2D + a Touch Area2D — the
+  crumbling pattern): blocks like a wall and deals no damage — it is
+  not a hazard. It shatters — shapes off, a deterministic
+  dust-puff-style shatter on position-locked hashes, `play_rumble` — on
+  player contact while Strength is active, or on boulder contact while
+  Strength is active (the pushed-boulder momentum welcome). The break
+  costs no heart; a broken wall stays broken — death never restores it
+  ("costs a moment, never progress"); the restart's scene reload does.
+  Fireballs are spent against it but never crack it: **Strength is the
+  only key** — the README's "punch through cracked walls".
+- **Dew drops** (`scripts/dew_drop.gd` +
+  `scenes/collectibles/dew_drop.tscn`, Area2D r-8, group `dew`, a
+  phase-locked bob): pickup → `GameState.collect_dew()` + `play_dew` (a
+  chime-builder reuse, the world-sings flourish family) + a sparkle +
+  `queue_free`. **Hearts are NOT restored; records stay the completion
+  collectible; drops are gone until restart** — the death flow never
+  regrows them (no snapshot), while the counter survives death the way
+  records do; `reset_run()` clears it. Trails are laid out by
+  `scripts/dew_trail.gd` — one Node2D per trail placing its drops along
+  a straight or arc run from exported params at `_ready` (the table
+  under Placements). The **HUD dew pill** is a new self-syncing
+  `scripts/dew_pill.gd` Control under the HUD node in
+  `scenes/main.tscn` — a small rounded capsule in the status cluster
+  under the hearts row, auto-faded by hud.gd's existing
+  fade-all-children-on-completion loop (`scripts/hud.gd` is never
+  edited).
+- **The reactive world (presentation-only, the signature feel).** Five
+  behaviors, all deterministic and stateless-per-frame where possible:
+  grass blades **part** by distance (a pure bend-by-distance function of
+  the player's x); landing near flowers **nods** them (a scale tween on
+  the player's `landed` signal — `wonder_flower.gd` and
+  `bounce_flower.gd` join group `flower`); walking through bushes
+  **bursts** a petal puff (touch-triggered re-arm; petal directions on
+  position-locked hashes, never `randf`); butterflies **flee** the
+  approach (a repulsion term); the Hollow's fireflies **gather** at lit
+  checkpoint lanterns (an attraction term; the lit set is observable).
+  No gameplay state changes anywhere.
+
 ## Zone details
 
 ### Zone 1 — Intro Meadow (x −100…320)
@@ -337,12 +517,18 @@ randomness (the house rule).
   stretch (between Brambles1's east edge 1430 and MeadowHop2's west edge
   1630), clears both MeadowHop walk-unders by ≥ 15 px, and Record5's
   pickup circle still clears the raised east face (capsule 449–481 vs
-  the record's 450–470 circle).
+  the record's 450–470 circle). Round 6 adds the second free stretch's
+  lone west critter: `Hopper2` (1830, 488; `hop_half` 30 → hop bounds
+  1800–1860) — its hurt reach stays clear of the pinned checkpoint-test
+  teleport at 1900 (26 px) and 30 px east of `MeadowHop2`'s east edge
+  1770, teaching the hopper's wind-up read on safe ground long before
+  the Hollow's trio.
 - **Beats**: a relaxed run — then the golden Strength flower pulls the eye;
   the boulder, plinth, and vine gate compose the puzzle picture. The first
   critter teaches the stomp before any flower is in hand.
 - **Placements**: `Checkpoint1` at (1050, 470); Record5 at (1560, 460)
-  mid-run; the `StrengthFlower` at (1900, 464); the boulder at (2150, 484);
+  mid-run; `Hopper2` at (1830, 488), hopping bounds 1800–1860 (round 6);
+  the `StrengthFlower` at (1900, 464); the boulder at (2150, 484);
   the rune plinth at (2400, 490); the vine gate at (2550, 450).
 - **Refs**: `visuals/05-puzzle-strength.png`,
   `visuals/pass-1-storybook/11-puzzle-strength.png`.
@@ -502,20 +688,22 @@ randomness (the house rule).
   → sprint to Record9 → drop east onto the flat exit shelf (zone 10's
   opening). Round 3 pinned the completion ON the ledge — the gate band
   (5880–5920) overlapped Crumble9's east tip, the trigger fired mid-sprint
-  at x≈5880 and the input lock settled Lumi aboard. **Round 5 supersedes
-  that pin**: the Wonder Gate moved east to make room for zones 10–12,
-  the new band (7520–7560) no longer overlaps the ledge, and the sprint
-  now EXITS the gauntlet east onto the flat shelf with no completion
-  (`test_gauntlet.gd` (d) re-pins the exit) — the new finale is the Long
-  Chute's ride and run-out (zone 12). The brave ground route through the
+  at x≈5880 and the input lock settled Lumi aboard. **Round 5's plan
+  supersedes that pin** (the gate band moves off the ledge, so the sprint
+  EXITS the gauntlet east onto the flat shelf with no completion —
+  `test_gauntlet.gd` (d) re-pins the exit), and **round 6 retargets the
+  move before it landed**: the Wonder Gate moves ONCE, from (5900, 400)
+  to (8340, 400) in zone 13, and the finale is the Sunken Hollow's
+  gap-and-ledge run-out. The brave ground route through the
   field costs hearts — the chain above it is the reliable no-damage
   route.
 - **Placements**: `Checkpoint6` at (5600, 470) between the open lantern
   gate and the elevator column; Record9 at (5820, 343) mid-ledge — the
   100% flourish asks for the gauntlet's hardest catch. The Wonder Gate
-  arch that closed the zone at (5900, 400) **moves east in round 5** — it
-  now centers at (7540, 400) in zone 12 (band 7520–7560); the ground
-  continues flat east to 7620.
+  arch that closed the zone at (5900, 400) **moves east in round 6**
+  (superseding round 5's planned (7540, 400) before it landed) — it now
+  centers at (8340, 400) in zone 13 (band 8320–8360); the ground
+  continues east through zones 10–13 to 8400.
 - **Refs**: `visuals/03-key-art.png` (the gauntlet's framing),
   `visuals/09-night-lofi.png`.
 
@@ -570,23 +758,78 @@ randomness (the house rule).
 
 ### Zone 12 — The Long Chute (x 7080…7620)
 
-- **Layout**: the new finale. `ChuteRidge` (7180–7470, additive over the
+- **Layout**: the penultimate beat since round 6 moved the finale east.
+  `ChuteRidge` (7180–7470, additive over the
   flat base): a ~33° walkable west face (7180→7290) up to the crest 430,
   a flat boarding shelf (7290–7310, top 430), then the chute east face
   7310→7470 — 70 px over 160 px ≈ 24°, `chute_spans [(7310, 7470)]` —
   the big slide; the run-out east of its foot is flat 7470–7620.
 - **Beats**: walk up the west face, board from rest, ride: the cap (430)
   bounds the exit, Record12 sweeps mid-ride, and the run-out sprint
-  crosses the Wonder Gate band — completion fires on the flat at
-  x≈7530. The completion corridor (7470–7620) is hazard-, critter- and
-  flower-free by construction; the chute's foot (7470) is its west wall.
+  hands off to the Hollow's first lantern. Round 5 planned completion
+  here on the flat at x≈7530; **round 6 supersedes that pin** — the
+  Wonder Gate moves on to (8340, 400) in zone 13, and this run-out is
+  the approach, not the finale (the supersession is recorded the way
+  round 3 recorded the Perch's removal — see Completion criteria).
 - **Placements**: `Checkpoint9` (7110, 470) on the flat before the west
   face; `Record12` (7445, 460) over the chute's lower face — swept
-  mid-ride, deliberately WEST of the corridor teleport (7480) so the
-  pinned completion run never sweeps it; the `WonderGate` arch centered
-  at (7540, 400), trigger band 7520–7560.
+  mid-ride.
 - **Refs**: `visuals/03-key-art.png` (finale framing),
   `visuals/01-gameplay.png`.
+
+### Zone 13 — The Sunken Hollow (x 7620…8400)
+
+Round 6's dynamism zone — every new family's debut, every number audited
+against the pinned corridors (the only pins east of 6000 are this round's
+own).
+
+- **Layout**: `EastGround3` (hill_terrain) at (7620, 500), overlapping
+  `EastGround2`'s flat run-out flat-on-flat — local profile rows (0,0),
+  (140,0), (210,0), (330,0), (460,0), (780,0); `gaps = [(140, 210),
+  (330, 460)]` → world: flat 7620–7760, **Gap A 7760–7830** (70 wide —
+  flat-jumpable, the teaching pit), flat 7830–7950, **Gap B 7950–8080**
+  (130 wide — bridge-only), flat 8080–8400. The Hollow's drama is the
+  gaps, not the hills — the ground is otherwise flat.
+- **Beats**: the chute's run-out reaches `Checkpoint10` (7645, 470;
+  marker 7611, on the run-out's solid ground), then `Hopper1` (7712,
+  488; `hop_half` 22 → bounds 7690–7734, r-16 hurt reach 7674–7750 —
+  11 px east of the lantern's trigger edge 7663, 10 px west of the Gap
+  A lip) teaches the hopper's wind-up read on safe ground. **Gap A**
+  teaches the pit itself: 70 px sits inside the flat-jump band (≤ ~99),
+  so the full-speed hop clears it — and a fall costs 1 heart, respawning
+  at the lantern (the kind kind of stakes). **Spitter1** (7890, 488;
+  `trigger_band` 110 → 7780–8000, its east edge 270 px west of the
+  corridor) lobs spore shots across the flat between the gaps — stomp
+  it, shoot it, or time the runs. **Gap B** is the bridge beat:
+  `LeafLedge1` (8025, 461; 70×12 → top 455, span 7990–8060) — west lip
+  7950 → ledge west edge 7990 (a 40 px gap, 45 rise — comfortable),
+  ledge east edge 8060 → east lip 8080 (20 px, descending) — with
+  `Flyer1` (origin (8015, 405); amplitude (55, 30), period 4.2 → lane
+  x 7960–8070, y 375–435) riding the crossing: its dip grazes 12 px
+  over a ledge-walker's head — the timing threat, stompable from the
+  ledge at the dip. **Record13 (8035, 415)** is swept by the crossing
+  hop — on the critical bridge, never missable. East of the gap,
+  `Checkpoint11` (8125, 470; marker 8091, 11 px east of the lip) rests
+  the player before the nook: `StoneShelf` (a StaticBody2D, 110×20 at
+  (8190, 450) → x 8135–8245, top 440, bottom 460 — the 8 px walk-under
+  precedent; a rise-60 jump-up, fair-and-tense) with **`CrackedWall1`**
+  (20×80 at (8190, 400) → x 8180–8200, y 360–440) standing mid-shelf —
+  both approaches hit it, so the east pocket (8200–8245) is
+  Strength-sealed. The pocket holds the **dew hoard** (3 drops at y
+  428, 3 at y 410) and nothing else — dew is the showcase; records stay
+  findable in one run. `StrengthFlower13` (8255, 464), east of the
+  shelf, is the nook's key — its pickup circle's east edge (8267)
+  stays 3 px west of the completion corridor. The corridor flat
+  8270–8400 is hazard-, critter- and flower-free by construction; the
+  Wonder Gate waits at its east end (see Completion criteria).
+- **Placements**: `Checkpoint10` (7645, 470); `Hopper1` (7712, 488);
+  `Spitter1` (7890, 488); `LeafLedge1` (8025, 461); `Flyer1` (origin
+  (8015, 405), amplitude (55, 30), period 4.2); `Record13` (8035, 415);
+  `Checkpoint11` (8125, 470); `StoneShelf` (110×20 at (8190, 450));
+  `CrackedWall1` (20×80 at (8190, 400)); the dew-hoard trail (6 drops,
+  8200–8245); `StrengthFlower13` (8255, 464); `WonderGate` (8340, 400).
+- **Refs**: `visuals/01-gameplay.png`,
+  `visuals/pass-1-storybook/05-world.png`.
 
 ## Puzzle specs
 
@@ -732,57 +975,113 @@ randomness (the house rule).
 | `Checkpoint9` | (7110, 470) | 12 | round 5 (planned) |
 | `ChuteRidge` (hill_terrain, additive; profile 7180:500 → 7290:430 → 7310:430 → 7470:500; `chute_spans [(7310, 7470)]`) | span 7180–7470, crest (7290, 430) | 12 | round 5 (planned) |
 | `Record12` | (7445, 460) | 12 | round 5 (planned) |
-| `WonderGate` (moves from (5900, 400); band 7520–7560, corridor teleport (7480, 484)) | (7540, 400) | 12 | round 5 (planned, moves) |
+| `Hopper2` (hop_half 30 → bounds 1800–1860; r-16 hurt reach 1784–1876, 26 px clear of the checkpoints-test teleport at its east) | (1830, 488) | 3 | round 6 (planned; 30 px east of MeadowHop2's east edge 1770) |
+| `EastGround3` (hill_terrain at (7620, 500); profile rows (0,0) (140,0) (210,0) (330,0) (460,0) (780,0); `gaps [(140, 210), (330, 460)]` → Gap A 7760–7830 (70, flat-jumpable), Gap B 7950–8080 (130, bridge-only)) | span 7620–8400 | 13 | round 6 (planned) |
+| `Checkpoint10` (respawn marker 7611, on the chute run-out west of Gap A) | (7645, 470) | 13 | round 6 (planned) |
+| `Hopper1` (hop_half 22 → bounds 7690–7734, r-16 hurt reach 7674–7750) | (7712, 488) | 13 | round 6 (planned) |
+| `Spitter1` (trigger_band 110 → 7780–8000) | (7890, 488) | 13 | round 6 (planned) |
+| `LeafLedge1` (70×12 one-way → top 455, span 7990–8060; the Gap B bridge) | (8025, 461) | 13 | round 6 (planned) |
+| `Flyer1` (amplitude (55, 30), period 4.2 → lane x 7960–8070, y 375–435) | origin (8015, 405) | 13 | round 6 (planned) |
+| `Record13` | (8035, 415) | 13 | round 6 (planned, on the critical bridge) |
+| `Checkpoint11` (respawn marker 8091, 11 px east of the Gap B lip) | (8125, 470) | 13 | round 6 (planned) |
+| `StoneShelf` (StaticBody2D 110×20 → x 8135–8245, top 440, bottom 460) | (8190, 450) | 13 | round 6 (planned) |
+| `CrackedWall1` (20×80 → x 8180–8200, y 360–440; Strength the only key, stays broken through death) | (8190, 400) | 13 | round 6 (planned) |
+| `DewHoard13` (the pocket's hoard — 3 drops at y 428, 3 at y 410) | 8200–8245 | 13 | round 6 (planned, Strength-sealed) |
+| `StrengthFlower13` (pickup circle's east edge 8267 — 3 px west of the corridor) | (8255, 464) | 13 | round 6 (planned) |
+| `WonderGate` (moves from (5900, 400) — past round 5's pinned (7540, 400), superseded before it landed; band 8320–8360, corridor teleport (8280, 484), east-edge bound < 8390) | (8340, 400) | 13 | round 6 (planned, moves once) |
 
-Twelve records total — all findable in one ~14–20 min run; the completion
-overlay reports "records x/12" (the scene stays the single source of the
-total). Wonder flowers regrow on death (round 3), so no placement is ever
-permanently missable.
+Thirteen records total — all findable in one ~16–22 min run (Record13 sits on
+the critical bridge hop, never missable); the completion overlay reports
+"records x/13" (the scene stays the single source of the total). Wonder
+flowers regrow on death (round 3), so no flower placement is ever
+permanently missable — and dew drops never regrow (round 6: gone until
+restart; the tally survives death like the records count), so the dew pill
+is a per-run flourish, never a completion gate.
+
+### Dew trails (round 6)
+
+`scripts/dew_trail.gd` lays out its drops along a straight run or an arc
+from exported params at `_ready` — one scene node per trail, not dozens of
+pins. Walk-swept drops sit at y ≈ 478 (inside the standing capsule's
+sweep); hop-swept arcs ride the natural jump/bounce parabolas above; the
+hill-following trails track `ground_top_at(x) − 22`. **No trail enters a
+gate band or the Hollow's torch flight lanes** — drops are Area2D pickups,
+collision-free, so a trail can never alter a trajectory.
+
+| Trail | Zone | Run / arc | Shape & params |
+| ----- | ---- | --------- | -------------- |
+| `DewTrailSpawn` | 1 | the spawn meadow run, x −60…280 | straight run, 6 drops, walk-swept y ≈ 478 |
+| `DewTrailGrove1` | 2 | the first grove hop, x 340–450 | arc, 4 drops, apex y ≈ 445 |
+| `DewTrailGrove2` | 2 | the second ascent, x 560–670 | arc, 4 drops, apex y ≈ 390 |
+| `DewTrailGrove3` | 2 | the third ascent, x 790–900 | arc, 4 drops, apex y ≈ 335 |
+| `DewTrailMound` | 3 | the mound's crest run, x 1445–1615 | straight run, 7 drops, walk-swept `ground_top_at(x) − 22` (crest drops at y ≈ 454) |
+| `DewTrailBrambles2` | 4 | the Brambles2 jump-over, x 2945–3035 | arc, 4 drops, apex y ≈ 450 |
+| `DewTrailSteps` | 6 | the StepsP1 catch, x 3700–3800 | arc, 4 drops, apex y ≈ 415 |
+| `DewTrailHollow8` | 8 | the hop up to the platform torch, x 5280–5360 | arc, 4 drops, apex y ≈ 420 (above the y≈476 torch flight lanes) |
+| `DewTrailField9` | 9 | the BrambleField jump-over, x 5640–5770 | arc, 5 drops, apex y ≈ 445 |
+| `DewTrailPlateau10` | 10 | the bounce up to MeadowPlateau, x 6400–6510 | arc, 5 drops, apex y ≈ 365 (the −650 launch parabola) |
+| `DewTrailCanopy11` | 11 | the vine release onto CanopyPlateau2, x 6935–7020 | arc, 4 drops, apex y ≈ 345 |
+| `DewTrailChute12` | 12 | the Long Chute ride, x 7310–7470 | straight run, 6 drops, ride-swept `ground_top_at(x) − 22` |
+| `DewTrailGapA` | 13 | Gap A's full-speed hop, x 7760–7830 | parabola arc, 4 drops, apex y ≈ 440 |
+| `DewTrailLedge` | 13 | the leaf-ledge bridge, x 7995–8055 | straight run, 4 drops, walk-swept y ≈ 433 (ledge top 455 − 22) |
+
+The cracked-wall pocket's hoard (`DewHoard13` in the placements table) is
+the trail family's showcase — the one trail that is itself the reward.
 
 ## Completion criteria
 
-- **Level complete**: entering the Wonder Gate trigger (x≈7540, Zone 12)
-  locks input and shows the completion overlay — run time, records x/12
+- **Level complete**: entering the Wonder Gate trigger (x≈8340, Zone 13)
+  locks input and shows the completion overlay — run time, records x/13
   (total counted from the scene), and "Press R to restart" (epic E5; the
   restart re-counts the total from the fresh scene). The gate band
-  (7520–7560) sits on the flat run-out east of the Long Chute: the
-  completion corridor is hazard-, critter- and flower-free flat ground
-  (7470–7620, the chute's foot its west wall), the corridor teleports
-  land at (7480, 484), and the east-edge bound reads < 7610 — the trigger
-  fires on the flat at x≈7530 as the run-out sprint crosses the band, and
-  the input lock settles Lumi there. **This supersedes round 3's
-  on-the-ledge pin** (the old band 5880–5920 overlapped Crumble9's east
-  tip, firing mid-sprint ON the ledge): with the gate east the band no
-  longer overlaps the ledge, and the gauntlet sprint now EXITS east onto
-  the flat shelf with no completion — the supersession is recorded the
-  way round 3 recorded the Perch's removal, and pinned in
-  `test_gauntlet.gd` (d) (the exit) and `test_hill_country.gd` (the
-  on-the-flat finale).
+  (8320–8360) sits on the Sunken Hollow's corridor flat (8270–8400): the
+  completion corridor is hazard-, critter- and flower-free flat ground by
+  construction (audited headless — the nearest approach,
+  `StrengthFlower13`'s pickup circle, clears the corridor's west edge by
+  3 px), the corridor teleports land at (8280, 484), and the east-edge
+  bound reads < 8390 — the trigger fires on the flat at x≈8330 as the
+  Hollow's run-out sprint crosses the band, and the input lock settles
+  Lumi there. **This supersedes round 5's on-the-flat-7530 pin exactly the
+  way round 5 superseded round 3's on-the-ledge pin** (recorded the way
+  round 3 recorded the Perch's removal): the finale is now the Hollow's
+  gap-and-ledge run-out — the teaching pit, the spitter's flat, the
+  leaf-ledge bridge and the cracked-wall nook all sit west of the
+  corridor — and the gauntlet sprint now EXITS east onto its flat shelf
+  with no completion. The single move is pinned in `test_gauntlet.gd`
+  (d) (the exit), `test_completion.gd` / `test_completion_trigger.gd`
+  (the moved corridor and the 13-record totals) and
+  `test_hill_country.gd` (m) (the on-the-flat finale at x≈8330).
 - **All four gates are structural**: unchanged — the only path east
   passes the Gatekeeper's vine gate (2550), the Bloomstone thorn gate
   (3150), the Twin Gates (thorn 4500, vine 4940), and the Lantern Hollow
   vine gate (5570) — reaching the Wonder Gate implies every puzzle is
   solved; no separate puzzle-state check is needed at completion (the
   known boulder-as-a-step sequence break stays post-MVP, EPICS.md
-  backlog). Nothing west of 6000 moves in round 5 — the four gates, the
-  puzzle grounds, the torch flight lines, every critter patrol, every
-  walk-under and every checkpoint keep their exact numbers; the east
-  extension is purely additive past the gauntlet, so the argument holds
-  unchanged.
+  backlog). Nothing west of 7760 moves except the audited dynamism set —
+  `Hopper2` in the zone-3 free stretch and the dew trails (Area2D
+  pickups that cannot alter a trajectory); the four gates, the puzzle
+  grounds, the torch flight lines, every critter patrol, every
+  walk-under and every checkpoint keep their exact numbers, so the
+  argument holds unchanged.
 - **Records are optional but tracked**: the overlay shows the count;
-  "12/12" is the 100% flourish; the gauntlet ledge (Record9), the Hollow
-  platform (Record8), the flower-required plateaus (Record10) and the
-  vine ride (Record11) ask for the hardest catches in the level, and
-  Record12 is swept mid-chute-ride.
-- **Fall/respawn policy (round 3)**: hearts, hazards, and checkpoint
-  lanterns replace the old no-fail walk — kindly. The README's old "no
-  timers, no fail-state pressure" resolves on both axes: **zero clocks
-  anywhere** (wonders permanent, no torch timers, no countdowns — the
-  platform phases and crumble cycles are physics, not clocks), and the
-  fail-state pressure is the kind kind — dense lanterns, hearts refill on
-  every touch, one-heart falls, and deaths that never lose records, gate
-  progress, or torch progress. A mistake costs a moment, never the run.
-- **MVP exit**: completable start→end in ~14–20 min; all 12 records
+  "13/13" is the 100% flourish; the gauntlet ledge (Record9), the Hollow
+  platform (Record8), the flower-required plateaus (Record10), the vine
+  ride (Record11), the mid-chute sweep (Record12) and the Hollow's bridge
+  hop (Record13) ask for the hardest catches in the level.
+- **Fall/respawn policy (round 3, grown by round 6)**: hearts, hazards,
+  and checkpoint lanterns replace the old no-fail walk — kindly. The
+  README's old "no timers, no fail-state pressure" resolves on both
+  axes: **zero clocks anywhere** (wonders permanent, no torch timers, no
+  countdowns — the platform phases, crumble cycles, hopper/spitter state
+  cycles and vine/chute/flier sines are physics, not clocks), and the
+  fail-state pressure is the kind kind — dense lanterns, hearts refill
+  on every touch, one-heart falls, and deaths that never lose records,
+  dew tallies, gate progress, or torch progress. A mistake costs a
+  moment, never the run. Round 6's pits ride the same flow: a pit fall
+  IS a fall-out — one heart, respawn at the last lantern (or the
+  spawn), never instant death — and the east fall edge (x > 8400) is
+  unreachable past the full-height completion trigger.
+- **MVP exit**: completable start→end in ~16–22 min; all 13 records
   findable; every puzzle teachable without text; headless suite green
   with clean logs; style review vs `visuals/` passed with four-role
   sign-off (E7).
@@ -796,35 +1095,44 @@ the soundscape (E4) layers the beats:
 | ---- | -------- | ----------- |
 | 1 | `visuals/01-gameplay.png`, `visuals/pass-1-storybook/05-world.png` | Music starts; birdsong bed; wind in grass |
 | 2 | `visuals/02-hero.png`, `visuals/01-gameplay.png` | Jump/land SFX; record chimes |
-| 3 | `visuals/05-puzzle-strength.png`, `visuals/pass-1-storybook/11-puzzle-strength.png` | Wonder flourish; boulder rumble; rune chime; gate creak; first hurt + critter pop cues |
+| 3 | `visuals/05-puzzle-strength.png`, `visuals/pass-1-storybook/11-puzzle-strength.png` | Wonder flourish; boulder rumble; rune chime; gate creak; first hurt + critter pop cues; the hopper's landing thud (round 6) |
 | 4 | `visuals/06-puzzle-embers.png`, `visuals/pass-1-storybook/06-puzzle-embers.png` | Fireball whoosh; flame crackle; record chime; checkpoint chime |
 | 5 | `visuals/pass-1-storybook/05-world.png` | Wind gusts ahead of the ascent (design intent, E4 review) |
 | 6 | `visuals/01-gameplay.png` (platform rhythm) | Closer footsteps on the Steps; crumble shake reuses the rumble |
 | 7 | `visuals/06-puzzle-embers.png`, `visuals/05-puzzle-strength.png` | Whoosh + rumble as one sequential beat (existing cues) |
 | 8 | `visuals/09-night-lofi.png` (lantern glows) | Torch-light crackle cues; the order-chain snuff gutters with the same crackle |
 | 9 | `visuals/03-key-art.png`, `visuals/09-night-lofi.png` | The gauntlet's chain rides the established cues (elevator, crumble, critter pop) |
-| 10 | `visuals/01-gameplay.png`, `visuals/pass-1-storybook/05-world.png` | The bounce boing (reused); the teaching chute's hiss — the round's one new cue |
+| 10 | `visuals/01-gameplay.png`, `visuals/pass-1-storybook/05-world.png` | The bounce boing (reused); the teaching chute's hiss (`play_slide`) |
 | 11 | `visuals/pass-1-storybook/05-world.png`, `visuals/01-gameplay.png` | Vine grab reuses the creak; the release plays the existing jump cue |
-| 12 | `visuals/03-key-art.png` | The big slide's hiss into the completion flourish over the loop |
+| 12 | `visuals/03-key-art.png` | The big slide's hiss into the run-out over the loop |
+| 13 | `visuals/03-key-art.png`, `visuals/01-gameplay.png` | The Hollow's gap beats ride the established cues (hop thud, fireball lob, critter pop); the cracked wall rumbles; the dew chime (`play_dew`) — the flourish family's debut; the pit-fall wind (`play_fall_wind`) |
 
 Style notes: painterly rendering with soft gradients and visible brush
 texture (README Art Style); the fire palette follows
 `visuals/06-puzzle-embers.png` — crimson, dark orange, flame gold; UI stays
 minimal and rounded (HUD skin is E2). Round 3's procedural cues (hurt,
 death, checkpoint chime, critter pop, mushroom boing) follow the same
-soft-never-shrill rule, and so do round 5's — the chute hiss is the one new
-stream (a whoosh-builder reuse), the bounce reuses the boing, the vine grab
-reuses the creak. Round 5's ambient density extension grows the round-3
-pass east and onto the hills: the dressing follows
-`TerrainProfile.ground_top_at(x)`, all phase-locked and position-locked.
+soft-never-shrill rule, and so do rounds 5–6's — **three new streams
+total across both rounds**: the chute hiss `play_slide` (a
+whoosh-builder reuse), the dew chime `play_dew` (the chime builder at
+880 Hz), and the pit-fall wind `play_fall_wind` (a whoosh builder,
+fired in `fall_out()`); everything else reuses — hopper landings
+`play_footstep`, critter pops `play_critter_pop`, the spitter's wind-up
+`play_creak` and lob `play_fireball`, the wall crumble `play_rumble`,
+the bounce `play_boing`, the vine grab `play_creak`. The reactive world
+moves without announcing (it bends, bursts, nods and drifts — no cue of
+its own); the ambient density extension follows
+`TerrainProfile.ground_top_at(x)` east onto the Hollow, all
+phase-locked and position-locked.
 
 ## Build notes
 
-**Exists today** (branch `add-wonderland`, through E6 + E5 + rounds 2–4):
-the level scene (`scenes/levels/level_01.tscn` — playable ground −100…6000
-top y=500, the grove platforms, the Tinderwood Steps, the Lantern Hollow
-platform, nine records, spawn, gradient sky + two painted hill layers), the
-Gatekeeper assembly
+**Exists today** (branch `add-wonderland`, through E6 + E5 + rounds 2–4 +
+round 5's landed hills task): the level scene
+(`scenes/levels/level_01.tscn` — playable ground −100…6000 top y=500, the
+grove platforms, the Tinderwood Steps, the Lantern Hollow platform, nine
+records, spawn, gradient sky + two painted hill layers), the Gatekeeper
+assembly
 (`scenes/puzzle/garden_gatekeeper.tscn`), the Bloomstone Path assembly
 (`scenes/puzzle/bloomstone_path.tscn` — puzzle ground 2700…3600, thorn-vine
 gate, torch stands, fireball), the Twin Gates assembly
@@ -834,8 +1142,11 @@ gate, torch stands, fireball), the Twin Gates assembly
 the completion overlay (`scenes/ui/completion_overlay.tscn`, records total
 counted from the scene) and restart action, the wonder flowers
 (`scenes/wonders/wonder_flower.tscn`), the vinyl records
-(`scenes/collectibles/vinyl_record.tscn`), the scripts behind them, and
-twenty-five headless tests under `tests/`.
+(`scenes/collectibles/vinyl_record.tscn`), the scripts behind them, the
+landed round-5 terrain seam (`scripts/terrain_profile.gd`,
+`scripts/hill_terrain.gd`, `scripts/terrain_visual.gd` — the painterly
+slope rendering; systems proven synthetically by `tests/test_hills.gd`,
+no level nodes placed yet), and twenty-six headless tests under `tests/`.
 
 **To build** (planned nodes by role — no files exist yet):
 
@@ -849,17 +1160,30 @@ twenty-five headless tests under `tests/`.
   torch door, the Long Meadow gauntlet (Perch removed, Record9 moved), the
   ambient forest pass, squash mushrooms and pushable pebbles, and the art
   contract's round-3 addendum.
-- *Round 5* (per `.opencode/plans/wonderland-round-5/plan.md`): the shared
-  ground-top seam (`scripts/terrain_profile.gd`) and the sloped-collision
-  builder (`scripts/hill_terrain.gd`) with the painterly slope rendering,
-  the player's chute seam (`chute_acceleration` / `chute_max_speed` /
+- *Round 5* (per `.opencode/plans/wonderland-round-5/plan.md` — its
+  remainder absorbed by round 6, ONE combined round, user decision): the
+  player's chute seam (`chute_acceleration` / `chute_max_speed` /
   `chute_steer` + `play_slide`), the bounce flowers
   (`scripts/bounce_flower.gd` + the `bounce(impulse)` seam), the grab vines
-  (`scripts/grab_vine.gd` + the grab/release seams + Lumi's `grab` state),
-  the west `MeadowMound`, the east extension — zones 10–12,
-  Checkpoint7/8/9, Records10–11–12, the Wonder Gate move to (7540, 400)
-  with the completion baselines — and the ambient density extension onto
-  the hills.
+  (`scripts/grab_vine.gd` + the grab/release seams + Lumi's `grab`
+  state), the west `MeadowMound`, the east extension — zones 10–12,
+  Checkpoint7/8/9, Records10–11–12, the ambient density extension onto
+  the hills — and the Wonder Gate relocation, re-pinned below.
+- *Round 6* (per `.opencode/plans/wonderland-round-6/plan.md`): the eight
+  new families — **pits & gaps** (span-split terrain + pit-wall paint +
+  `play_fall_wind`), **one-way leaf ledges** (jump-through from below,
+  Down+Jump drop-through), the **hopper**, the **flyer** and the
+  **spitter plant** (the critter trio; both kill verbs everywhere), the
+  **Strength-cracked walls** (player contact or boulder momentum while
+  Strength is active; fireballs never crack it), **dew drops** (trails +
+  the self-syncing HUD pill; gone until restart), and the **reactive
+  world** (grass parts, flowers nod, bushes burst, butterflies flee,
+  fireflies gather — presentation-only) — plus the west dynamism set
+  (`Hopper2` + the dew-trail table above), the zone-13 build (The Sunken
+  Hollow, every placement in the table above), and the **Wonder Gate's
+  single move to (8340, 400)** carrying all the completion churn once
+  (band 8320–8360, corridor teleport (8280, 484), east-edge bound
+  < 8390 — see Completion criteria).
 - *Epic E2 art path* (user-gated, per the contract in
   `docs/art-asset-contract.md`): painted PNGs under `assets/` for Lumi,
   terrain, backdrop, and props — wired area by area with the code-drawn
