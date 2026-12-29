@@ -237,6 +237,19 @@ Maps to README "Vertical slice".
   The `edf601d` baseline repair (death-flow hardening) landed before the round;
   the plan gate's sequencing holds — round 4 executed first, and the
   chute × slide pairing stays in-round (the chute-slide compound check below).
+- Round 6 (2026-12-29 playtest): "we need more elements — areas where the
+  character can fall down, flowers, other block elements; look at what most
+  jump and run games support; it must be much more dynamic" — the dynamism
+  pass, ONE combined round with round 5's remainder (user decision): the
+  round-5 todo items below execute inside round 6's plan, joined by pits &
+  gaps (the round-3 "no pits" decision reversed by the user — a fall costs
+  1 heart and respawns at the last lantern, the existing KILL_Y flow), one-way
+  jump-through leaf ledges, three new critter types (a hopper, a flyer, a
+  spitter plant — the two kill verbs preserved), Strength-cracked walls (the
+  README's unbuilt "punch through cracked walls"), dew-drop pickups (the
+  coin-analog that makes the world sing), and the reactive world (grass
+  parts, flowers nod, bushes burst petals, butterflies flee, fireflies
+  gather at lit lanterns).
 - [x] **Round-5 rolling hills terrain** · owner: senior game developer · status: done
   - Scope: the shared ground-top seam and the sloped-collision builder — new
     `scripts/terrain_profile.gd` (the full-level control table, smoothstep
@@ -297,6 +310,87 @@ Maps to README "Vertical slice".
     on-the-flat completion); `test_gauntlet` (d) genuinely rewrites (the
     sprint EXITS east, no completion); `test_completion` /
     `test_completion_trigger` / `test_level_flow` re-pin at the new bounds.
+- [ ] **Round-6 pits & gaps** · owner: senior game developer · status: todo
+  - Scope: the ground gains real fall-down holes — `TerrainProfile` grows gap
+    rows that end a ground strip, `hill_terrain.gd` splits the one continuous
+    polygon into span-separated shapes, and the terrain paint grows pit-wall
+    rendering with depth shading; a fall is the existing KILL_Y flow — 1
+    heart, respawn at the last lantern, never instant death (the user's
+    2026-12-29 decision); every gap is audited against the pinned corridors
+    and the gates' settle zones; the wide gaps get platform/vine/flower
+    bridges so the level stays completable and exploration-friendly.
+  - Acceptance: new `tests/test_pits.gd` PASS (the gap edge walk-off, the
+    fall's heart + lantern respawn, the bridge crossing, no pinned corridor
+    broken), run 3×; `test_hills` / `test_traversal` stay green.
+- [ ] **Round-6 one-way leaf ledges** · owner: senior game developer · status: todo
+  - Scope: jump-through from below, land from above — new
+    `scenes/platforms/leaf_ledge.tscn` (StaticBody2D, `one_way_collision`,
+    the grove platforms' painterly style with a leaf-lip edge) for vertical
+    play in the new zones and reworked climbs; drop-through is Down+Jump
+    while standing on one (the jump is consumed, no delayed surprise —
+    Down alone still ducks, the crouch stays honest); every ledge audited
+    against the pinned trajectories.
+  - Acceptance: new `tests/test_one_way.gd` PASS (pass-through from below,
+    stand on top, drop-through via Down+Jump, side pass-through), run 3×;
+    `test_player_movement` stays 5 ok.
+- [ ] **Round-6 hopper critter** · owner: senior game developer · status: todo
+  - Scope: the second ground critter — a phase-locked hop-pause-hops cycle
+    (absolute-phase, the moving-platform pattern; no per-frame randomness),
+    readable wind-up squash before each hop; both kill verbs preserved
+    (stomp with bounce, fireball with the ball spent), contact damage
+    otherwise; shares the Brambling's squash/fade death.
+  - Acceptance: new `tests/test_hopper.gd` PASS (the hop cycle's
+    determinism, stomp kill with bounce, fireball kill, contact damage,
+    no pinned corridor broken), run 3×.
+- [ ] **Round-6 flyer critter** · owner: senior game developer · status: todo
+  - Scope: the vertical-lane threat — a critter on a phase-locked sine flight
+    path (the absolute-phase idiom, deterministic bounds and period, never
+    overlapping a pinned settle zone or the jump bands the gates rely on);
+    both kill verbs preserved (stomp at its reachable dips, fireball
+    anytime), contact damage otherwise; shared squash/fade death.
+  - Acceptance: new `tests/test_flyer.gd` PASS (the flight path's
+    determinism, stomp kill at the dip, fireball kill, contact damage),
+    run 3×.
+- [ ] **Round-6 spitter plant** · owner: senior game developer · status: todo
+  - Scope: the stationary threat — a bulb plant that lobs spore shots, only
+    while the player is inside its trigger band (proximity-gated, no
+    countdown clock; the wind-up squash → lob → settle cycle is
+    touch-triggered, the crumbling-platform pattern); shots are one-heart
+    hazards that despawn on ground contact; both kill verbs preserved
+    (stomp, fireball), contact damage otherwise.
+  - Acceptance: new `tests/test_spitter.gd` PASS (the trigger band gate, the
+    wind-up telegraph, the lob arc, shot contact damage, stomp kill,
+    fireball kill), run 3×.
+- [ ] **Round-6 cracked walls — Strength's punch** · owner: senior game developer · status: todo
+  - Scope: the README's unbuilt Strength promise — new
+    `scenes/props/cracked_wall.tscn` (StaticBody2D blocking optional side
+    routes and record nooks, never the main path), breaks only while
+    Strength is active (contact with the wall, boulder-push momentum
+    welcome), painterly crack pattern, deterministic shatter via the
+    dust-puff pattern; nothing heart-costly about the break.
+  - Acceptance: new `tests/test_cracked_wall.gd` PASS (blocks without
+    Strength, breaks with Strength, the break costs no heart, no pinned
+    corridor broken), run 3×; `test_strength_puzzle` stays green.
+- [ ] **Round-6 dew drops** · owner: senior game developer · status: todo
+  - Scope: the moment-to-moment pickup — small dew-drop sparkles
+    (`scenes/collectibles/dew_drop.tscn`) in trails and jump arcs along the
+    level's flow, the genre's coin-analog; each collect plays the
+    world-sings flourish (E4) and bumps a small HUD dew pill; hearts are
+    NOT restored (they stay rare and kind); records stay the completion
+    collectible — dew drops are pure flourish, gone until restart.
+  - Acceptance: new `tests/test_dew_drops.gd` PASS (the pickup, the counter,
+    a trail sweep, the restart reset), run 3×; `test_collectibles` /
+    `test_completion` stay green.
+- [ ] **Round-6 reactive world** · owner: senior game developer · status: todo
+  - Scope: the world answers Lumi — running grass parts and springs back
+    (the `ambient_grass` blades gain a bend-by-distance field), landing near
+    flowers nods them and bursts a petal ring, walking through bushes
+    releases petals, butterflies flee the approach, fireflies gather at
+    lit lanterns; all deterministic, position/phase-locked, zero per-frame
+    randomness; presentation-only — no gameplay state changes.
+  - Acceptance: new `tests/test_reactive_world.gd` PASS (the grass part
+    field, the landing nod, the petal burst, 3× determinism), run 3×; full
+    suite green; smoke clean.
 
 ## E2 Painterly hero & world art pass
 
@@ -565,6 +659,10 @@ Maps to README "Art pass".
     paintable-later rows for every new visual (bounce flower, grab vine,
     the terrain slope-reuse note, Lumi's grab remap) in the same table
     shape; the delivery checklist grows; nothing lands this round.
+    Round 6 (combined) extends the same addendum with its new visuals —
+    pit walls, the hopper, the flyer, the spitter plant + its spore shot,
+    the dew drop, the cracked wall, the leaf ledge, and the reactive
+    flora responses.
   - Acceptance: doc greps — every new round-5 visual named with a canvas and
     an anchor rule; every referenced script path real.
 
@@ -649,7 +747,10 @@ soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
     (`play_slide` via the existing `_build_whoosh` builder), fired once on
     boarding; the bounce reuses `play_boing`, the vine grab reuses
     `play_creak`, and the release plays the existing jump cue. Soft, never
-    shrill; headless runs are silent by the Dummy driver.
+    shrill; headless runs are silent by the Dummy driver. Round 6 (combined)
+    joins its cues here: the dew-drop chime (the world-sings flourish
+    family), the spitter's wind-up + lob, the cracked-wall crumble, the
+    pit-fall whoosh, and the hopper/flyer presence cues.
   - Acceptance: flips at the chute task (E1's item — `play_slide` exists);
     full suite green; smoke clean; Reviewer check.
 
@@ -767,6 +868,15 @@ stay post-MVP. Maps to README "Wonder of Embers + fireball/torch puzzles".
     trees) plus the user's ongoing PNG painting per
     `docs/art-asset-contract.md`, wired on arrival. The four-role sign-off
     lands after the painterly-push round.
+- Round-6 findings (2026-12-29 playtest): "we need more elements — areas
+  where the character can fall down, flowers, other block elements; look at
+  what most jump and run games support; it must be much more dynamic."
+  Resolution: the E1 Round-6 dynamism pass (pits & gaps — reversing the
+  round-3 no-pits decision per the user's 1-heart + lantern-respawn answer,
+  one-way leaf ledges, the hopper/flyer/spitter trio, Strength-cracked
+  walls, dew drops, the reactive world) executed as ONE combined round with
+  round 5's remainder, per the user's scope decision. The four-role
+  sign-off lands after round 6.
 - [ ] **Playtest checklist + README ticks** · owner: senior game developer · status: todo
   - Scope: fresh-eyes playtest per the design doc's Completion criteria;
     tick the README roadmap boxes that the slice actually ships.
