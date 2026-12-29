@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test: level 01's placements match docs/level-01-design.md — ten
+## Headless test: level 01's placements match docs/level-01-design.md — eleven
 ## records, the wonder flowers, and the puzzle assemblies in their zones.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60 -s res://tests/test_level_flow.gd
 
@@ -57,6 +57,12 @@ func _run() -> void:
 		"BounceFlower1": Vector2(6395, 492),
 		"Record10": Vector2(6520, 385),
 		"Checkpoint7": Vector2(6000, 470),
+		"Checkpoint8": Vector2(6650, 470),
+		"BounceFlower2": Vector2(6720, 492),
+		"CanopyPlateau1": Vector2(6760, 500),
+		"Vine1": Vector2(6935, 280),
+		"CanopyPlateau2": Vector2(6970, 500),
+		"Record11": Vector2(7020, 392),
 	}
 	for node_name in placements:
 		var node := level.get_node_or_null(NodePath(node_name))
@@ -109,12 +115,12 @@ func _run() -> void:
 			"%s patrols from its design doc spawn" % critter_name
 		)
 
-	# Ten records in the level.
+	# Eleven records in the level.
 	var records := 0
 	for child in level.get_children():
 		if child is Area2D and child.name.begins_with("Record"):
 			records += 1
-	_check(records == 10, "ten sketchbook pages are placed")
+	_check(records == 11, "eleven sketchbook pages are placed")
 
 	# Painted hill bands, once delivered, must match the parallax mirror widths.
 	if ResourceLoader.exists("res://assets/backdrop/hills_far.png"):

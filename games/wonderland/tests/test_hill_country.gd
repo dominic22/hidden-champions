@@ -1,17 +1,24 @@
 extends SceneTree
-## Headless test: zone 10 — the Rolling Meadow, the first hill country east
-## of the live Wonder Gate: (a) the gauntlet-exit walk over EastGround2's
-## first berm — the floor held west of the crest, the crest's standing
-## read, the task-5 hop-band read on the chute-face descent; (b) the
-## teaching chute (~14°, the gentle read against the finale's 24°)
-## boarded from rest under zero input, accelerating past 300 by the
-## valley and exiting onto the 506 flat with the seam dark; (c) the bounce
-## flower's sanctioned launch onto the cliff-flanked MeadowPlateau — the
-## rise-81 the jump band forbids (apex 67.5, pinned synthetically in
-## test_bounce_flower), read at the mid-top landing; (d) Record10 swept
-## from the plateau top. Teleports place the walker — the live gate still
-## stands at 5900, and the walk starts east of its band so the run never
-## completes under test.
+## Headless test: zones 10–11 — the Rolling Meadow and the Canopy Climb,
+## the hill country east of the live Wonder Gate: (a) the gauntlet-exit
+## walk over EastGround2's first berm — the floor held west of the crest,
+## the crest's standing read, the task-5 hop-band read on the chute-face
+## descent; (b) the teaching chute (~14°, the gentle read against the
+## finale's 24°) boarded from rest under zero input, accelerating past
+## 300 by the valley and exiting onto the 506 flat with the seam dark;
+## (c) the bounce flower's sanctioned launch onto the cliff-flanked
+## MeadowPlateau — the rise-81 the jump band forbids (apex 67.5, pinned
+## synthetically in test_bounce_flower), read at the mid-top landing;
+## (d) Record10 swept from the plateau top; (e) BounceFlower2's same
+## warm-drop launch onto CanopyPlateau1 — the rise-80 floating slab over
+## the walk lane, whose underside a lane walker's jump head-bonks long
+## before the top; (f) the vine hop — the running jump east off plateau
+## 1's lip sails the apex capsule into Vine1's grab circle, the 120-frame
+## sway ride tracked against the analytic hang, the eastward-swing
+## release landing on CanopyPlateau2; (g) Record11 swept from the canopy.
+## Teleports place the walker — the live gate still stands at 5900, and
+## the walk starts east of its band so the run never completes under
+## test.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_hill_country.gd
 
@@ -58,6 +65,43 @@ const PLATEAU_EAST_X := 6535.0
 # it sweeps the pickup when the bob rides low, and a frame-bounded wait
 # covers the bob's high phase (no clock, the sine is deterministic).
 const RECORD_WALK_TO_X := 6518.0
+# (e) The canopy's slab floats over the walk lane: CanopyPlateau1's top
+# rises 80 above the ground (420 vs 500) while its 460 underside clears a
+# lane walker's 468 head by 8 — the lane keeps running under, and a lane
+# jump bonks the slab long before the top, so the flower is the only way
+# up (rise 80 vs the jump's 67.5 apex). The same warm-drop launch as
+# (c), the drift released over the slab's west half.
+const CANOPY_PAD_REST := Vector2(6670.0, 484.0)
+const CANOPY_DROP_START := Vector2(6720.0, 440.0)
+const CANOPY_BLOOM_Y := 476.0  # the flower node (6720, 492), pad circle at −16
+const CANOPY_RELEASE_X := 6795.0
+const CANOPY_TOP := 420.0
+const CANOPY_STAND_Y := 404.0
+const CANOPY_WEST_X := 6790.0
+const CANOPY_EAST_X := 6850.0
+# (f) The vine hop: the running jump east off the plateau's lip —
+# pressed at 6848, 7 px inside the flat top's 6855 edge so the buffered
+# jump fires still on the top — puts the apex capsule at ≈ 336.5,
+# inside Vine1's r-16 grab circle (handle at (6935, 340), the circle
+# spanning 324–356) whatever the sway's phase: the y window alone holds
+# ~25 flight frames, and the capsule's ±26 px overlap band around the
+# handle covers the sweep's full ±36, so the catch is guaranteed, no
+# phase polling. The ride tracks the analytic hang; the release polls a
+# genuinely eastward swing (the momentum pin's two-px early poll), and
+# the drift is released at 7030 so the toss lands on plateau 2's mid-top.
+const CANOPY_LIP_X := 6848.0
+const VINE_HANG_OFFSET := 18.0
+const VINE_RIDE_FRAMES := 120
+const VINE_RIDE_DRIFT_MAX := 2.0
+const VINE_MOMENTUM_POLL := 17.0
+const CANOPY2_RELEASE_X := 7030.0
+const CANOPY2_TOP := 430.0
+const CANOPY2_STAND_Y := 414.0
+const CANOPY2_WEST_X := 6985.0
+const CANOPY2_EAST_X := 7065.0
+# (g) Record11 floats over the canopy, bobbing ±4 — the same west walk
+# sweep as (d), the optional route's second page.
+const CANOPY2_RECORD_WALK_TO_X := 7018.0
 
 var _failures := 0
 
@@ -74,6 +118,9 @@ func _run() -> void:
 
 	var hill: HillTerrain = level.get_node("EastGround2") as HillTerrain
 	var plateau: HillTerrain = level.get_node("MeadowPlateau") as HillTerrain
+	var canopy1: HillTerrain = level.get_node("CanopyPlateau1") as HillTerrain
+	var canopy2: HillTerrain = level.get_node("CanopyPlateau2") as HillTerrain
+	var vine: GrabVine = level.get_node("Vine1") as GrabVine
 	var lumi: CharacterBody2D = level.get_node("Spawn/Player")
 	var gs: Node = root.get_node("GameState")
 
@@ -126,7 +173,7 @@ func _run() -> void:
 	# onto the pad, the launch reads ≈ −650, the apex rises ≥ 130 above the
 	# bloom, and the east drift lands mid-top — the rise-81 the jump's
 	# 67.5 apex can never top.
-	var flight := await _bounce_onto_plateau(lumi)
+	var flight := await _bounce_flight(lumi, PAD_REST, DROP_START, RELEASE_X)
 	_check(
 		(
 			flight.fired
@@ -164,6 +211,78 @@ func _run() -> void:
 			and absf(lumi.global_position.y - PLATEAU_STAND_Y) <= 3.0
 		),
 		"(d) Record10 is swept from the plateau top (records=%d)" % gs.records
+	)
+
+	# (e) BounceFlower2 is the canopy's way up: the same warm-drop launch
+	# onto CanopyPlateau1 — the rise-80 slab the jump's 67.5 apex can
+	# never top, read at the mid-top landing over the walk lane.
+	var canopy_flight := await _bounce_flight(
+		lumi, CANOPY_PAD_REST, CANOPY_DROP_START, CANOPY_RELEASE_X
+	)
+	_check(
+		(
+			canopy_flight.fired
+			and float(canopy_flight.launch) >= LAUNCH_MIN
+			and float(canopy_flight.launch) <= LAUNCH_MAX
+			and CANOPY_BLOOM_Y - float(canopy_flight.apex_y) >= MIN_APEX_RISE
+			and canopy_flight.released
+			and lumi.is_on_floor()
+			and lumi.global_position.x >= CANOPY_WEST_X
+			and lumi.global_position.x <= CANOPY_EAST_X
+			and absf(lumi.global_position.y - CANOPY_STAND_Y) <= 3.0
+			and canopy1.ground_top_at(lumi.global_position.x) == CANOPY_TOP
+		),
+		(
+			"(e) BounceFlower2 carries onto CanopyPlateau1 (launch %.1f, apex rise %.1f, landed x %.1f)"
+			% [
+				float(canopy_flight.launch),
+				CANOPY_BLOOM_Y - float(canopy_flight.apex_y),
+				lumi.global_position.x
+			]
+		)
+	)
+
+	# (f) The vine carries the canopy crossing: the running jump east off
+	# the lip is caught mid-flight, the sway ride holds the analytic hang
+	# for 120 frames, and the eastward-swing release lands on plateau 2.
+	var hop := await _vine_hop(lumi, vine)
+	_check(
+		(
+			hop.caught
+			and float(hop.ride_drift) <= VINE_RIDE_DRIFT_MAX
+			and hop.released
+			and hop.drift_released
+			and lumi.is_on_floor()
+			and lumi.global_position.x >= CANOPY2_WEST_X
+			and lumi.global_position.x <= CANOPY2_EAST_X
+			and absf(lumi.global_position.y - CANOPY2_STAND_Y) <= 3.0
+			and canopy2.ground_top_at(lumi.global_position.x) == CANOPY2_TOP
+		),
+		(
+			"(f) the vine ride crosses onto CanopyPlateau2 (ride drift %.2f px, landed x %.1f)"
+			% [float(hop.ride_drift), lumi.global_position.x]
+		)
+	)
+
+	# (g) Record11, floating over the canopy, is swept by the plateau-2
+	# walk — the optional route's second page.
+	Input.action_press("move_left")
+	var canopy_record_walk := 0
+	while lumi.global_position.x > CANOPY2_RECORD_WALK_TO_X and canopy_record_walk < 30:
+		await physics_frame
+		canopy_record_walk += 1
+	Input.action_release("move_left")
+	var canopy_record_wait := 0
+	while gs.records < 2 and canopy_record_wait < 120:
+		await physics_frame
+		canopy_record_wait += 1
+	_check(
+		(
+			gs.records == 2
+			and lumi.is_on_floor()
+			and absf(lumi.global_position.y - CANOPY2_STAND_Y) <= 3.0
+		),
+		"(g) Record11 is swept from the canopy top (records=%d)" % gs.records
 	)
 
 	if _failures == 0:
@@ -262,21 +381,24 @@ func _ride_chute(hill: HillTerrain, lumi: CharacterBody2D) -> Dictionary:
 	}
 
 
-func _bounce_onto_plateau(lumi: CharacterBody2D) -> Dictionary:
-	# The sanctioned climb: rest on the valley floor west of the pad, drop
-	# onto it from inside the circle's top, and read the launch the frame
-	# the guard classifies the fall. The east drift is held from the
-	# launch and released at RELEASE_X so the fall drops onto the
-	# plateau's mid-top; the flight is sampled to its apex.
+func _bounce_flight(
+	lumi: CharacterBody2D, pad_rest: Vector2, drop_start: Vector2, release_x: float
+) -> Dictionary:
+	# The flower-sanctioned climb, shared by the meadow and the canopy:
+	# rest on the floor west of the pad, drop onto it from inside the
+	# circle's top, and read the launch the frame the guard classifies
+	# the fall. The east drift is held from the launch and released at
+	# release_x so the fall drops onto the plateau's mid-top (the honest
+	# way the landing is reached); the flight is sampled to its apex.
 	Input.action_release("move_left")
 	Input.action_release("move_right")
 	Input.action_release("crouch")
 	Input.action_release("jump")
-	lumi.global_position = PAD_REST
+	lumi.global_position = pad_rest
 	lumi.velocity = Vector2.ZERO
 	for i in range(12):
 		await physics_frame
-	lumi.global_position = DROP_START
+	lumi.global_position = drop_start
 	lumi.velocity = Vector2.ZERO
 	var launch := 0.0
 	var guard := 0
@@ -293,11 +415,85 @@ func _bounce_onto_plateau(lumi: CharacterBody2D) -> Dictionary:
 		await physics_frame
 		flight += 1
 		apex_y = minf(apex_y, lumi.global_position.y)
-		if not released and lumi.global_position.x >= RELEASE_X:
+		if not released and lumi.global_position.x >= release_x:
 			Input.action_release("move_right")
 			released = true
 	Input.action_release("move_right")
 	return {"fired": launch != 0.0, "launch": launch, "apex_y": apex_y, "released": released}
+
+
+func _vine_hop(lumi: CharacterBody2D, vine: GrabVine) -> Dictionary:
+	# The canopy crossing: a running jump east off plateau 1's lip — the
+	# jump pressed at the lip so the buffer fires within a frame, still
+	# on the flat top — sails the apex capsule into the vine's grab
+	# circle; the catch poll rides the flight, the sway ride tracks the
+	# analytic hang for 120 frames, and the release polls a genuinely
+	# eastward swing before the jump press hands back the sway momentum.
+	# The toss drifts east with the run held and is released at
+	# CANOPY2_RELEASE_X so the fall drops onto plateau 2's mid-top (the
+	# honest way the landing is reached).
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	Input.action_release("jump")
+	lumi.global_position = Vector2(CANOPY_LIP_X - 40.0, CANOPY_STAND_Y)
+	lumi.velocity = Vector2.ZERO
+	for i in range(10):
+		await physics_frame
+	Input.action_press("move_right")
+	var hopped := false
+	var run_guard := 0
+	while not hopped and run_guard < 90:
+		await physics_frame
+		run_guard += 1
+		if lumi.global_position.x >= CANOPY_LIP_X:
+			Input.action_press("jump")
+			hopped = true
+	var caught := false
+	var catch_guard := 0
+	while not lumi.is_grabbing and catch_guard < 90:
+		await physics_frame
+		catch_guard += 1
+	caught = lumi.is_grabbing
+	Input.action_release("move_right")
+	Input.action_release("jump")
+	var ride_drift := 0.0
+	if caught:
+		for i in range(VINE_RIDE_FRAMES):
+			await physics_frame
+			ride_drift = maxf(
+				ride_drift,
+				lumi.global_position.distance_to(
+					vine.handle_position() + Vector2(0.0, VINE_HANG_OFFSET)
+				)
+			)
+	var swing_guard := 0
+	while vine.handle_velocity().x < VINE_MOMENTUM_POLL and swing_guard < 150:
+		await physics_frame
+		swing_guard += 1
+	Input.action_press("jump")
+	Input.action_press("move_right")
+	var release_guard := 0
+	while lumi.is_grabbing and release_guard < 10:
+		await physics_frame
+		release_guard += 1
+	var released: bool = not lumi.is_grabbing
+	var drift_released := false
+	var fall_guard := 0
+	while not lumi.is_on_floor() and fall_guard < 120:
+		await physics_frame
+		fall_guard += 1
+		if not drift_released and lumi.global_position.x >= CANOPY2_RELEASE_X:
+			Input.action_release("move_right")
+			drift_released = true
+	Input.action_release("move_right")
+	Input.action_release("jump")
+	return {
+		"caught": caught,
+		"ride_drift": ride_drift,
+		"released": released,
+		"drift_released": drift_released,
+	}
 
 
 func _check(ok: bool, msg: String) -> void:

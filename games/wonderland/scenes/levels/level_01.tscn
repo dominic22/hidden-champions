@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://scripts/hill_terrain.gd" id="27_hill"]
 [ext_resource type="Script" path="res://scripts/terrain_profile.gd" id="28_profile"]
 [ext_resource type="PackedScene" path="res://scenes/props/bounce_flower.tscn" id="29_bounce"]
+[ext_resource type="PackedScene" path="res://scenes/props/grab_vine.tscn" id="30_vine"]
 
 [sub_resource type="RectangleShape2D" id="Rect_ground"]
 size = Vector2(3200, 120)
@@ -131,6 +132,18 @@ position = Vector2(6450, 500)
 script = ExtResource("27_hill")
 profile = PackedVector2Array(0, 6, 55, -75, 89, -75, 140, 0)
 base_depth = 60.0
+
+[node name="CanopyPlateau1" type="StaticBody2D" parent="."]
+position = Vector2(6760, 500)
+script = ExtResource("27_hill")
+profile = PackedVector2Array(0, -54, 25, -80, 95, -80, 120, -54)
+base_depth = 14.0
+
+[node name="CanopyPlateau2" type="StaticBody2D" parent="."]
+position = Vector2(6970, 500)
+script = ExtResource("27_hill")
+profile = PackedVector2Array(0, -56, 10, -70, 100, -70, 110, -56)
+base_depth = 16.0
 
 [node name="TerrainProfile" type="Node2D" parent="."]
 script = ExtResource("28_profile")
@@ -398,3 +411,15 @@ position = Vector2(6395, 492)
 
 [node name="Record10" parent="." instance=ExtResource("4_vinyl")]
 position = Vector2(6520, 385)
+
+[node name="Checkpoint8" parent="." instance=ExtResource("16_checkpoint")]
+position = Vector2(6650, 470)
+
+[node name="BounceFlower2" parent="." instance=ExtResource("29_bounce")]
+position = Vector2(6720, 492)
+
+[node name="Vine1" parent="." instance=ExtResource("30_vine")]
+position = Vector2(6935, 280)
+
+[node name="Record11" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(7020, 392)
