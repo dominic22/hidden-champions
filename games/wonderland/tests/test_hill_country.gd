@@ -1,7 +1,7 @@
 extends SceneTree
-## Headless test: zones 10–11 — the Rolling Meadow and the Canopy Climb,
-## the hill country east of the live Wonder Gate: (a) the gauntlet-exit
-## walk over EastGround2's first berm — the floor held west of the crest,
+## Headless test: zones 10–12 — the Rolling Meadow, the Canopy Climb and
+## the Long Chute, the hill country east of the live Wonder Gate: (a) the
+## gauntlet-exit walk over EastGround2's first berm — the floor held west of the crest,
 ## the crest's standing read, the task-5 hop-band read on the chute-face
 ## descent; (b) the teaching chute (~14°, the gentle read against the
 ## finale's 24°) boarded from rest under zero input, accelerating past
@@ -15,10 +15,16 @@ extends SceneTree
 ## before the top; (f) the vine hop — the running jump east off plateau
 ## 1's lip sails the apex capsule into Vine1's grab circle, the 120-frame
 ## sway ride tracked against the analytic hang, the eastward-swing
-## release landing on CanopyPlateau2; (g) Record11 swept from the canopy.
+## release landing on CanopyPlateau2; (g) Record11 swept from the canopy;
+## (h) the Long Chute — the west-face ascent (the plan's steepest
+## walkable up-face, on-floor throughout to the crest's standing read),
+## the rest-boarding big slide sampled past 400 on the lower face,
+## Record12 swept mid-ride, and the run-out sprint east onto the flat.
 ## Teleports place the walker — the live gate still stands at 5900, and
 ## the walk starts east of its band so the run never completes under
-## test.
+## test; the zone-12 run-out sprint carries no completion read for the
+## same reason — the intermediate build state is green by teleport (the
+## gate's single move east is a later task's).
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_hill_country.gd
 
@@ -102,6 +108,26 @@ const CANOPY2_EAST_X := 7065.0
 # (g) Record11 floats over the canopy, bobbing ±4 — the same west walk
 # sweep as (d), the optional route's second page.
 const CANOPY2_RECORD_WALK_TO_X := 7018.0
+# (h) The Long Chute. The west face (7180→7290, the plan's steepest
+# walkable ascent) reads on-floor throughout: an ascent presses the
+# capsule into the surface, so the task-5/6 hop-band read — a descent's
+# micro-detach — never applies; the crest's standing read is the
+# boarding shelf's 430 top minus the capsule half. The chute face
+# (7310→7470, the ~24° big slide) boards from rest like (b) — the
+# teleport is the suite's placement idiom — and the ride's along-slope
+# state is sampled on the lower face (≥ 400), Record12 (7445, 460)
+# swept mid-ride, the run-out sprint east landing on the flat past the
+# round-5 gate band's x: no completion read — the live gate still
+# stands at 5900, and the zone is a teleport-tested build state.
+const RIDGE_WALK_START := Vector2(7140.0, 484.0)  # the flat, clear of Checkpoint9's trigger
+const RIDGE_CREST_X := 7290.0
+const RIDGE_CREST_STAND_Y := 414.0  # the shelf's 430 top minus the capsule half
+const LONG_BOARD_X := 7320.0  # the face's upper stretch, 10 px off the shelf
+const LONG_LOWER_X := 7400.0  # the lower face — the ride's speed window
+const LONG_FOOT_X := 7470.0
+const MIN_LONG_SPEED := 400.0
+const RUNOUT_END_X := 7540.0  # the round-5 gate band's x — the sprint covers it, the run stays incomplete
+const RUNOUT_STAND_Y := 484.0  # the run-out flat's 500 top minus the capsule half
 
 var _failures := 0
 
@@ -283,6 +309,40 @@ func _run() -> void:
 			and absf(lumi.global_position.y - CANOPY2_STAND_Y) <= 3.0
 		),
 		"(g) Record11 is swept from the canopy top (records=%d)" % gs.records
+	)
+
+	# (h) The Long Chute: the west-face ascent to the boarding shelf, the
+	# rest-boarding big slide, Record12's mid-ride sweep, and the run-out
+	# sprint east — the zone's four behaviors in ONE combined check (the
+	# suite's convention, so the ok-count arithmetic stays honest). No
+	# completion read: the live gate stands at 5900 and this run never
+	# crosses its band — the build state's honest pin.
+	var ridge: HillTerrain = level.get_node("ChuteRidge") as HillTerrain
+	var long_chute := await _chute_run(ridge, lumi)
+	_check(
+		(
+			not gs.is_completed
+			and long_chute.ascent_floor_ok
+			and long_chute.monotonic
+			and absf(float(long_chute.crest_y) - RIDGE_CREST_STAND_Y) <= 3.0
+			and long_chute.ride_floor_ok
+			and long_chute.aboard_ok
+			and float(long_chute.lower_speed) >= MIN_LONG_SPEED
+			and gs.records == 3
+			and not lumi._aboard_chute
+			and lumi.is_on_floor()
+			and lumi.global_position.x >= RUNOUT_END_X
+			and absf(lumi.global_position.y - RUNOUT_STAND_Y) <= 3.0
+		),
+		(
+			"(h) the long chute runs the ridge to the run-out (crest %.1f, lower-face speed %.1f, records=%d, sprint x %.1f)"
+			% [
+				float(long_chute.crest_y),
+				float(long_chute.lower_speed),
+				gs.records,
+				lumi.global_position.x
+			]
+		)
 	)
 
 	if _failures == 0:
@@ -493,6 +553,80 @@ func _vine_hop(lumi: CharacterBody2D, vine: GrabVine) -> Dictionary:
 		"ride_drift": ride_drift,
 		"released": released,
 		"drift_released": drift_released,
+	}
+
+
+func _chute_run(ridge: HillTerrain, lumi: CharacterBody2D) -> Dictionary:
+	# The Long Chute's whole beat in one pass: the west-face ascent — the
+	# plan's steepest walkable up-face, on-floor throughout because an
+	# ascent presses the capsule into the surface — read at the boarding
+	# shelf's standing line; the chute face boarded from rest with zero
+	# input (the (b) idiom), its along-slope state sampled while the
+	# lower face holds; then the run-out sprint east onto the flat.
+	# Record12 (7445, 460) is crossed mid-ride — the caller reads its
+	# sweep off the record counter, the only 7445 crossing the run
+	# makes.
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	Input.action_release("jump")
+	lumi.global_position = RIDGE_WALK_START
+	lumi.velocity = Vector2.ZERO
+	for i in range(10):
+		await physics_frame
+	Input.action_press("move_right")
+	var ascent_floor_ok := true
+	var monotonic := true
+	var last_x := lumi.global_position.x
+	var guard := 0
+	while lumi.global_position.x < RIDGE_CREST_X and guard < 240:
+		await physics_frame
+		guard += 1
+		if lumi.global_position.x < last_x:
+			monotonic = false
+		last_x = lumi.global_position.x
+		if not lumi.is_on_floor():
+			ascent_floor_ok = false
+	var crest_y := lumi.global_position.y
+	Input.action_release("move_right")
+	for i in range(10):
+		await physics_frame
+	# Board the chute face from rest, zero input.
+	lumi.global_position = Vector2(LONG_BOARD_X, ridge.ground_top_at(LONG_BOARD_X) - CAPSULE_HALF)
+	lumi.velocity = Vector2.ZERO
+	for i in range(60):
+		await physics_frame
+		if lumi.is_on_floor():
+			break
+	var ride_floor_ok := true
+	var aboard_ok := false
+	var lower_speed := 0.0
+	guard = 0
+	while lumi.global_position.x < LONG_FOOT_X and guard < 200:
+		await physics_frame
+		guard += 1
+		if not lumi.is_on_floor():
+			ride_floor_ok = false
+		if lumi._aboard_chute:
+			aboard_ok = true
+		if ridge.is_chute(lumi.global_position.x) and lumi.global_position.x >= LONG_LOWER_X:
+			lower_speed = maxf(lower_speed, lumi._chute_speed)
+	# The run-out sprint east onto the flat.
+	Input.action_press("move_right")
+	guard = 0
+	while lumi.global_position.x < RUNOUT_END_X and guard < 120:
+		await physics_frame
+		guard += 1
+	Input.action_release("move_right")
+	for i in range(12):
+		await physics_frame
+	return {
+		"ascent_floor_ok": ascent_floor_ok,
+		"monotonic": monotonic,
+		"crest_y": crest_y,
+		"ride_floor_ok": ride_floor_ok,
+		"aboard_ok": aboard_ok,
+		"lower_speed": lower_speed,
 	}
 
 

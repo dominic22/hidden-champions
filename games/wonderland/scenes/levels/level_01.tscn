@@ -145,9 +145,16 @@ script = ExtResource("27_hill")
 profile = PackedVector2Array(0, -56, 10, -70, 100, -70, 110, -56)
 base_depth = 16.0
 
+[node name="ChuteRidge" type="StaticBody2D" parent="."]
+position = Vector2(7180, 500)
+script = ExtResource("27_hill")
+profile = PackedVector2Array(0, 0, 110, -70, 130, -70, 290, 0)
+chute_spans = Array[Vector2]([Vector2(130, 290)])
+base_depth = 60.0
+
 [node name="TerrainProfile" type="Node2D" parent="."]
 script = ExtResource("28_profile")
-points = PackedVector2Array(-100, 500, 1445, 500, 1530, 476, 1615, 500, 3100, 500, 5900, 500, 6040, 500, 6180, 472, 6320, 506, 6400, 506, 6640, 500, 7080, 500, 7470, 500, 7620, 500)
+points = PackedVector2Array(-100, 500, 1445, 500, 1530, 476, 1615, 500, 3100, 500, 5900, 500, 6040, 500, 6180, 472, 6320, 506, 6400, 506, 6640, 500, 7080, 500, 7180, 500, 7290, 430, 7310, 430, 7470, 500, 7620, 500)
 
 [node name="AmbientTrees" type="Node2D" parent="."]
 position = Vector2(0, 500)
@@ -423,3 +430,9 @@ position = Vector2(6935, 280)
 
 [node name="Record11" parent="." instance=ExtResource("4_vinyl")]
 position = Vector2(7020, 392)
+
+[node name="Checkpoint9" parent="." instance=ExtResource("16_checkpoint")]
+position = Vector2(7110, 470)
+
+[node name="Record12" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(7445, 460)
