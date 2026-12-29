@@ -63,3 +63,36 @@ const TINT_AFTERNOON := Color("#FFE2AE", 0.10)
 const TINT_EVENING := Color("#ED9C4A", 0.26)
 ## visuals/09-night.png — pinned by the plan.
 const TINT_NIGHT := Color("#1E2440", 0.45)
+
+## The notebook-UI palette (design/ui/design.md §2 — the verified
+## visuals/05-notebook.png language; these supersede the plan-Context
+## provisional notebook hexes, user-approved at the task-8 design gate).
+## Derived tones (PAGE_SHADE, LABEL_BLUE, PLAID_STRIPE, the dim wash) are
+## computed in code (Doodle helpers), not constants.
+## visuals/05-notebook.png — warm cream page paper: notebook leaves,
+## dialogue strip, name plate, sticky notes.
+const PARCHMENT := Color("#FDFBF7", 1.0)
+## visuals/05-notebook.png — charcoal ink: all text, wobbly borders,
+## checkbox outlines.
+const INK := Color("#3D3D3D", 1.0)
+## visuals/05-notebook.png — muted tomato red: solved checks, title
+## underlines, case pins, the advance chevron.
+const RED_ACCENT := Color("#E74C3C", 1.0)
+## visuals/05-notebook.png — town-map water + accents: map water strokes,
+## underlines (map text uses the derived LABEL_BLUE for contrast).
+const SKY_BLUE := Color("#5DADE2", 1.0)
+## visuals/05-notebook.png — doodle pencil: timestamps, hints, paw prints,
+## landmark doodles, "???" placeholders.
+const SEPIA := Color("#8B4513", 1.0)
+## visuals/05-notebook.png — star stickers + brass pins: solved stars, the
+## fragment badge, the live player pin, page pins.
+const GOLD_STAR := Color("#FFD700", 1.0)
+## visuals/05-notebook.png — pale-yellow washi: dialogue left tape, sticky
+## notes, Shiro's plate tape.
+const TAPE_YELLOW := Color("#FFF9C4", 1.0)
+## visuals/05-notebook.png — pastel-blue washi (the plaid tape): the clock
+## doodle's tape, the dialogue right tape, default speaker tape.
+const TAPE_BLUE := Color("#BBDEFB", 1.0)
+## visuals/05-notebook.png — rose washi: the prompt's pin tape, Aoi's plate
+## tape, the map's sticky note.
+const TAPE_ROSE := Color("#F8BBD0", 1.0)

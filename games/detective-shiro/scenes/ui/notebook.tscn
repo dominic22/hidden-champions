@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/notebook.gd" id="1_book"]
+[ext_resource type="Script" path="res://scripts/ui/notebook_map.gd" id="2_map"]
+
+[node name="Notebook" type="CanvasLayer"]
+layer = 70
+process_mode = 3
+script = ExtResource("1_book")
+
+[node name="Map" type="Node2D" parent="."]
+process_mode = 3
+script = ExtResource("2_map")

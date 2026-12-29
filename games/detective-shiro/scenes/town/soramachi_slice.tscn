@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/town/prop.tscn" id="1_prop"]
 [ext_resource type="PackedScene" path="res://scenes/player/shiro.tscn" id="2_shiro"]
@@ -12,6 +12,9 @@
 [ext_resource type="Script" path="res://scripts/town/npc.gd" id="10_npc"]
 [ext_resource type="Script" path="res://scripts/interactable.gd" id="11_interactable"]
 [ext_resource type="Script" path="res://scripts/cases/missing_ground.gd" id="12_case"]
+[ext_resource type="PackedScene" path="res://scenes/ui/notebook.tscn" id="13_notebook"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="14_dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/ui/interact_prompt.tscn" id="15_prompt"]
 
 [sub_resource type="RectangleShape2D" id="Shape_wall_h"]
 size = Vector2(2320, 100)
@@ -316,3 +319,11 @@ aoi_path = NodePath("../Aoi")
 shiro_path = NodePath("../Shiro")
 shutter_path = NodePath("../Bakery/BakeryShutter")
 visual_path = NodePath("../Shiro/ShiroVisual")
+
+[node name="Notebook" parent="." instance=ExtResource("13_notebook")]
+shiro_path = NodePath("../Shiro")
+
+[node name="DialogueBox" parent="." instance=ExtResource("14_dialogue")]
+
+[node name="InteractPrompt" parent="." instance=ExtResource("15_prompt")]
+camera_path = NodePath("../TownCamera")
