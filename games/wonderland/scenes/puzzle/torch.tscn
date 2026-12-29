@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/torch.gd" id="1_torch"]
+
+[sub_resource type="CircleShape2D" id="Circle_torch"]
+radius = 14.0
+
+[node name="Torch" type="Area2D" groups=["torch"]]
+script = ExtResource("1_torch")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Circle_torch")

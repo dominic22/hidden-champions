@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/checkpoint_lantern.gd" id="1_lantern"]
+
+[sub_resource type="CircleShape2D" id="Circle_lantern"]
+radius = 18.0
+
+[node name="CheckpointLantern" type="Area2D"]
+script = ExtResource("1_lantern")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Circle_lantern")
+
+[node name="Respawn" type="Marker2D" parent="."]
+position = Vector2(-34, 14)

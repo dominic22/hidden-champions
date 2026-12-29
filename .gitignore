@@ -3,3 +3,8 @@ web/node_modules/
 web/.next/
 web/out/
 billionairs-data
+
+# Godot
+.godot/
+builds/
+*.tmp

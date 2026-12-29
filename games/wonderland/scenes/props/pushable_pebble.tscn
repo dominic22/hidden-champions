@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/pushable_pebble.gd" id="1_pebble"]
+
+[sub_resource type="CircleShape2D" id="Circle_pebble"]
+radius = 5.0
+
+[node name="PushablePebble" type="RigidBody2D"]
+mass = 0.5
+linear_damp = 2.0
+script = ExtResource("1_pebble")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Circle_pebble")

@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wonderland — HUD pass · edge-life mockup</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { background:#EFE9DA; }
+  .frame { border-radius:14px; overflow:hidden; box-shadow:0 10px 30px rgba(31,28,26,.18), 0 2px 6px rgba(31,28,26,.12); border:1px solid rgba(31,28,26,.10); }
+  canvas { display:block; width:100%; height:auto; }
+  .sw { display:inline-flex; align-items:center; gap:6px; font-size:11px; color:#1F1C1A; background:#F5F0E3; border:1px solid rgba(31,28,26,.10); border-radius:999px; padding:3px 10px; }
+  .sw i { width:12px; height:12px; border-radius:4px; display:inline-block; border:1px solid rgba(31,28,26,.15); }
+  .chip { font-size:11px; color:rgba(31,28,26,.62); }
+</style>
+</head>
+<body class="antialiased text-[#1F1C1A]">
+<div class="max-w-[1100px] mx-auto px-6 py-10">
+
+  <header class="mb-8">
+    <h1 class="text-2xl font-bold tracking-tight">Wonderland — HUD pass · <span class="font-normal text-[#5C7A41]">the edges live</span></h1>
+    <p class="text-sm text-[#1F1C1A]/70 mt-1">Designed HUD over a representative 1280×720 frame. All colors are <code class="text-xs bg-[#F5F0E3] px-1 rounded">scripts/palette.gd</code> tokens; every element is code-drawn (Godot <code class="text-xs bg-[#F5F0E3] px-1 rounded">_draw()</code> / StyleBoxFlat). No timers anywhere — wonders are permanent.</p>
+    <div class="flex flex-wrap gap-1.5 mt-3" id="paletteRow"></div>
+  </header>
+
+  <!-- 1 · SPAWN -->
+  <section class="mb-10">
+    <div class="flex items-baseline justify-between mb-2">
+      <h2 class="font-semibold">1 · Spawn — idle + controls card</h2>
+      <span class="chip">RecordsPill @(24,24) · HeartsPill @(24,72) · HintCard @(24,616) · no wonder yet</span>
+    </div>
+    <div class="frame"><canvas id="f1" width="1280" height="720"></canvas></div>
+    <p class="chip mt-2">Hint card fades in +8 px (0.4 s, 0.3 s after load) and sinks away 0.8 s after the first sustained move input — taught once, then the corner returns to the world. Shoot is taught by the Embers badge, not here.</p>
+  </section>
+
+  <!-- 2 · MID-RUN -->
+  <section class="mb-10">
+    <div class="flex items-baseline justify-between mb-2">
+      <h2 class="font-semibold">2 · Mid-run — Embers active</h2>
+      <span class="chip">WonderBadge top-right · “F to shoot” whisper pill · hearts 2/3 · records 5/9</span>
+    </div>
+    <div class="frame"><canvas id="f2" width="1280" height="720"></canvas></div>
+    <p class="chip mt-2">The badge shows WHICH wonder — icon + name, breathing at the flower’s cadence (±4 %, sin t·1.6). No countdown, no bar. The F-hint fades after the first shot.</p>
+  </section>
+
+  <!-- 3 · WONDER FAMILY -->
+  <section class="mb-10">
+    <div class="flex items-baseline justify-between mb-2">
+      <h2 class="font-semibold">3 · The wonder family — all four motifs</h2>
+      <span class="chip">click the strip to replay the entrance flourish (sparks + scale 0.6→1, TRANS_BACK 0.30 s)</span>
+    </div>
+    <div class="frame"><canvas id="f3" width="1280" height="190" class="cursor-pointer"></canvas></div>
+    <p class="chip mt-2">Strength = golden boulder · Embers = flame · Frost = snowflake (palette-honest STONE_GREY) · Breeze = gusts (SAGE_GREEN). The family is complete before those wonders land.</p>
+  </section>
+
+  <!-- 4 · FEEDBACK STATES -->
+  <section class="mb-10">
+    <div class="flex items-baseline justify-between mb-2">
+      <h2 class="font-semibold">4 · Feedback states — hearts &amp; records</h2>
+      <span class="chip">damage = red→outline crossfade + one ring pulse · refill = staggered pops · collect = icon pop ×1.3 + gold sparks</span>
+    </div>
+    <div class="frame"><canvas id="f4" width="1280" height="230"></canvas></div>
+    <p class="chip mt-2">Filled vs empty differs by shape (solid vs outline), never color alone. The HUD never mirrors Lumi’s i-frame flicker — damage lives in one calm 0.25 s beat.</p>
+  </section>
+
+  <!-- 5 · COMPLETION -->
+  <section class="mb-6">
+    <div class="flex items-baseline justify-between mb-2">
+      <h2 class="font-semibold">5 · Completion overlay — restyled into the family</h2>
+      <span class="chip">CardPanel 440×270 r24 (sibling of Center — label paths kept) · HUD fades out 0.3 s</span>
+    </div>
+    <div class="frame"><canvas id="f5" width="1280" height="720"></canvas></div>
+    <p class="chip mt-2">Node paths <code>Center/VBox/{Title,Time,Records,Prompt}Label</code> and their text formats are untouched (tests/test_completion.gd); only the card behind them, font sizes, and the drawn bloom flourish are new.</p>
+  </section>
+
+  <footer class="chip border-t border-[#1F1C1A]/10 pt-4 mt-8">
+    Mockup approximates Godot 4.8’s default font and <code>_draw()</code> primitives in a browser canvas — proportions, colors, and timings are the source of truth; exact values live in <code>design.md</code> §3–§6. The backdrop quotes the level’s real sky gradient (#C7D9F2→#F5E3D1), hill bands, and terrain colors.
+  </footer>
+</div>
+
+<script>
+(() => {
+"use strict";
+const TAU = Math.PI * 2;
+/* ── scripts/palette.gd — exact tokens ─────────────────────────────── */
+const P = {
+  BERET_YELLOW:'#E6B800', CLOAK_OLIVE:'#5C7A41', TUNIC_CREAM:'#F5F0E3',
+  BOOT_BROWN:'#8B5E3C',  SAGE_GREEN:'#7A9E74', BLUSH_PINK:'#F2CFC0',
+  INK_DARK:'#1F1C1A',    SAGE_DEEP:'#3C4F2A',  TUFT_YELLOW:'#C1C158',
+  STONE_GREY:'#80807A',  EMBER_RED:'#DC143C',  EMBER_ORANGE:'#FF8C00',
+  FLAME_GOLD:'#FFD700',
+  /* in-game hard-coded companions (vinyl_record.gd, level sky gradient, terrain) */
+  VINYL:'#26211C', SKY_TOP:'#C7D9F2', SKY_LOW:'#F5E3D1', HILL_FAR:'#A8BFA0',
+  EARTH:'#5C422B', EARTH_DEEP:'#4D3724'
+};
+const rgba = (hex, a=1) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+};
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ── canvas plumbing ───────────────────────────────────────────────── */
+const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
+function setup(id){
+  const cv = document.getElementById(id);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = +cv.getAttribute('width'), h = +cv.getAttribute('height');
+  cv.width = w * dpr; cv.height = h * dpr;
+  cv.style.aspectRatio = `${w} / ${h}`;
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { cv, ctx, w, h };
+}
+function roundRect(ctx, x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y,   x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x,   y+h, r);
+  ctx.arcTo(x,   y+h, x,   y,   r);
+  ctx.arcTo(x,   y,   x+w, y,   r);
+  ctx.closePath();
+}
+const easeOutBack = t => { const c = 1.70158; t = Math.min(t,1); return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); };
+const easeOutCubic = t => 1 - Math.pow(1 - Math.min(t,1), 3);
+
+/* ── shared pill language (§3.1 anatomy) ───────────────────────────── */
+function capsule(ctx, x, y, w, h, alpha=0.92){
+  ctx.save();
+  ctx.shadowColor = rgba(P.INK_DARK, 0.22); ctx.shadowBlur = 5;
+  roundRect(ctx, x, y, w, h, h/2);
+  ctx.fillStyle = rgba(P.TUNIC_CREAM, alpha); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  roundRect(ctx, x, y, w, h, h/2);
+  ctx.strokeStyle = rgba(P.INK_DARK, 0.10); ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+}
+function panel(ctx, x, y, w, h, r, alpha){
+  ctx.save();
+  ctx.shadowColor = rgba(P.INK_DARK, 0.25); ctx.shadowBlur = 8;
+  roundRect(ctx, x, y, w, h, r);
+  ctx.fillStyle = rgba(P.TUNIC_CREAM, alpha); ctx.fill();
+  ctx.shadowColor = 'transparent';
+  roundRect(ctx, x, y, w, h, r);
+  ctx.strokeStyle = rgba(P.INK_DARK, 0.10); ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+}
+function text(ctx, str, x, y, size, color, weight=600, align='left', alpha=1){
+  ctx.save();
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.fillStyle = typeof color === 'string' && color.startsWith('#') ? rgba(color, alpha) : color;
+  ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+const textW = (ctx, str, size, weight=600) => {
+  ctx.save(); ctx.font = `${weight} ${size}px ${FONT}`;
+  const w = ctx.measureText(str).width; ctx.restore(); return w;
+};
+
+/* ── drawn icons ───────────────────────────────────────────────────── */
+/* Vinyl — vinyl_record.gd’s exact recipe (disc, grooves, gold label, fixed shine) */
+function vinyl(ctx, cx, cy, ang, scale=1){
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(scale, scale);
+  ctx.fillStyle = P.VINYL;
+  ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, TAU); ctx.fill();
+  ctx.strokeStyle = rgba(P.TUNIC_CREAM, 0.13); ctx.lineWidth = 0.9;
+  for (const g of [4.6, 5.7, 6.7, 7.6, 8.5]){ ctx.beginPath(); ctx.arc(0, 0, g, 0, TAU); ctx.stroke(); }
+  ctx.fillStyle = P.BERET_YELLOW; ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, TAU); ctx.fill();
+  ctx.strokeStyle = P.TUNIC_CREAM; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, TAU); ctx.stroke();
+  ctx.fillStyle = P.INK_DARK; ctx.beginPath(); ctx.arc(0, 0, 0.85, 0, TAU); ctx.fill();
+  ctx.save(); ctx.rotate(ang);                      /* the spin mark rides the disc */
+  ctx.fillStyle = '#CC9900'; ctx.beginPath(); ctx.arc(2.1, 0, 0.55, 0, TAU); ctx.fill();
+  ctx.restore();
+  const sa = Math.PI * 1.25;                        /* shine stays top-left, world-fixed */
+  ctx.strokeStyle = 'rgba(255,255,242,0.50)'; ctx.lineWidth = 1.7;
+  ctx.beginPath(); ctx.arc(0, 0, 7.6, sa - 0.5, sa + 0.5); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,242,0.35)';
+  ctx.beginPath(); ctx.arc(Math.cos(sa)*7.6, Math.sin(sa)*7.6, 0.85, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+/* Heart — bezier body; filled = EMBER_RED + BLUSH_PINK dew, empty = ink outline slot */
+function heart(ctx, cx, cy, mode, pulse=0){
+  ctx.save(); ctx.translate(cx, cy);
+  if (pulse > 0){
+    ctx.strokeStyle = rgba(P.EMBER_RED, 0.5 * (1 - pulse));
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, -0.4, 9 + pulse * 5, 0, TAU); ctx.stroke();
+  }
+  const body = () => {
+    ctx.beginPath();
+    ctx.moveTo(0, 7.6);
+    ctx.bezierCurveTo(-8.6, -0.6, -5.6, -8.2, 0, -3.4);
+    ctx.bezierCurveTo(5.6, -8.2, 8.6, -0.6, 0, 7.6);
+    ctx.closePath();
+  };
+  if (mode === 'filled' || mode === 'ghost'){
+    body(); ctx.fillStyle = mode === 'ghost' ? rgba(P.EMBER_RED, 0.45) : P.EMBER_RED; ctx.fill();
+    ctx.fillStyle = P.BLUSH_PINK;
+    ctx.beginPath(); ctx.arc(-3.2, -3.4, 1.9, 0, TAU); ctx.fill();
+  } else {
+    body(); ctx.strokeStyle = rgba(P.INK_DARK, 0.28); ctx.lineWidth = 1.6; ctx.stroke();
+  }
+  ctx.restore();
+}
+/* Wonder motifs — 22×22 slots (design §3.3) */
+function iconStrength(ctx, cx, cy, t){
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.fillStyle = P.BERET_YELLOW;
+  ctx.beginPath(); ctx.arc(0, 0.4, 7.5, 0, TAU); ctx.fill();
+  ctx.strokeStyle = rgba('#B49106', 1); ctx.lineWidth = 1.4;   /* BERET_YELLOW +25% toward ink */
+  ctx.beginPath(); ctx.arc(-2.4, 1.6, 4.6, 0.4, 1.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(2.8, -0.6, 3.6, 3.5, 4.6); ctx.stroke();
+  ctx.strokeStyle = P.FLAME_GOLD; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+  for (const a of [-2.62, -2.36, -2.10]){                      /* three power ticks, upper-left */
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*9.6, Math.sin(a)*9.6 + 0.4);
+    ctx.lineTo(Math.cos(a)*12.6, Math.sin(a)*12.6 + 0.4);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function iconEmbers(ctx, cx, cy, t){
+  ctx.save(); ctx.translate(cx + (reduceMotion ? 0 : Math.sin(t*3) * 1), cy);
+  const flame = (s, dy, col) => {
+    ctx.beginPath();
+    ctx.moveTo(0, -8.6*s + dy);
+    ctx.bezierCurveTo(5.6*s, -3.4*s + dy, 5.0*s, 3.0*s + dy, 0, 6.6*s + dy);
+    ctx.bezierCurveTo(-5.0*s, 3.0*s + dy, -5.6*s, -3.4*s + dy, 0, -8.6*s + dy);
+    ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+  };
+  flame(1, 0.6, P.EMBER_RED);
+  flame(0.56, 2.2, P.FLAME_GOLD);
+  ctx.fillStyle = P.EMBER_ORANGE;
+  ctx.beginPath(); ctx.arc(0, 2.8, 1.6, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function iconFrost(ctx, cx, cy, t){
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.strokeStyle = P.STONE_GREY; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++){
+    const a = TAU * i / 6;
+    const dx = Math.cos(a), dy = Math.sin(a);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dx*8, dy*8); ctx.stroke();
+    for (const s of [-0.6, 0.6]){
+      ctx.beginPath();
+      ctx.moveTo(dx*5, dy*5);
+      ctx.lineTo(dx*5 + Math.cos(a+s)*2.6, dy*5 + Math.sin(a+s)*2.6);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = P.TUNIC_CREAM;
+  ctx.beginPath(); ctx.arc(0, 0, 1.5, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function iconBreeze(ctx, cx, cy, t){
+  ctx.save(); ctx.translate(cx, cy + (reduceMotion ? 0 : Math.sin(t*1.8) * 0.6));
+  ctx.strokeStyle = P.SAGE_GREEN; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+  const gust = (len, y, lift) => {
+    ctx.beginPath();
+    ctx.moveTo(-len, y);
+    ctx.bezierCurveTo(-len*0.4, y - lift, len*0.4, y - lift, len, y);
+    ctx.stroke();
+  };
+  gust(7, -4, 3.4); gust(5.4, 0.4, 2.6); gust(3.4, 4.6, 1.8);
+  ctx.fillStyle = P.TUFT_YELLOW;
+  ctx.beginPath(); ctx.arc(6.4, -4.6, 2.1, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+const MOTIFS = { strength: iconStrength, embers: iconEmbers, frost: iconFrost, breeze: iconBreeze };
+const KIND_COLOR = { strength: P.BERET_YELLOW, embers: P.EMBER_RED, frost: P.STONE_GREY, breeze: P.SAGE_GREEN };
+/* petal-spark ring — wonder_burst.gd’s recipe, frozen per kind */
+function sparkRing(ctx, cx, cy, kind, t01){
+  const col = KIND_COLOR[kind], fade = 1 - t01;
+  ctx.save();
+  ctx.fillStyle = rgba(col, 0.35 * fade);
+  ctx.beginPath(); ctx.arc(cx, cy, 6 + t01 * 20, 0, TAU); ctx.fill();
+  ctx.fillStyle = rgba(P.FLAME_GOLD, 0.4 * fade);
+  ctx.beginPath(); ctx.arc(cx, cy, 4 + t01 * 12, 0, TAU); ctx.fill();
+  for (let i = 0; i < 8; i++){
+    const a = TAU * i / 8 + 0.3, d = 8 + t01 * 26;
+    ctx.fillStyle = rgba(col, fade);
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a)*d, cy + Math.sin(a)*d, 2.2 * (1 - t01 * 0.6), 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ── HUD elements (exact §3 geometry) ──────────────────────────────── */
+function recordsPill(ctx, x, y, count, total, t, pop=1){
+  const label = total > 0 ? `${count} / ${total}` : `${count}`;
+  const w = 12 + 22 + 8 + textW(ctx, label, 16) + 16;
+  capsule(ctx, x, y, w, 38);
+  const spin = reduceMotion ? 0 : t * 0.8;
+  vinyl(ctx, x + 23, y + 18, spin, pop);
+  text(ctx, label, x + 42, y + 16, 16, P.INK_DARK);
+  if (total > 0){
+    roundRect(ctx, x + 42, y + 27, 32, 4, 2);
+    ctx.fillStyle = rgba(P.INK_DARK, 0.12); ctx.fill();
+    if (count > 0){
+      roundRect(ctx, x + 42, y + 27, Math.max(4, 32 * count / total), 4, 2);
+      ctx.fillStyle = P.SAGE_GREEN; ctx.fill();
+    }
+  }
+  return w;
+}
+function heartsPill(ctx, x, y, states, pulse=null){
+  /* states: array of 'filled' | 'empty' | 'ghost' */
+  capsule(ctx, x, y, 104, 38);
+  [24, 52, 80].forEach((hx, i) => {
+    const p = (pulse !== null && pulse.i === i) ? pulse.p : 0;
+    heart(ctx, x + hx, y + 19, states[i], p);
+  });
+}
+function wonderBadge(ctx, rightX, y, kind, t, entrance=1, withHint=false){
+  const name = kind[0].toUpperCase() + kind.slice(1);
+  const w = 12 + 22 + 8 + textW(ctx, name, 16) + 16;
+  const x = rightX - w, cx = x + w/2, cy = y + 19;
+  const s = reduceMotion ? 1 : (0.6 + 0.4 * entrance) * (1 + 0.04 * Math.sin(t * 1.6));
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  capsule(ctx, x, y, w, 38);
+  MOTIFS[kind](ctx, x + 23, y + 18, t);
+  text(ctx, name, x + 42, y + 19, 16, P.INK_DARK);
+  ctx.restore();
+  if (withHint){
+    const hw = textW(ctx, 'F to shoot', 14, 500) + 20;
+    capsule(ctx, rightX - hw, y + 46, hw, 26, 0.85);
+    text(ctx, 'F to shoot', rightX - hw/2, y + 59, 14, P.INK_DARK, 500, 'center', 0.7);
+  }
+}
+function keycap(ctx, x, y, w, label){
+  ctx.save();
+  roundRect(ctx, x, y + 2, w, 22, 6); ctx.fillStyle = rgba(P.INK_DARK, 0.12); ctx.fill();
+  roundRect(ctx, x, y, w, 22, 6); ctx.fillStyle = rgba(P.TUNIC_CREAM, 0.95); ctx.fill();
+  ctx.strokeStyle = rgba(P.INK_DARK, 0.15); ctx.lineWidth = 1; ctx.stroke();
+  text(ctx, label, x + w/2, y + 11, 12, P.INK_DARK, 600, 'center');
+  ctx.restore();
+}
+function hintCard(ctx, x, y, alpha=1){
+  ctx.save(); ctx.globalAlpha = alpha;
+  panel(ctx, x, y, 196, 80, 16, 0.92);
+  keycap(ctx, x + 16, y + 14, 22, 'A');
+  keycap(ctx, x + 44, y + 14, 22, 'D');
+  text(ctx, 'Move', x + 76, y + 25, 15, P.INK_DARK, 500, 'left', 0.8);
+  keycap(ctx, x + 16, y + 46, 52, 'Space');
+  text(ctx, 'Jump', x + 78, y + 57, 15, P.INK_DARK, 500, 'left', 0.8);
+  ctx.restore();
+}
+
+/* ── painterly backdrop (quotes level_01.tscn sky + painted_hills.gd + terrain_visual.gd) ── */
+function backdrop(ctx, w, h, t){
+  const sky = ctx.createLinearGradient(0, 0, 0, 500);
+  sky.addColorStop(0, P.SKY_TOP); sky.addColorStop(1, P.SKY_LOW);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+  /* soft late-morning light, upper right */
+  const glow = ctx.createRadialGradient(1040, 110, 10, 1040, 110, 220);
+  glow.addColorStop(0, 'rgba(255,246,224,0.35)'); glow.addColorStop(1, 'rgba(255,246,224,0)');
+  ctx.fillStyle = glow; ctx.fillRect(700, 0, 580, 340);
+  /* far hills — painted_hills.gd sine-sum silhouette + haze ridge glow */
+  const far = x => 312 + Math.sin(x*0.008 + 0.7)*24 + Math.sin(x*0.019 + 2.9)*13 + Math.sin(x*0.031 + 5.1)*9;
+  ctx.strokeStyle = rgba(P.SKY_LOW, 0.16); ctx.lineWidth = 16;
+  ridge(ctx, far, w); ctx.strokeStyle = rgba(P.SKY_LOW, 0.26); ctx.lineWidth = 7; ridge(ctx, far, w);
+  hillBody(ctx, far, w, 540, P.HILL_FAR);
+  for (const d of [12, 24, 36]) hillWash(ctx, far, w, 540, d, '#4A5A42', 0.14);
+  /* near hills — SAGE_GREEN band */
+  const near = x => 402 + Math.sin(x*0.009 + 1.9)*20 + Math.sin(x*0.022 + 4.2)*11;
+  hillBody(ctx, near, w, 540, P.SAGE_GREEN);
+  for (const d of [10, 20, 30]) hillWash(ctx, near, w, 540, d, P.SAGE_DEEP, 0.15);
+  /* ground band — terrain_visual.gd: undulating sage lip over warm earth */
+  ctx.fillStyle = P.EARTH; ctx.fillRect(0, 548, w, h - 548);
+  ctx.fillStyle = P.EARTH_DEEP; ctx.fillRect(0, 675, w, h - 675);
+  ctx.fillStyle = rgba(P.SAGE_GREEN, 0.35);
+  for (let i = 0; i < 15; i++){
+    const mx = (i * 97 + 40) % w, my = 566 + ((i * 53) % 90);
+    ctx.beginPath(); ctx.arc(mx, my, 3.5 + (i % 3), 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = P.STONE_GREY;
+  for (let i = 0; i < 8; i++){
+    ctx.beginPath(); ctx.arc((i * 191 + 120) % w, 580 + ((i * 71) % 100), 2 + (i % 2), 0, TAU); ctx.fill();
+  }
+  const lipY = x => 540 + Math.sin(x*0.11 + 1)*1.6 + Math.sin(x*0.043)*1.4;
+  ctx.beginPath(); ctx.moveTo(0, 556);
+  for (let x = 0; x <= w; x += 16) ctx.lineTo(x, lipY(x) + 6);
+  ctx.lineTo(w, 556); ctx.closePath();
+  ctx.fillStyle = P.SAGE_GREEN; ctx.fill();
+  ctx.strokeStyle = rgba(P.SAGE_DEEP, 0.35); ctx.lineWidth = 2;
+  ctx.beginPath(); for (let x = 0; x <= w; x += 16){ const y = lipY(x) + 6; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  for (let x = 7; x < w; x += 14){
+    const tall = 3 + ((x * 7919) % 5), sway = Math.sin((reduceMotion ? 0 : t * 2.3) + x) * 1.5;
+    ctx.strokeStyle = ((x * 7919) % 10) > 6 ? P.TUFT_YELLOW : P.SAGE_DEEP;
+    ctx.lineWidth = 1.4;
+    for (const dx of [-1.8, 0, 1.8]){
+      ctx.beginPath(); ctx.moveTo(x + dx, lipY(x) + 2);
+      ctx.lineTo(x + dx + sway, lipY(x) - tall + dx); ctx.stroke();
+    }
+  }
+  /* clouds — three-blob cumulus, drifting */
+  for (let i = 0; i < 4; i++){
+    const speed = 8 + (i % 3) * 4;
+    const cx = (((i * 331 + (reduceMotion ? 0 : t * speed)) % 1480) + 1480) % 1480 - 100;
+    const cy = 128 + ((i * 53) % 110), s = 0.8 + (i % 3) * 0.18;
+    ctx.fillStyle = rgba(P.TUNIC_CREAM, 0.75);
+    for (const [ox, oy, r] of [[0, 0, 22], [-20, 6, 15], [19, 7, 13]]){
+      ctx.beginPath(); ctx.arc(cx + ox*s, cy + oy*s, r*s, 0, TAU); ctx.fill();
+    }
+  }
+  /* petals — blush dots swaying down */
+  for (let i = 0; i < 16; i++){
+    const y = ((i * 137 + (reduceMotion ? 0 : t * 17)) % 600);
+    const x = ((i * 931) % 1280) + Math.sin((reduceMotion ? 0 : t * 0.9) + i) * 30;
+    ctx.fillStyle = rgba(P.BLUSH_PINK, 0.75);
+    ctx.beginPath(); ctx.arc(x, y, 1.6, 0, TAU); ctx.fill();
+  }
+}
+function ridge(ctx, prof, w){
+  ctx.beginPath();
+  for (let x = 0; x <= w; x += 16){ const y = prof(x); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.stroke();
+}
+function hillBody(ctx, prof, w, floor, col){
+  ctx.beginPath(); ctx.moveTo(0, floor);
+  for (let x = 0; x <= w; x += 16) ctx.lineTo(x, prof(x));
+  ctx.lineTo(w, floor); ctx.closePath();
+  ctx.fillStyle = col; ctx.fill();
+}
+function hillWash(ctx, prof, w, floor, drop, col, a){
+  ctx.beginPath(); ctx.moveTo(0, floor);
+  for (let x = 0; x <= w; x += 16) ctx.lineTo(x, prof(x) + drop);
+  ctx.lineTo(w, floor); ctx.closePath();
+  ctx.fillStyle = rgba(col, a); ctx.fill();
+}
+/* Lumi chibi — lumi_visual.gd’s fallback, idle pose */
+function lumi(ctx, x, y, s=2.4){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = P.BOOT_BROWN;
+  ctx.fillRect(-6.5, 6, 5, 5); ctx.fillRect(1.5, 6, 5, 5);
+  ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(6, -4); ctx.lineTo(9, 12); ctx.lineTo(-9, 12);
+  ctx.closePath(); ctx.fillStyle = P.CLOAK_OLIVE; ctx.fill();
+  ctx.fillStyle = P.BOOT_BROWN; ctx.beginPath(); ctx.arc(0, 1.5, 1.6, 0, TAU); ctx.fill();
+  ctx.fillStyle = P.TUNIC_CREAM; ctx.beginPath(); ctx.arc(0, -8.5, 5.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = P.INK_DARK;
+  ctx.beginPath(); ctx.arc(-2, -8, 0.8, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(2, -8, 0.8, 0, TAU); ctx.fill();
+  ctx.fillStyle = P.BLUSH_PINK;
+  ctx.beginPath(); ctx.arc(-3.6, -6.4, 0.9, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(3.6, -6.4, 0.9, 0, TAU); ctx.fill();
+  ctx.fillStyle = P.BERET_YELLOW;
+  ctx.beginPath(); ctx.arc(0, -12, 5.8, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(3.8, -12.8, 3, 0, TAU); ctx.fill();
+  ctx.fillStyle = P.SAGE_GREEN;
+  ctx.beginPath(); ctx.arc(1.4, -16.8, 1, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(2.6, -17.8, 0.8, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+/* A wonder flower in the world — wonder_flower.gd’s crown, kind-tinted */
+function worldFlower(ctx, x, y, t, petal=P.BERET_YELLOW, core=P.TUNIC_CREAM){
+  ctx.save(); ctx.translate(x, y);
+  const breathe = 1 + (reduceMotion ? 0 : Math.sin(t * 1.6) * 0.08);
+  ctx.strokeStyle = P.SAGE_GREEN; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, 26); ctx.lineTo(0, 0); ctx.stroke();
+  ctx.fillStyle = P.SAGE_GREEN;
+  ctx.beginPath(); ctx.arc(-4, 18, 2.6, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(4, 22, 2.2, 0, TAU); ctx.fill();
+  ctx.translate(0, -8); ctx.scale(breathe, breathe);
+  for (let i = 0; i < 6; i++){
+    const a = TAU * i / 6;
+    ctx.fillStyle = petal;
+    ctx.beginPath(); ctx.arc(Math.cos(a)*7.4, Math.sin(a)*7.4, 5.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba(petal, 1);
+    ctx.beginPath(); ctx.arc(Math.cos(a)*9.8, Math.sin(a)*9.8, 2, 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = core;
+  ctx.beginPath(); ctx.arc(0, 0, 4.6, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,244,0.8)';
+  ctx.beginPath(); ctx.arc(-1.4, -1.6, 0.9, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+/* ── frames ────────────────────────────────────────────────────────── */
+const F = {};
+F.f1 = setup('f1'); F.f2 = setup('f2'); F.f3 = setup('f3'); F.f4 = setup('f4'); F.f5 = setup('f5');
+
+function drawSpawn(ctx, t){
+  backdrop(ctx, 1280, 720, t);
+  lumi(ctx, 300, 528);
+  recordsPill(ctx, 24, 24, 0, 9, t);
+  heartsPill(ctx, 24, 72, ['filled','filled','filled']);
+  hintCard(ctx, 24, 616, 1);
+}
+function drawMidRun(ctx, t){
+  backdrop(ctx, 1280, 720, t);
+  worldFlower(ctx, 890, 512, t, P.EMBER_RED, P.FLAME_GOLD);  /* an Embers flower ahead */
+  vinyl(ctx, 1030, 500, t * 1.5 + 1);      /* a world record waiting */
+  lumi(ctx, 560, 528);
+  recordsPill(ctx, 24, 24, 5, 9, t);
+  heartsPill(ctx, 24, 72, ['filled','filled','empty']);
+  wonderBadge(ctx, 1256, 24, 'embers', t, 1, true);
+}
+/* wonder family strip — replayable entrance */
+const fam = { start: -10 };
+function drawFamily(ctx, t){
+  const g = ctx.createLinearGradient(0, 0, 0, 190);
+  g.addColorStop(0, P.SKY_TOP); g.addColorStop(1, P.SKY_LOW);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 190);
+  const near = x => 128 + Math.sin(x*0.011 + 0.5)*14;
+  hillBody(ctx, near, 1280, 190, rgba(P.SAGE_GREEN, 0.55));
+  const kinds = ['strength', 'embers', 'frost', 'breeze'];
+  kinds.forEach((kind, i) => {
+    const e = Math.max(0, Math.min(1, (t - fam.start - i * 0.08) / 0.30));
+    const s01 = Math.max(0, Math.min(1, (t - fam.start - i * 0.08) / 0.55));
+    const name = kind[0].toUpperCase() + kind.slice(1);
+    const w = 12 + 22 + 8 + textW(ctx, name, 16) + 16;
+    const bx = 200 + i * 290;
+    if (s01 > 0 && s01 < 1 && !reduceMotion){
+      ctx.save(); ctx.translate(bx - w/2 + 23, 62); sparkRing(ctx, 0, 0, kind, s01); ctx.restore();
+    }
+    wonderBadge(ctx, bx + w/2, 43, kind, t, easeOutBack(e), false);
+    text(ctx, kind, bx - w/2 + w/2, 108, 13, P.INK_DARK, 500, 'center', 0.55);
+    const notes = { strength:'pushes boulders', embers:'shoot · “F to shoot” hint', frost:'freezes hazards', breeze:'gusts + glides' };
+    text(ctx, notes[kind], bx - w/2 + w/2, 128, 12, P.INK_DARK, 400, 'center', 0.4);
+  });
+  text(ctx, 'badge = icon + name — which wonder, never how long (permanent by design)', 640, 168, 12, P.INK_DARK, 500, 'center', 0.45);
+}
+/* feedback strip */
+function drawStates(ctx, t){
+  ctx.fillStyle = '#EDE6D4'; ctx.fillRect(0, 0, 1280, 230);
+  const groups = [
+    { x: 60,  states: ['filled','filled','filled'], label: '3 — full' },
+    { x: 240, states: ['filled','filled','empty'],  label: '2 — one lost', pulse: { i: 2, p: 0.4 } },
+    { x: 420, states: ['filled','empty','empty'],   label: '1 — careful' },
+    { x: 600, states: ['empty','empty','empty'],    label: '0 — wilt (death)' },
+  ];
+  text(ctx, 'HEARTS — HeartsRow @(24,72) · 18 px hearts · damage = crossfade + ring · refill = staggered pops', 60, 28, 13, P.INK_DARK, 600, 'left', 0.6);
+  groups.forEach(g => {
+    heartsPill(ctx, g.x, 52, g.states, g.pulse || null);
+    text(ctx, g.label, g.x + 52, 108, 12, P.INK_DARK, 500, 'center', 0.55);
+  });
+  text(ctx, 'RECORDS — RecordLabel @(24,24) · vinyl icon + “n / 9” + sage progress line', 60, 148, 13, P.INK_DARK, 600, 'left', 0.6);
+  recordsPill(ctx, 60, 168, 0, 9, t);
+  recordsPill(ctx, 260, 168, 5, 9, t);
+  recordsPill(ctx, 460, 168, 9, 9, t);
+  text(ctx, '0 / 9', 76 + 40, 218, 12, P.INK_DARK, 500, 'left', 0.55);
+  text(ctx, '5 / 9', 276 + 40, 218, 12, P.INK_DARK, 500, 'left', 0.55);
+  text(ctx, '9 / 9 — complete', 476 + 40, 218, 12, P.INK_DARK, 500, 'left', 0.55);
+  /* collect-pop snapshot: icon at ×1.3 + gold sparks at t≈0.3 of the burst */
+  ctx.save(); ctx.translate(783, 186);
+  sparkRing(ctx, 0, 0, 'strength', 0.3);
+  ctx.restore();
+  recordsPill(ctx, 760, 168, 6, 9, t, 1.3);
+  text(ctx, 'collect pop — ×1.3, 0.05 s + 0.18 s settle + 0.45 s sparks', 760, 218, 12, P.INK_DARK, 500, 'left', 0.55);
+}
+/* completion overlay */
+const comp = { start: -10 };
+function drawCompletion(ctx, t){
+  backdrop(ctx, 1280, 720, t);
+  ctx.fillStyle = rgba(P.INK_DARK, 0.55); ctx.fillRect(0, 0, 1280, 720); /* Backdrop, unchanged */
+  const cx = 640, cy = 360, W = 440, H = 270;
+  const e = Math.max(0, Math.min(1, (t - comp.start) / 0.35));
+  const s = reduceMotion ? 1 : 0.92 + 0.08 * easeOutCubic(e);
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  panel(ctx, cx - W/2, cy - H/2, W, H, 24, 0.97);
+  /* Flourish — wonder_flower.gd crown + twinkling sparkles (CardPanel/Flourish) */
+  const by = cy - H/2 + 38, breathe = 1 + (reduceMotion ? 0 : 0.04 * Math.sin(t * 1.6));
+  ctx.save(); ctx.translate(cx, by); ctx.scale(breathe * 1.15, breathe * 1.15);
+  for (let i = 0; i < 6; i++){
+    const a = TAU * i / 6;
+    ctx.fillStyle = P.BERET_YELLOW;
+    ctx.beginPath(); ctx.arc(Math.cos(a)*6.2, Math.sin(a)*6.2, 4, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba(P.BERET_YELLOW, 0.85);
+    ctx.beginPath(); ctx.arc(Math.cos(a)*8.4, Math.sin(a)*8.4, 1.6, 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = P.TUNIC_CREAM; ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, TAU); ctx.fill();
+  ctx.restore();
+  for (let i = 0; i < 3; i++){
+    const sx = cx + [-46, 0, 46][i], sy = by + (i === 1 ? -22 : 6);
+    const a = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2 + i * 2.1));
+    ctx.strokeStyle = rgba(i === 1 ? P.BERET_YELLOW : P.TUFT_YELLOW, a);
+    ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx, sy - 4.5); ctx.lineTo(sx, sy + 4.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sx - 4.5, sy); ctx.lineTo(sx + 4.5, sy); ctx.stroke();
+  }
+  text(ctx, 'Level Complete!', cx, cy - 42, 30, P.INK_DARK, 700, 'center');
+  text(ctx, 'Time: 84.2s', cx, cy - 4, 22, P.INK_DARK, 600, 'center', 0.85);
+  text(ctx, 'Records: 7/9', cx, cy + 30, 22, P.INK_DARK, 600, 'center', 0.85);
+  text(ctx, 'Press R to restart', cx, cy + 68, 15, P.INK_DARK, 500, 'center', 0.65);
+  ctx.restore();
+  /* note where the HUD was — it has faded out (0.3 s) */
+  text(ctx, 'HUD faded out · 0.3 s', 24, 700, 12, P.TUNIC_CREAM, 500, 'left', 0.5);
+}
+
+/* ── render loop ───────────────────────────────────────────────────── */
+function render(t){
+  drawSpawn(F.f1.ctx, t);
+  drawMidRun(F.f2.ctx, t);
+  drawFamily(F.f3.ctx, t);
+  drawStates(F.f4.ctx, t);
+  drawCompletion(F.f5.ctx, t);
+}
+F.f3.cv.addEventListener('click', () => { fam.start = performance.now() / 1000; });
+fam.start = performance.now() / 1000;            /* play the entrance once on load */
+comp.start = performance.now() / 1000;
+if (reduceMotion){
+  render(0);
+} else {
+  const loop = now => { render(now / 1000); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+
+/* ── palette chips ─────────────────────────────────────────────────── */
+const row = document.getElementById('paletteRow');
+const chips = [
+  ['TUNIC_CREAM','#F5F0E3'],['INK_DARK','#1F1C1A'],['EMBER_RED','#DC143C'],['BLUSH_PINK','#F2CFC0'],
+  ['BERET_YELLOW','#E6B800'],['FLAME_GOLD','#FFD700'],['EMBER_ORANGE','#FF8C00'],['SAGE_GREEN','#7A9E74'],
+  ['SAGE_DEEP','#3C4F2A'],['TUFT_YELLOW','#C1C158'],['STONE_GREY','#80807A'],['BOOT_BROWN','#8B5E3C'],
+  ['CLOAK_OLIVE','#5C7A41'],['vinyl #26211C','#26211C'],
+];
+chips.forEach(([name, hex]) => {
+  const el = document.createElement('span');
+  el.className = 'sw';
+  el.innerHTML = `<i style="background:${hex}"></i>${name} ${hex.toUpperCase()}`;
+  row.appendChild(el);
+});
+})();
+</script>
+</body>
+</html>

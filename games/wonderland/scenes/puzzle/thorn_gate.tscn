@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/thorn_gate.gd" id="1_thorns"]
+
+[sub_resource type="RectangleShape2D" id="Rect_thorns"]
+size = Vector2(36, 100)
+
+[node name="ThornGate" type="StaticBody2D" groups=["thorns"]]
+script = ExtResource("1_thorns")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Rect_thorns")

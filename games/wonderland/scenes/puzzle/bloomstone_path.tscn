@@ -1,0 +1,31 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/bloomstone_path.gd" id="1_bp"]
+[ext_resource type="Script" path="res://scripts/terrain_visual.gd" id="2_terrain"]
+[ext_resource type="PackedScene" path="res://scenes/puzzle/thorn_gate.tscn" id="3_thorns"]
+[ext_resource type="PackedScene" path="res://scenes/puzzle/torch.tscn" id="4_torch"]
+
+[sub_resource type="RectangleShape2D" id="Rect_ground"]
+size = Vector2(900, 120)
+
+[node name="BloomstonePath" type="Node2D"]
+script = ExtResource("1_bp")
+
+[node name="PuzzleGround" type="StaticBody2D" parent="."]
+position = Vector2(400, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PuzzleGround"]
+shape = SubResource("Rect_ground")
+
+[node name="TerrainVisual" type="Node2D" parent="PuzzleGround"]
+script = ExtResource("2_terrain")
+size = Vector2(900, 120)
+
+[node name="ThornGate" parent="." instance=ExtResource("3_thorns")]
+position = Vector2(400, 450)
+
+[node name="TorchLeft" parent="." instance=ExtResource("4_torch")]
+position = Vector2(520, 470)
+
+[node name="TorchRight" parent="." instance=ExtResource("4_torch")]
+position = Vector2(600, 470)
