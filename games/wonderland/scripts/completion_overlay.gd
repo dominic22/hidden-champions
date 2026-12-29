@@ -8,7 +8,7 @@ extends CanvasLayer
 ## this overlay only reports.
 
 const TIME_FORMAT := "Time: %.1fs"
-const RECORDS_FORMAT := "Records: %d/%d"
+const RECORDS_FORMAT := "Pages: %d/%d"
 ## Mirrors hud.gd's REDUCED_MOTION — the pass keeps one visual-motion
 ## switch; scripts cannot share a const without an autoload (out of
 ## scope), so the twin sits beside its only other consumer.

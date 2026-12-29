@@ -25,7 +25,7 @@
   file's entry lists what stays live.
 - **Collision never changes:** prop collision is already tuned and tested,
   and is at least as large as the drawn art (e.g. the plinth collides at
-  radius 14 while drawn at 13; the vinyl at 10 vs drawn 9; torch flame
+  radius 14 while drawn at 13; the sketch page at 10 vs drawn 9; torch flame
   radius 14; flower 12; fireball 6). Paint the visible prop; the canvas
   covers the paint envelope, not the collision. Gameplay feel is untouched.
 
@@ -54,7 +54,7 @@ The refs are the source of truth — these are the notes extracted from them:
 - **Night lofi** (`visuals/09-night-lofi.png`): indigo-to-navy sky,
   silver-blue crescent moon halo, dark teal-green silhouettes, warm amber
   lantern glows, pastel bioluminescent flowers and fireflies, diffuse
-  additive halos, film grain, vignette. This ref informs the vinyl,
+  additive halos, film grain, vignette. This ref informs the sketch-page,
   torch, and fireball glows (which stay code-drawn around your art).
 
 ## Lumi — `assets/lumi/` (8 files)
@@ -159,7 +159,7 @@ collision untouched. Live effects stay code-drawn as listed.
 | `thorn_gate.png` | 96×128 | centered — the bramble inside the logical band x −18…18, y −50…50 | nothing (the burn-away fade rides the sprite) |
 | `flower_strength.png` | 96×160 | bloom center at canvas (48, 110) → node-local (0, −14); canvas bottom → local +36 (ground) | the breathing glow and dew sparkle; the node's gentle sway rides the sprite |
 | `flower_embers.png` | 96×160 | same anchor | same |
-| `vinyl.png` | 32×32 | centered — the disc (~r9) on the origin | the world-fixed specular shine (the disc spins under it) |
+| `sketch_page.png` | 32×32 | centered — the sheet on the origin | nothing — the page bobs and sways with the node |
 | `torch.png` | 48×96 | the lantern cup's mouth at canvas (24, 66) → the node origin; canvas bottom → local +30 (ground contact) | the flame and its flicker at the cup mouth, and the round-3 order pips on the chained stands' pedestals |
 | `fireball.png` | 32×32 | centered — the solid core (~r6) | the translucent crimson halo with its flicker |
 | `wonder_gate.png` | 256×480 | **bottom edge = the ground line** (the consumer anchors bottom-center at node-local (0, 100)); arch horizontally centered | the vista glow through the arch |
@@ -227,7 +227,7 @@ Notes:
 | 17 | `assets/props/thorn_gate.png` | 96×128 | band x −18…18, y −50…50 |
 | 18 | `assets/props/flower_strength.png` | 96×160 | bloom (48, 110); bottom → +36 |
 | 19 | `assets/props/flower_embers.png` | 96×160 | bloom (48, 110); bottom → +36 |
-| 20 | `assets/props/vinyl.png` | 32×32 | centered |
+| 20 | `assets/props/sketch_page.png` | 32×32 | centered |
 | 21 | `assets/props/torch.png` | 48×96 | cup mouth (24, 66); bottom → +30 |
 | 22 | `assets/props/fireball.png` | 32×32 | centered |
 | 23 | `assets/props/wonder_gate.png` | 256×480 | bottom edge = ground line |

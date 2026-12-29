@@ -1,12 +1,11 @@
 extends Area2D
-## A spinning vinyl record collectible (visuals/09-night-lofi.png): grooved
-## warm-black disc, gold label with a cream ring, a painted shine that stays
-## fixed in the world while the record spins — the classic specular highlight.
-## Lofi music is the treasure of this world.
+## A sketchbook-page collectible: a cream sheet with a folded corner and a
+## small garden sketch. Lumi gathers these as she wanders. The page bobs
+## and sways; it does not spin.
 
 const SPARKLE_BURST := preload("res://scripts/pickup_sparkle.gd")
 const PAINTED := preload("res://scripts/painted_prop.gd")
-const PAINT_PATH := "res://assets/props/vinyl.png"
+const PAINT_PATH := "res://assets/props/sketch_page.png"
 
 var _time := 0.0
 var _base_y := 0.0
@@ -22,39 +21,37 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	position.y = _base_y + sin(_time * 2.0) * 4.0
-	rotation = _time * 1.5
+	rotation = sin(_time * 1.4) * 0.18
 	queue_redraw()
 
 
 func _draw() -> void:
 	if _paint() != null:
 		PAINTED.draw_centered(self, _painted)
-		_draw_shine()
 		return
-	# Warm-black disc body — the night-lofi tone.
-	draw_circle(Vector2.ZERO, 9.0, Color(0.15, 0.13, 0.11, 1.0))
-	# Grooves: concentric rings at reading depth, cream at low alpha.
-	for r in [4.4, 5.4, 6.3, 7.2, 8.1]:
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, Color(0.96, 0.94, 0.89, 0.13), 0.7)
-	# The label: gold with a cream ring and a spindle hole.
-	draw_circle(Vector2.ZERO, 3.2, Palette.BERET_YELLOW)
-	draw_arc(Vector2.ZERO, 3.2, 0.0, TAU, 20, Palette.TUNIC_CREAM, 0.8)
-	draw_circle(Vector2.ZERO, 0.8, Color(0.12, 0.11, 0.10))
-	# A print mark on the label — the detail that reads the spin.
-	draw_circle(Vector2(2.0, 0.0), 0.5, Color(0.80, 0.60, 0.0))
-	_draw_shine()
+	_draw_page()
 
 
-func _draw_shine() -> void:
-	# The painted shine: drawn at the world-fixed angle by compensating for
-	# this node's rotation, so it gleams from the top-left while the disc
-	# spins under it.
-	var shine_angle := deg_to_rad(225.0) - rotation
-	var shine := Vector2(cos(shine_angle), sin(shine_angle)) * 7.2
-	draw_arc(
-		Vector2.ZERO, 7.2, shine_angle - 0.5, shine_angle + 0.5, 6, Color(1.0, 1.0, 0.95, 0.5), 1.6
+func _draw_page() -> void:
+	# Cream sheet, warm edge, folded corner, and a pencil flower.
+	var sheet := PackedVector2Array(
+		[
+			Vector2(-7.0, -9.0),
+			Vector2(7.0, -9.0),
+			Vector2(7.0, 5.0),
+			Vector2(3.0, 9.0),
+			Vector2(-7.0, 9.0),
+		]
 	)
-	draw_circle(shine, 0.8, Color(1.0, 1.0, 0.95, 0.35))
+	draw_colored_polygon(sheet, Palette.TUNIC_CREAM)
+	var fold := PackedVector2Array([Vector2(7.0, 5.0), Vector2(3.0, 9.0), Vector2(7.0, 9.0)])
+	draw_colored_polygon(fold, Color(0.86, 0.78, 0.62))
+	draw_line(Vector2(-4.5, -5.5), Vector2(4.5, -5.5), Color(Palette.BOOT_BROWN, 0.35), 0.7)
+	draw_line(Vector2(-4.5, -3.2), Vector2(2.5, -3.2), Color(Palette.BOOT_BROWN, 0.28), 0.7)
+	draw_circle(Vector2(-0.4, 2.2), 2.3, Color(Palette.BERET_YELLOW, 0.9))
+	draw_circle(Vector2(-0.4, 2.2), 0.8, Palette.BOOT_BROWN)
+	draw_circle(Vector2(-2.6, 1.2), 1.3, Color(Palette.SAGE_GREEN, 0.85))
+	draw_circle(Vector2(1.8, 1.4), 1.2, Color(Palette.SAGE_GREEN, 0.8))
 
 
 func _paint() -> Texture2D:

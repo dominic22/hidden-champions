@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test: vinyl pickup increments GameState, frees the record, updates the HUD.
+## Headless test: page pickup increments GameState, frees the page, updates the HUD.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60 -s res://tests/test_collectibles.gd
 ## NOTE: `-s` scripts compile before autoload globals register — resolve
 ## autoloads at runtime via root.get_node("GameState"), never a bare identifier.

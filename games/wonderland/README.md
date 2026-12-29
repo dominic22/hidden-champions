@@ -20,7 +20,7 @@ Every puzzle is a little moment of "aha", every wonder you find changes how you 
 ### Puzzles
 - Environmental puzzles block the relaxed path forward: heavy doors, unlit torches, frozen paths, overgrown vines, misplaced mechanics
 - Puzzles are solved by combining platforming with the right **Wonder** at the right place
-- Optional side puzzles hide collectibles (sketchbook pages? cassette tapes? vinyl records 🎵) for 100% runs
+- Optional side puzzles hide sketchbook pages for 100% runs
 
 ### Wonders ✨
 Magical flower-like pickups that grant lasting abilities. Wonders are **puzzle keys first, powers second**:

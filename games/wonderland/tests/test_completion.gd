@@ -60,7 +60,7 @@ func _run() -> void:
 		time_label.text == "Time: %.1fs" % frozen and frozen > 0.0,
 		"(b) the run time is shown: " + time_label.text
 	)
-	_check(records_label.text == "Records: 2/9", "(b) the records show: " + records_label.text)
+	_check(records_label.text == "Pages: 2/9", "(b) the pages show: " + records_label.text)
 
 	# (c) The clock stays frozen after completion.
 	for i in range(60):

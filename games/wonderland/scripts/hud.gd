@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## The HUD frame (design: .opencode/design/hud): a status cluster top-left
-## — the records pill with its spinning vinyl icon and sage progress line,
+## — the pages pill with its sketchbook icon and sage progress line,
 ## and the drawn hearts row — a living wonder badge top-right with kind
 ## motifs and the one-shot Embers shoot hint, and the spawn controls card
 ## bottom-left. Round 3's text-only pills graduate to the capsule family;

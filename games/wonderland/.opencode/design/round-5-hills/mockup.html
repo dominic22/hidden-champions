@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wonderland — round 5 · painterly slope rendering mockup</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { background:#EFE9DA; }
+  .frame { border-radius:14px; overflow:hidden; box-shadow:0 10px 30px rgba(31,28,26,.18), 0 2px 6px rgba(31,28,26,.12); border:1px solid rgba(31,28,26,.10); background:#C7D9F2; }
+  canvas { display:block; width:100%; height:auto; }
+  .sw { display:inline-flex; align-items:center; gap:6px; font-size:11px; color:#1F1C1A; background:#F5F0E3; border:1px solid rgba(31,28,26,.10); border-radius:999px; padding:3px 10px; }
+  .sw i { width:12px; height:12px; border-radius:4px; display:inline-block; border:1px solid rgba(31,28,26,.15); }
+  .chip { font-size:11px; color:rgba(31,28,26,.62); }
+  .legend { display:flex; gap:10px; flex-wrap:wrap; }
+  .legend span { font-size:11px; color:rgba(31,28,26,.72); background:#F5F0E3; border:1px solid rgba(31,28,26,.10); border-radius:8px; padding:3px 8px; }
+  .legend b { color:#1F1C1A; }
+</style>
+</head>
+<body class="antialiased text-[#1F1C1A]">
+<div class="max-w-[1100px] mx-auto px-6 py-10">
+
+  <header class="mb-8">
+    <h1 class="text-2xl font-bold tracking-tight">Wonderland — round 5 · <span class="font-normal text-[#475C37]">painterly slope rendering</span></h1>
+    <p class="text-sm text-[#1F1C1A]/70 mt-1">The synthetic span runs <b>berm → cliff flank → plateau → valley → 33° ridge face → boarding shelf → 24° chute → run-out</b>, painted by the same algorithm the spec defines: <b>rotated sub-region placement</b> of <code class="text-xs bg-[#F5F0E3] px-1 rounded">grass_strip.png</code> + <code class="text-xs bg-[#F5F0E3] px-1 rounded">earth_tile.png</code> along the sampled profile (runs of 128 px, 16 px overlap, world-x-locked src phases). The stand-in textures are procedural approximations of the real PNGs — placement geometry, colors, and rhythms are the source of truth.</p>
+    <div class="flex flex-wrap gap-1.5 mt-3" id="paletteRow"></div>
+    <div class="flex flex-wrap gap-1.5 mt-1.5" id="constRow"></div>
+  </header>
+
+  <!-- 1 · HERO — painted-strip mode -->
+  <section class="mb-10">
+    <div class="flex items-baseline justify-between mb-2">
+      <h2 class="font-semibold">1 · The span — painted-strip mode (primary, active)</h2>
+      <span class="chip">runs 128 px · overlap 16 · src phase = world x · tone thread + crest light + chute streaks are code-drawn garnish</span>
+    </div>
+    <div class="frame"><canvas id="f1" width="1880" height="560"></canvas></div>
+    <p class="chip mt-2">1880 world px shown at ~0.56×. Watch the lip hug the plateau crest, moss cascades stretch down the 56° flanks, the chute face comb its tufts downhill with olive-gold streaks, and the run-out melt back into flat grass with no seam.</p>
+  </section>
+
+  <!-- 2 · HERO — code fallback -->
+  <section class="mb-10">
+    <div class="flex items-baseline justify-between mb-2">
+      <h2 class="font-semibold">2 · The same span — code-drawn fallback (<code class="text-xs bg-[#F5F0E3] px-1 rounded">_draw()</code> primitives)</h2>
+      <span class="chip">earth body polygon + surface-parallel depth washes · ribbon lip · arc-length tufts — same rules, same palette</span>
+    </div>
+    <div class="frame"><canvas id="f2" width="1880" height="560"></canvas></div>
+    <p class="chip mt-2">The fallback reads the same: washes follow the normal (not horizontal rects), the lip keeps constant thickness along the normal, tuft droop = 25 % of blade height at 33°, and the chute treatment is identical — the two modes must be twins.</p>
+  </section>
+
+  <!-- 3 · CLOSE-UPS -->
+  <section class="mb-10">
+    <div class="flex items-baseline justify-between mb-2">
+      <h2 class="font-semibold">3 · The five moments — 2× close-ups (painted mode)</h2>
+      <span class="chip">each panel is 120 world px wide</span>
+    </div>
+    <div class="frame"><canvas id="f3" width="1280" height="300"></canvas></div>
+    <div class="legend mt-2">
+      <span><b>A</b> · berm crest — skyline tufts ×1.5, +2 px lip bulge, EMERALD_BRIGHT crest light</span>
+      <span><b>B</b> · 56° flank — cascades along the fall line, thin lip, worn tufts</span>
+      <span><b>C</b> · valley −6 — calm wave, FERN_DEEP shade pool, taller sheltered tufts</span>
+      <span><b>D</b> · chute 24° — 8 px combed tufts, 26 px TUFT_YELLOW streaks, sheen, tight lip</span>
+      <span><b>E</b> · MeadowMound foot — the seam into flat grass (see §4)</span>
+    </div>
+  </section>
+
+  <!-- 4 · MEADOWMOUND -->
+  <section class="mb-10">
+    <div class="flex items-baseline justify-between mb-2">
+      <h2 class="font-semibold">4 · The MeadowMound in the flat west meadow</h2>
+      <span class="chip">plan rows 1445:500 → 1530:476 → 1615:500 · Record5 floats at (1560, 460)</span>
+    </div>
+    <div class="frame"><canvas id="f4" width="1280" height="240"></canvas></div>
+    <p class="chip mt-2">1:1. The mound is the same material at native scale — same strip, same baseline 12 px under the lip, world-x-locked phases — so both seams (feet at 1445 / 1615, marked) vanish into the meadow platforms' own strips. Gentle droop + one crest-light pass only: no cascades, no streaks west of 6000.</p>
+  </section>
+
+  <!-- 5 · FLAT vs SLOPE -->
+  <section class="mb-6">
+    <div class="flex items-baseline justify-between mb-2">
+      <h2 class="font-semibold">5 · Why the slope mode exists — the chute face three ways</h2>
+      <span class="chip">the same 160 px of the Long Chute, 2×</span>
+    </div>
+    <div class="frame"><canvas id="f5" width="1280" height="320"></canvas></div>
+    <p class="chip mt-2">Left: today's flat tooling applied naively — the strip lies on the crest line while the earth ignores the face; the ride would look like a ledge. Middle: painted slope mode. Right: code fallback. Slickness must be legible before the player commits.</p>
+  </section>
+
+  <footer class="chip border-t border-[#1F1C1A]/10 pt-4 mt-8">
+    Static render — the slope paint has zero <code>_process</code> motion in-game, so the mockup renders once (reduced-motion trivially satisfied). All colors are <code>scripts/palette.gd</code> tokens at their painterly-push values plus the script's two in-body earth companions; the mockup ports <code>terrain_visual.gd</code>'s <code>_hash</code> verbatim, so every detail is position-locked exactly as the implementation will be. Spec: <code>design.md</code> §2–§6.
+  </footer>
+</div>
+
+<script>
+(() => {
+"use strict";
+/* ── scripts/palette.gd — painterly-push tokens, exact ────────────── */
+const P = {
+  SAGE_GREEN:'#475C37', SAGE_DEEP:'#364A26', TUFT_YELLOW:'#869548',
+  EMERALD_BRIGHT:'#B9C38B', FERN_DEEP:'#273918', STONE_GREY:'#D7DBEC',
+  HONEY_ACCENT:'#F8A878', INK_DARK:'#1F1C1A', TUNIC_CREAM:'#F5F0E3',
+  /* in-script companions (terrain_visual.gd) + level backdrop quotes */
+  EARTH:'#5C422B', EARTH_DEEP:'#4D3724', EARTH_SHADOW:'#332617',
+  SKY_TOP:'#C7D9F2', SKY_LOW:'#F5E3D1', HILL_FAR:'#A8BFA0'
+};
+const rgba = (hex, a=1) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+};
+/* terrain_visual.gd's _hash, ported verbatim — position-locked, no randomness */
+const hash = v => Math.abs((Math.sin(v * 12.9898) * 43758.5453) % 1);
+const mod = (a, m) => ((a % m) + m) % m;
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const DEG = 180 / Math.PI;
+
+/* spec constants (design.md §3.10) */
+const SLOPE_STEP = 6, RUN_LEN = 128, RUN_OVERLAP = 16, ROW_TUCK = 14,
+      FOOT_EXTEND = 24, DROOP = 0.25, FLANK_START = 35, FLANK_FULL = 55,
+      CHUTE_TUFT = 8, TUFT_SPACING = 14, STREAK_SPACING = 26, LIP = 6;
+const RUN_STEP = RUN_LEN - RUN_OVERLAP;
+
+/* ── TerrainProfile.sample, ported (smoothstep over x:top rows) ───── */
+function samplePts(pts, x){
+  if (x <= pts[0][0]) return pts[0][1];
+  const last = pts[pts.length - 1];
+  if (x >= last[0]) return last[1];
+  for (let i = 0; i < pts.length - 1; i++){
+    const a = pts[i], b = pts[i+1];
+    if (x >= a[0] && x <= b[0]){
+      if (b[0] <= a[0]) return a[1];
+      let t = (x - a[0]) / (b[0] - a[0]);
+      t = t * t * (3 - 2 * t);
+      return a[1] + (b[1] - a[1]) * t;
+    }
+  }
+  return last[1];
+}
+
+/* ── the surface ribbon (design §2.2) ─────────────────────────────── */
+function makeHill(pts, chutes, baseDepth){
+  const west = pts[0][0], east = pts[pts.length - 1][0];
+  const n = Math.max(2, Math.ceil((east - west) / SLOPE_STEP));
+  const rib = [];
+  for (let i = 0; i <= n; i++){
+    const x = west + (east - west) * i / n;
+    rib.push({ x, y: samplePts(pts, x), wx: x });
+  }
+  for (let i = 0; i <= n; i++){
+    const a = rib[Math.max(0, i-1)], b = rib[Math.min(n, i+1)];
+    let tx = b.x - a.x, ty = b.y - a.y;
+    const L = Math.hypot(tx, ty) || 1; tx /= L; ty /= L;
+    const s = rib[i];
+    s.t = [tx, ty];
+    s.n = [ty, -tx];                       /* out of the hill; flat ⇒ (0,-1) */
+    s.ang = Math.atan2(ty, tx);
+    s.steep = Math.abs(s.ang) * DEG;
+    s.fall = ty > 1e-6 ? [tx, ty] : (ty < -1e-6 ? [-tx, -ty] : [0, 1]);
+    const i0 = Math.max(0, i-2), i2 = Math.min(n, i+2);
+    const a0 = Math.atan2(rib[i0].t[1], rib[i0].t[0]);
+    const a2 = Math.atan2(rib[i2].t[1], rib[i2].t[0]);
+    s.curv = a2 - a0;                      /* + crest · − valley */
+    s.chute = chutes.some(sp => s.wx >= sp[0] && s.wx <= sp[1]);
+  }
+  let acc = 0; rib[0].arc = 0;
+  for (let i = 1; i <= n; i++){
+    acc += Math.hypot(rib[i].x - rib[i-1].x, rib[i].y - rib[i-1].y);
+    rib[i].arc = acc;
+  }
+  const lowest = Math.max(...rib.map(s => s.y));
+  return { pts, chutes, rib, west, east, bottom: lowest + baseDepth,
+           wx0: west, phase: west * 0.05 };
+}
+
+/* arc-length slot walker (runs / tufts / streaks / cascades) */
+function arcPoint(hill, a){
+  const rib = hill.rib, total = rib[rib.length - 1].arc;
+  let x, y, S;
+  if (a < 0){ S = rib[0]; x = S.x + S.t[0] * a; y = S.y + S.t[1] * a; }
+  else if (a > total){ const E = rib[rib.length-1]; S = E;
+    x = E.x + S.t[0] * (a - total); y = E.y + S.t[1] * (a - total); }
+  else {
+    let i = 1; while (i < rib.length - 1 && rib[i].arc < a) i++;
+    const A = rib[i-1], B = rib[i];
+    const t = (a - A.arc) / Math.max(1e-6, B.arc - A.arc);
+    x = A.x + (B.x - A.x) * t; y = A.y + (B.y - A.y) * t;
+    S = t < 0.5 ? A : B;
+  }
+  return { x, y, n: S.n, t: S.t, ang: S.ang, steep: S.steep, fall: S.fall,
+           curv: S.curv, chute: S.chute, wx: x };
+}
+function arcSlots(hill, spacing, extend = 0, phase = 0){
+  const total = hill.rib[hill.rib.length - 1].arc, out = [];
+  for (let a = -extend + phase * spacing; a <= total + extend; a += spacing)
+    out.push(arcPoint(hill, a));
+  return out;
+}
+/* run slots are START-anchored (a slice covers [c−64, c+64] around its
+   center), so keep adding runs while a run start sits before the needed
+   coverage end — the last run may overshoot past the foot extension */
+function runSlots(hill){
+  const total = hill.rib[hill.rib.length - 1].arc, out = [];
+  for (let c = -FOOT_EXTEND + RUN_LEN / 2;
+       c - RUN_LEN / 2 < total + FOOT_EXTEND; c += RUN_STEP)
+    out.push(arcPoint(hill, c));
+  return out;
+}
+
+/* ── stand-in painted textures (procedural approximations) ────────── */
+function makeGrassStrip(){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 190; i++){                       /* blade fringe */
+    const x = i * 2.7 + hash(i * 1.3) * 2, h = 8 + hash(i * 1.618) * 24;
+    const lean = (hash(i * 2.7) - 0.5) * 10;
+    g.strokeStyle = hash(i * 3.1) > 0.62 ? P.TUFT_YELLOW : P.SAGE_DEEP;
+    g.lineWidth = 1.2 + hash(i * 7.7) * 0.9; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, 40);
+    g.quadraticCurveTo(x + lean * 0.4, 40 - h * 0.6, x + lean, 40 - h); g.stroke();
+  }
+  g.fillStyle = P.SAGE_GREEN; g.fillRect(0, 26, 512, 38);
+  for (let i = 0; i < 90; i++){
+    g.fillStyle = rgba(P.SAGE_DEEP, 0.14 + hash(i * 5.3) * 0.14);
+    g.beginPath();
+    g.ellipse(hash(i * 3.3) * 512, 30 + hash(i * 4.4) * 30, 8 + hash(i * 6.1) * 18, 3 + hash(i * 2.2) * 5, 0, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 42; i++){
+    g.fillStyle = rgba(P.EMERALD_BRIGHT, 0.10 + hash(i * 9.1) * 0.12);
+    g.beginPath();
+    g.ellipse(hash(i * 1.9) * 512, 27 + hash(i * 8.8) * 8, 6 + hash(i * 5.5) * 14, 2 + hash(i * 3.7) * 3, 0, 0, 7); g.fill();
+  }
+  g.lineCap = 'round';
+  g.strokeStyle = rgba(P.EMERALD_BRIGHT, 0.35); g.lineWidth = 5; wavy(g, 0, 512, 32, 1.2, 5);
+  g.strokeStyle = rgba(P.EMERALD_BRIGHT, 0.85); g.lineWidth = 2.4; wavy(g, 0, 512, 31.5, 1.2, 7);
+  const gr = g.createLinearGradient(0, 44, 0, 64);     /* blend into earth */
+  gr.addColorStop(0, rgba(P.SAGE_GREEN, 0)); gr.addColorStop(1, rgba(P.EARTH, 0.95));
+  g.fillStyle = gr; g.fillRect(0, 44, 512, 20);
+  return c;
+}
+function makeEarthTile(){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = P.EARTH; g.fillRect(0, 0, 512, 512);
+  const gr = g.createLinearGradient(0, 0, 0, 512);     /* depth bands with depth */
+  gr.addColorStop(0, rgba(P.EARTH, 0));
+  gr.addColorStop(0.28, rgba(P.EARTH_DEEP, 0.42));
+  gr.addColorStop(0.55, rgba(P.EARTH_DEEP, 0.78));
+  gr.addColorStop(1, rgba(P.EARTH_SHADOW, 0.75));
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 30; i++){                        /* moss cascades, upper body */
+    const x = hash(i * 3.7) * 512, y = 8 + hash(i * 5.1) * 200;
+    const len = 26 + hash(i * 9.2) * 60, w = 7 + hash(i * 2.6) * 9;
+    for (const [dx, dy] of wrap9(x, y, 512)){
+      g.fillStyle = rgba(P.SAGE_GREEN, 0.16 + hash(i * 4.3) * 0.14);
+      g.beginPath(); g.ellipse(dx, dy, w * 0.5, len * 0.5, (hash(i*6.6)-0.5)*0.5, 0, 7); g.fill();
+    }
+  }
+  for (let i = 0; i < 34; i++){                        /* pebbles + shadows */
+    const x = hash(i * 7.3) * 512, y = hash(i * 0.9) * 512, r = 2 + hash(i * 2.6) * 3;
+    for (const [dx, dy] of wrap9(x, y, 512)){
+      g.fillStyle = rgba(P.EARTH_SHADOW, 0.5);
+      g.beginPath(); g.ellipse(dx, dy + 1.6, r * 1.1, r * 0.75, 0, 0, 7); g.fill();
+      g.fillStyle = P.STONE_GREY;
+      g.beginPath(); g.arc(dx, dy, r, 0, 7); g.fill();
+      g.fillStyle = rgba(P.TUNIC_CREAM, 0.35);
+      g.beginPath(); g.arc(dx - r * 0.3, dy - r * 0.3, r * 0.32, 0, 7); g.fill();
+    }
+  }
+  for (let i = 0; i < 420; i++){                       /* grain */
+    g.fillStyle = hash(i * 8.8) > 0.5 ? rgba(P.EARTH_SHADOW, 0.10) : rgba(P.TUNIC_CREAM, 0.05);
+    g.fillRect(hash(i * 1.7) * 512, hash(i * 3.9) * 512, 1.6, 1.6);
+  }
+  return c;
+}
+function wrap9(x, y, m){
+  const out = [];
+  for (const dx of [-m, 0, m]) for (const dy of [-m, 0, m])
+    if (x + dx > -80 && x + dx < m + 80 && y + dy > -80 && y + dy < m + 80)
+      out.push([x + dx, y + dy]);
+  return out;
+}
+function wavy(g, x0, x1, yMid, amp, seg){
+  g.beginPath();
+  for (let x = x0; x <= x1; x += seg){
+    const y = yMid + Math.sin(x * 0.11) * amp;
+    x === x0 ? g.moveTo(x, y) : g.lineTo(x, y);
+  }
+  g.stroke();
+}
+
+/* ── painted-strip mode (design §3.2) ─────────────────────────────── */
+function paintHillPainted(g, hill){
+  const rib = hill.rib;
+  /* 1 · earth rows: 128×64 slices stepping 50 px down the normal */
+  for (const s of runSlots(hill)){
+    const d = hill.bottom - s.y;
+    const rows = Math.ceil((d + 2 + ROW_TUCK) / 50);
+    for (let r = 0; r < rows; r++){
+      const off = 2 - 50 * r;                          /* +2 above line, then down */
+      g.save();
+      g.translate(s.x + s.n[0] * off, s.y + s.n[1] * off);
+      g.rotate(s.ang);
+      g.drawImage(TILE_EARTH, mod(s.wx * 0.7, 384), (r * 64) % 448, 128, 64, -64, 0, 128, 64);
+      g.restore();
+    }
+  }
+  /* 2 · grass strip runs: baseline (12 px above slice bottom) on the line */
+  for (const s of runSlots(hill)){
+    g.save();
+    g.translate(s.x - s.n[0] * 12, s.y - s.n[1] * 12);
+    g.rotate(s.ang);
+    g.drawImage(TILE_GRASS, mod(s.wx * 0.7 + 211, 384), 0, 128, 64, -64, -64, 128, 64);
+    g.restore();
+  }
+  garnish(g, hill, true);
+}
+/* ── code-drawn fallback (design §3.3) ────────────────────────────── */
+function paintHillCode(g, hill){
+  const rib = hill.rib;
+  g.beginPath();                                        /* 1 · body */
+  rib.forEach((s, i) => i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y));
+  g.lineTo(hill.east, hill.bottom); g.lineTo(hill.west, hill.bottom);
+  g.closePath(); g.fillStyle = P.EARTH; g.fill();
+  for (const [f, a] of [[0.25, 0.45], [0.55, 0.45], [0.80, 0.55]]){   /* 2 · washes */
+    g.beginPath();
+    rib.forEach((s, i) => {
+      const d = (hill.bottom - s.y) * f;
+      const x = s.x + s.n[0] * -d, y = s.y + s.n[1] * -d;
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    });
+    g.lineTo(hill.east, hill.bottom); g.lineTo(hill.west, hill.bottom);
+    g.closePath(); g.fillStyle = rgba(P.EARTH_DEEP, a); g.fill();
+  }
+  /* 3 · moss (skips chute faces — they run the worn treatment) */
+  for (const s of arcSlots(hill, 90, 0, 0.31)){
+    if (s.steep < FLANK_START && !s.chute){
+      const d = hill.bottom - s.y;
+      const off = -(LIP + 6 + hash(s.wx * 1.3) * Math.max(4, d - LIP - 16));
+      g.fillStyle = rgba(P.SAGE_GREEN, 0.35);
+      g.beginPath(); g.arc(s.x + s.n[0] * off, s.y + s.n[1] * off, 3 + hash(s.wx * 9.2) * 4, 0, 7); g.fill();
+    }
+  }
+  /* 4 · stones: flat rule per 130 px (chutes are worn — skipped);
+         flank rule per 70 px + crescent */
+  for (const s of arcSlots(hill, 130, 0, 0.53)){
+    if (s.steep < FLANK_START && !s.chute){
+      const d = hill.bottom - s.y;
+      const off = -(LIP + 8 + hash(s.wx * 0.7) * Math.max(4, d - LIP - 18));
+      stone(g, s.x + s.n[0] * off, s.y + s.n[1] * off, 2 + hash(s.wx * 2.6) * 1.5, false);
+    }
+  }
+  for (const s of arcSlots(hill, 70, 0, 0.29)){
+    if (s.steep >= FLANK_START){
+      const off = -(LIP + 6 + hash(s.wx * 1.9) * 40);
+      stone(g, s.x + s.n[0] * off, s.y + s.n[1] * off, 2 + hash(s.wx * 4.4) * 1.5, true);
+    }
+  }
+  /* 5 · lip band + 6 · tone band + 7 · valley shade */
+  const top = [], bot = [];
+  for (const s of rib){
+    const lipE = lipEff(s);
+    const wave = Math.sin(hill.phase + s.wx * 0.11) * 1.6 + Math.sin(hill.phase * 1.7 + s.wx * 0.043) * 1.4;
+    top.push([s.x + s.n[0] * wave, s.y + s.n[1] * wave]);
+    /* bottom edge = top edge minus a constant along-normal thickness */
+    bot.push([s.x + s.n[0] * (wave - lipE), s.y + s.n[1] * (wave - lipE)]);
+  }
+  g.beginPath(); top.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]);
+  g.closePath(); g.fillStyle = P.SAGE_GREEN; g.fill();
+  g.beginPath();
+  bot.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+  for (let i = bot.length - 1; i >= 0; i--){
+    const s = rib[i], lipE = lipEff(s);
+    g.lineTo(bot[i][0] + s.n[0] * -3, bot[i][1] + s.n[1] * -3);
+  }
+  g.closePath(); g.fillStyle = rgba(P.SAGE_DEEP, 0.45); g.fill();
+  for (let i = 0; i < rib.length - 1; i++){            /* valley shade pool */
+    const s = rib[i], k = Math.max(0, Math.min(1, -s.curv / 0.012));
+    if (k > 0.05){
+      const lipE = lipEff(s), w = 4 + 10 * k;
+      g.strokeStyle = rgba(P.FERN_DEEP, 0.18 * k); g.lineWidth = w; g.lineCap = 'round';
+      const off = -(lipE + w * 0.4);
+      g.beginPath();
+      g.moveTo(s.x + s.n[0] * off, s.y + s.n[1] * off);
+      g.lineTo(rib[i+1].x + rib[i+1].n[0] * off, rib[i+1].y + rib[i+1].n[1] * off);
+      g.stroke();
+    }
+  }
+  garnish(g, hill, false);
+  /* 8 · tufts (after garnish so blades sit over the lip) */
+  drawTufts(g, hill);
+  /* 10 · lip grounding shadow */
+  for (let i = 0; i < rib.length - 1; i++){
+    const s = rib[i], lipE = lipEff(s);
+    const dScale = Math.min(1, (hill.bottom - s.y) / 40);
+    g.strokeStyle = rgba(P.EARTH_SHADOW, 0.35 * dScale * (s.chute ? 0.7 : 1));
+    g.lineWidth = 2; g.lineCap = 'round';
+    const off = -(lipE + 1);
+    g.beginPath();
+    g.moveTo(s.x + s.n[0] * off, s.y + s.n[1] * off);
+    g.lineTo(rib[i+1].x + rib[i+1].n[0] * off, rib[i+1].y + rib[i+1].n[1] * off);
+    g.stroke();
+  }
+}
+const lipEff = s => s.chute ? LIP * 0.75
+  : s.steep >= FLANK_START ? LIP * (1 - 0.45 * ss(FLANK_START, FLANK_FULL, s.steep)) : LIP;
+
+/* ── shared slope garnish (design §3.4–3.6) ───────────────────────── */
+function garnish(g, hill, painted){
+  const rib = hill.rib, kA = painted ? 0.7 : 1;
+  /* tone thread along the baseline — melts run joints + the feet seams
+     (straddles the lip's lower edge into the earth: offsets −2 / −3) */
+  for (let i = 0; i < rib.length - 1; i++){
+    const s = rib[i];
+    const feet = Math.min(1, (s.wx - hill.west) / 12, (hill.east - s.wx) / 12);
+    if (feet <= 0) continue;
+    const a = 0.28 * feet;
+    g.lineCap = 'round';
+    g.strokeStyle = rgba(P.SAGE_DEEP, a); g.lineWidth = 6;
+    seg(g, s.x - s.n[0] * 2, s.y - s.n[1] * 2, rib[i+1].x - rib[i+1].n[0] * 2, rib[i+1].y - rib[i+1].n[1] * 2);
+    g.strokeStyle = rgba(P.SAGE_DEEP, a * 0.8); g.lineWidth = 3;
+    seg(g, s.x - s.n[0] * 3, s.y - s.n[1] * 3, rib[i+1].x - rib[i+1].n[0] * 3, rib[i+1].y - rib[i+1].n[1] * 3);
+  }
+  /* crest light — convex crowns past the 8–16° ramp, any steepness:
+     EMERALD_BRIGHT inside the lip's top edge (flat stays untouched) */
+  for (let i = 0; i < rib.length - 1; i++){
+    const s = rib[i];
+    const w = ss(8, 16, s.steep) * Math.max(0, Math.min(1, s.curv / 0.006));
+    if (w > 0.04){
+      g.strokeStyle = rgba(P.EMERALD_BRIGHT, 0.22 * w * kA);
+      g.lineWidth = 5; g.lineCap = 'round';
+      const o = Math.sin(hill.phase + s.wx * 0.11) * 1.6 + Math.sin(hill.phase * 1.7 + s.wx * 0.043) * 1.4;
+      seg(g, s.x + s.n[0] * (o + 1.5), s.y + s.n[1] * (o + 1.5),
+             rib[i+1].x + rib[i+1].n[0] * (o + 1.5), rib[i+1].y + rib[i+1].n[1] * (o + 1.5));
+    }
+  }
+  /* moss cascades — painted: single soft wash; code: + SAGE_DEEP core layer */
+  for (const s of arcSlots(hill, 60, 0, 0.13)){
+    if (s.steep >= FLANK_START){
+      const len = 14 + hash(s.wx * 5.7) * 34, w = 5 + hash(s.wx * 8.1) * 4;
+      const a = painted ? 0.22 : 0.30;
+      g.save();
+      g.translate(s.x - s.n[0] * 4, s.y - s.n[1] * 4);
+      g.rotate(Math.atan2(s.fall[1], s.fall[0]));
+      g.fillStyle = rgba(P.SAGE_GREEN, a);
+      g.beginPath(); g.ellipse(len * 0.45, 0, len * 0.5, w * 0.5, 0, 0, 7); g.fill();
+      if (!painted){
+        g.fillStyle = rgba(P.SAGE_DEEP, 0.25);
+        g.beginPath(); g.ellipse(len * 0.32, 0, len * 0.28, w * 0.25, 0, 0, 7); g.fill();
+      }
+      g.restore();
+    }
+  }
+  /* chute sheen + TUFT_YELLOW fall-line streaks */
+  for (let i = 0; i < rib.length - 1; i++){
+    const s = rib[i];
+    if (!s.chute) continue;
+    g.strokeStyle = rgba(P.EMERALD_BRIGHT, 0.13); g.lineWidth = 8; g.lineCap = 'round';
+    const off = -(lipEff(s) * 0.5 + 2);
+    seg(g, s.x + s.n[0] * off, s.y + s.n[1] * off,
+           rib[i+1].x + rib[i+1].n[0] * off, rib[i+1].y + rib[i+1].n[1] * off);
+  }
+  for (const s of arcSlots(hill, STREAK_SPACING, 0, 0.27)){
+    if (!s.chute) continue;
+    const teach = ss(24, 14, s.steep);                 /* gentler on ~14° faces */
+    let len = 18 + hash(s.wx * 3.3) * 18, a = 0.5 * kA * (1 - 0.3 * teach);
+    if (hash(s.wx * 6.1) > 0.66){ len *= 1.6; a += 0.1; }
+    g.strokeStyle = rgba(P.TUFT_YELLOW, a); g.lineWidth = 2.5; g.lineCap = 'round';
+    const bx = s.x - s.n[0] * (lipEff(s) + 2), by = s.y - s.n[1] * (lipEff(s) + 2);
+    seg(g, bx, by, bx + s.fall[0] * len, by + s.fall[1] * len);
+  }
+}
+function seg(g, x0, y0, x1, y1){ g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+function stone(g, x, y, r, crescent){
+  if (crescent){
+    g.strokeStyle = rgba(P.FERN_DEEP, 0.35); g.lineWidth = 1.2;
+    g.beginPath(); g.arc(x, y + 0.6, r + 0.4, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
+  }
+  g.fillStyle = P.STONE_GREY;
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+
+/* ── tufts (design §3.5) — normal direction + gravity droop ───────── */
+function drawTufts(g, hill){
+  const total = hill.rib[hill.rib.length - 1].arc;
+  let i = 0, since = 1e9;
+  /* cadence walk: 14 px rhythm on open ground, 8 px on chute faces */
+  for (let a = 0; a <= total; a += 2){
+    const s = arcPoint(hill, a);
+    since += 2;
+    if (since < (s.chute ? CHUTE_TUFT : TUFT_SPACING)) continue;
+    since = 0;
+    const ph = s.wx * 0.05;
+    let tall = 3 + hash(ph + i * 1.618) * 4;
+    if (s.curv > 0.006) tall *= 1.5;                   /* crest skyline tufts */
+    else if (s.curv < -0.006) tall *= 1.3;             /* sheltered valley tufts */
+    if (s.steep >= FLANK_START) tall *= 0.75;
+    const sway = Math.sin(ph * 2.3 + i) * 1.5;
+    const col = hash(ph * 3.1 + i * 2.7) > 0.62 ? P.TUFT_YELLOW : P.SAGE_DEEP;
+    const droop = tall * DROOP * Math.min(1, s.steep / 33);
+    let dir = null;                                    /* chute: combed to the fall line */
+    if (s.chute){
+      tall *= 0.6;
+      let dxn = s.n[0] * 0.35 + s.fall[0] * 0.65,
+          dyn = s.n[1] * 0.35 + s.fall[1] * 0.65;
+      const L = Math.hypot(dxn, dyn) || 1; dir = [dxn / L, dyn / L];
+    }
+    for (let blade = 0; blade < 3; blade++){
+      const dx = (blade - 1) * 1.8;
+      /* base sunk 2 px into the lip, along the normal — today's +2 offset */
+      const bx = s.x + s.n[0] * -2 + s.t[0] * dx,
+            by = s.y + s.n[1] * -2 + s.t[1] * dx;
+      let tip;
+      if (dir){
+        tip = [bx + dir[0] * tall + s.t[0] * sway * 0.5,
+               by + dir[1] * tall + s.t[1] * sway * 0.5];
+      } else {
+        tip = [bx + s.n[0] * (tall - blade) + s.t[0] * sway + s.fall[0] * droop,
+               by + s.n[1] * (tall - blade) + s.t[1] * sway + s.fall[1] * droop];
+      }
+      g.strokeStyle = col; g.lineWidth = 1.4; g.lineCap = 'round';
+      seg(g, bx, by, tip[0], tip[1]);
+    }
+    i++;
+  }
+}
+
+/* ── flat painted ground (today's established look, for context) ──── */
+function flatGround(g, x0, x1, top){
+  for (let tx = Math.floor((x0 + 100) / 512) * 512 - 100; tx < x1; tx += 512)
+    g.drawImage(TILE_EARTH, tx, top - 2, 512, 512);
+  for (let tx = Math.floor((x0 + 100) / 512) * 512 - 100; tx < x1; tx += 512)
+    g.drawImage(TILE_GRASS, tx, top + 12 - 64, 512, 64);
+}
+
+/* ── backdrop quotes (sky, far hills, sun — the level's language) ─── */
+function sky(g, wx, wy, w, h, withSun){
+  const gr = g.createLinearGradient(0, Math.min(wy, 0), 0, 520);
+  gr.addColorStop(0, P.SKY_TOP); gr.addColorStop(1, P.SKY_LOW);
+  g.fillStyle = gr; g.fillRect(wx, wy, w, h);
+  const far = x => 430 + Math.sin(x * 0.008 + 0.7) * 22 + Math.sin(x * 0.019 + 2.9) * 12 + Math.sin(x * 0.031 + 5.1) * 8;
+  g.strokeStyle = rgba(P.SKY_LOW, 0.18); g.lineWidth = 14;
+  ridge(g, far, wx, wx + w);
+  g.strokeStyle = rgba(P.SKY_LOW, 0.30); g.lineWidth = 6;
+  ridge(g, far, wx, wx + w);
+  g.beginPath(); g.moveTo(wx, wy + h);
+  for (let x = wx; x <= wx + w; x += 12) g.lineTo(x, far(x));
+  g.lineTo(wx + w, wy + h); g.closePath();
+  g.fillStyle = P.HILL_FAR; g.fill();
+  for (let x = wx - (wx % 26); x < wx + w; x += 26){
+    const r = 2 + hash(x * 12.9898) * 2.5;
+    g.fillStyle = rgba(P.HILL_FAR, 0.55);
+    g.beginPath(); g.arc(x, far(x) + 1, r, 0, 7); g.fill();
+  }
+  if (withSun){
+    const glow = g.createRadialGradient(1660, 90, 10, 1660, 90, 260);
+    glow.addColorStop(0, 'rgba(255,246,224,0.4)'); glow.addColorStop(1, 'rgba(255,246,224,0)');
+    g.fillStyle = glow; g.fillRect(1340, 0, 560, 380);
+  }
+}
+function ridge(g, prof, x0, x1){
+  g.beginPath();
+  for (let x = x0; x <= x1; x += 12){ const y = prof(x); x === x0 ? g.moveTo(x, y) : g.lineTo(x, y); }
+  g.stroke();
+}
+
+/* ── Lumi (lumi_visual.gd fallback pose) + a world vinyl ──────────── */
+function lumi(g, x, y, s = 1.9){
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = P.BOOT_BROWN;
+  g.fillRect(-6.5, 6, 5, 5); g.fillRect(1.5, 6, 5, 5);
+  g.beginPath(); g.moveTo(-6, -4); g.lineTo(6, -4); g.lineTo(9, 12); g.lineTo(-9, 12);
+  g.closePath(); g.fillStyle = P.CLOAK_OLIVE; g.fill();
+  g.fillStyle = P.BOOT_BROWN; g.beginPath(); g.arc(0, 1.5, 1.6, 0, 7); g.fill();
+  g.fillStyle = P.TUNIC_CREAM; g.beginPath(); g.arc(0, -8.5, 5.5, 0, 7); g.fill();
+  g.fillStyle = P.INK_DARK;
+  g.beginPath(); g.arc(-2, -8, 0.8, 0, 7); g.fill();
+  g.beginPath(); g.arc(2, -8, 0.8, 0, 7); g.fill();
+  g.fillStyle = P.BLUSH_PINK;
+  g.beginPath(); g.arc(-3.6, -6.4, 0.9, 0, 7); g.fill();
+  g.beginPath(); g.arc(3.6, -6.4, 0.9, 0, 7); g.fill();
+  g.fillStyle = P.BERET_YELLOW;
+  g.beginPath(); g.arc(0, -12, 5.8, 0, 7); g.fill();
+  g.beginPath(); g.arc(3.8, -12.8, 3, 0, 7); g.fill();
+  g.fillStyle = P.SAGE_GREEN;
+  g.beginPath(); g.arc(1.4, -16.8, 1, 0, 7); g.fill();
+  g.beginPath(); g.arc(2.6, -17.8, 0.8, 0, 7); g.fill();
+  g.restore();
+}
+function vinyl(g, x, y){
+  g.save(); g.translate(x, y);
+  g.fillStyle = '#26211C'; g.beginPath(); g.arc(0, 0, 9.5, 0, 7); g.fill();
+  g.strokeStyle = rgba(P.TUNIC_CREAM, 0.13); g.lineWidth = 0.9;
+  for (const r of [4.6, 5.7, 6.7, 7.6, 8.5]){ g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
+  g.fillStyle = P.BERET_YELLOW; g.beginPath(); g.arc(0, 0, 3.4, 0, 7); g.fill();
+  g.strokeStyle = P.TUNIC_CREAM; g.lineWidth = 0.9; g.beginPath(); g.arc(0, 0, 3.4, 0, 7); g.stroke();
+  g.fillStyle = P.INK_DARK; g.beginPath(); g.arc(0, 0, 0.85, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,242,0.5)'; g.lineWidth = 1.7;
+  g.beginPath(); g.arc(0, 0, 7.6, Math.PI * 1.05, Math.PI * 1.45); g.stroke();
+  g.restore();
+}
+function label(g, str, x, y, size = 20, alpha = 0.55){
+  g.save(); g.font = `600 ${size}px "Segoe UI","Helvetica Neue",Arial,sans-serif`;
+  g.fillStyle = rgba(P.INK_DARK, alpha); g.textAlign = 'center'; g.fillText(str, x, y);
+  g.restore();
+}
+function feather(g){ g.restore(); }
+
+/* ── the worlds ───────────────────────────────────────────────────── */
+const HERO = makeHill([
+  [0,500],[140,500],[320,452],[500,500],[560,500],[620,404],[700,404],[760,500],
+  [820,506],[900,506],[980,500],[1100,500],[1210,430],[1230,430],[1390,500],[1880,500]
+], [[1230, 1390]], 60);
+const MOUND = makeHill([[1445,500],[1530,476],[1615,500]], [], 60);
+const CHUTE = makeHill([[1200,430],[1230,430],[1390,500],[1420,500]], [[1230,1390]], 60);
+
+const TILE_GRASS = makeGrassStrip();
+const TILE_EARTH = makeEarthTile();
+
+/* ── canvas plumbing (HUD-precedent) ──────────────────────────────── */
+function setup(id){
+  const cv = document.getElementById(id);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = +cv.getAttribute('width'), h = +cv.getAttribute('height');
+  cv.width = w * dpr; cv.height = h * dpr;
+  cv.style.aspectRatio = `${w} / ${h}`;
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { cv, ctx, w, h };
+}
+function window2d(g, ox, oy, w, h, wx, wy, scale){
+  g.save();
+  g.beginPath(); g.rect(ox, oy, w, h); g.clip();
+  g.translate(ox, oy); g.scale(scale, scale); g.translate(-wx, -wy);
+  return { wx, wy, ww: w / scale, wh: h / scale };
+}
+
+/* ── sections ─────────────────────────────────────────────────────── */
+const F1 = setup('f1'), F2 = setup('f2'), F3 = setup('f3'), F4 = setup('f4'), F5 = setup('f5');
+
+function hero(F, mode){
+  const g = F.ctx;
+  const win = window2d(g, 0, 0, F.w, F.h, 0, 0, 1);
+  sky(g, win.wx, win.wy, win.ww, win.wh, true);
+  if (mode === 'painted') paintHillPainted(g, HERO); else paintHillCode(g, HERO);
+  /* Lumi strolling the berm — scale reference */
+  lumi(g, 290, samplePts(HERO.pts, 290) - 22, 1.9);
+  label(g, 'berm ≤17°', 320, 380);
+  label(g, 'cliff flank 56°', 575, 356);
+  label(g, 'plateau', 710, 344);
+  label(g, 'valley −6', 860, 468, 17);
+  label(g, 'west face 33°', 1150, 415);
+  label(g, 'CHUTE ~24°', 1310, 395);
+  label(g, 'run-out', 1620, 468, 17);
+  feather(g);
+}
+
+/* close-up panels: [world x, world y, source world, mode] */
+const PANELS = [
+  { x: 255,  y: 350, hill: HERO,  mode: 'painted' },   /* A crest */
+  { x: 550,  y: 345, hill: HERO,  mode: 'painted' },   /* B flank */
+  { x: 815,  y: 430, hill: HERO,  mode: 'painted' },   /* C valley */
+  { x: 1250, y: 420, hill: HERO,  mode: 'painted' },   /* D chute */
+  { x: 1420, y: 425, hill: MOUND, mode: 'painted', meadow: true } /* E seam */
+];
+function closeups(F){
+  const g = F.ctx;
+  g.fillStyle = '#EDE6D4'; g.fillRect(0, 0, F.w, F.h);
+  const pw = 240, gap = 20;
+  PANELS.forEach((p, i) => {
+    const ox = i * (pw + gap);
+    const win = window2d(g, ox, 0, pw, F.h, p.x, p.y, 2);
+    if (p.meadow){
+      sky(g, win.wx, win.wy, win.ww, win.wh, false);
+      flatGround(g, win.wx - 40, win.wx + win.ww + 40, 500);
+      paintHillPainted(g, MOUND);
+    } else {
+      sky(g, win.wx, win.wy, win.ww, win.wh, false);
+      paintHillPainted(g, p.hill);
+    }
+    feather(g);
+    g.strokeStyle = rgba(P.INK_DARK, 0.15); g.lineWidth = 1;
+    g.strokeRect(ox + 0.5, 0.5, pw - 1, F.h - 1);
+    label(g, String.fromCharCode(65 + i), ox + 14, 24, 15, 0.6);
+  });
+}
+
+function meadow(F){
+  const g = F.ctx;
+  const win = window2d(g, 0, 0, F.w, F.h, 1300, 330, 1);
+  sky(g, win.wx, win.wy, win.ww, win.wh, false);
+  flatGround(g, 1300, 2580, 500);
+  paintHillPainted(g, MOUND);
+  vinyl(g, 1560, 458);
+  lumi(g, 1502, samplePts(MOUND.pts, 1502) - 22, 1.9);
+  /* seam markers */
+  for (const sx of [1445, 1615]){
+    g.strokeStyle = rgba(P.INK_DARK, 0.35); g.lineWidth = 1.2; g.setLineDash([3, 4]);
+    g.beginPath(); g.moveTo(sx, 500 - 74); g.lineTo(sx, 560); g.stroke();
+    g.setLineDash([]);
+  }
+  label(g, 'seam W 1445', 1445, 408, 15, 0.6);
+  label(g, 'seam E 1615', 1615, 408, 15, 0.6);
+  label(g, 'MeadowMound · crest 476 @ 1530 · Record5 above the east face', 1940, 352, 17, 0.5);
+  feather(g);
+}
+
+function comparison(F){
+  const g = F.ctx;
+  g.fillStyle = '#EDE6D4'; g.fillRect(0, 0, F.w, F.h);
+  const pw = 380, gap = 70;
+  const wx = 1215, wy = 412;
+  /* panel 1 — flat tooling applied naively */
+  {
+    const win = window2d(g, 0, 0, pw, F.h, wx, wy, 2);
+    sky(g, win.wx, win.wy, win.ww, win.wh, false);
+    g.fillStyle = P.EARTH; g.fillRect(wx, 428, 190, 160);
+    g.fillStyle = rgba(P.EARTH_DEEP, 0.7); g.fillRect(wx, 512, 190, 76);
+    for (let tx = 1100; tx < 1500; tx += 512) g.drawImage(TILE_GRASS, tx, 442 - 64, 512, 64);
+    feather(g);
+    label(g, 'flat tooling, naive', pw / 2, F.h - 14, 16, 0.55);
+  }
+  /* panels 2 + 3 — slope modes on the real chute face */
+  [
+    { mode: 'painted', name: 'slope · painted mode' },
+    { mode: 'code',    name: 'slope · code fallback' }
+  ].forEach((cfg, k) => {
+    const ox = (k + 1) * (pw + gap);
+    const win = window2d(g, ox, 0, pw, F.h, wx, wy, 2);
+    sky(g, win.wx, win.wy, win.ww, win.wh, false);
+    if (cfg.mode === 'painted') paintHillPainted(g, CHUTE); else paintHillCode(g, CHUTE);
+    feather(g);
+    label(g, cfg.name, ox + pw / 2, F.h - 14, 16, 0.55);
+  });
+  for (const ox of [pw, pw * 2 + gap, pw * 3 + gap * 2]){
+    g.strokeStyle = rgba(P.INK_DARK, 0.15); g.lineWidth = 1;
+    g.strokeRect(ox - pw + 0.5, 0.5, pw - 1, F.h - 1);
+  }
+}
+
+/* ── render once (the paint is static; reduced-motion trivially ok) ── */
+hero(F1, 'painted');
+hero(F2, 'code');
+closeups(F3);
+meadow(F4);
+comparison(F5);
+
+/* ── palette + constant chips ─────────────────────────────────────── */
+const prow = document.getElementById('paletteRow');
+[
+  ['SAGE_GREEN', P.SAGE_GREEN], ['SAGE_DEEP', P.SAGE_DEEP], ['TUFT_YELLOW', P.TUFT_YELLOW],
+  ['EMERALD_BRIGHT', P.EMERALD_BRIGHT], ['FERN_DEEP', P.FERN_DEEP], ['STONE_GREY', P.STONE_GREY],
+  ['earth #5C422B', P.EARTH], ['earth deep #4D3724', P.EARTH_DEEP], ['earth shadow #332617', P.EARTH_SHADOW],
+  ['HONEY_ACCENT (unused)', P.HONEY_ACCENT], ['SKY quote', P.SKY_TOP], ['hill-far quote', P.HILL_FAR]
+].forEach(([name, hex]) => {
+  const el = document.createElement('span');
+  el.className = 'sw';
+  el.innerHTML = `<i style="background:${hex}"></i>${name} ${hex.toUpperCase()}`;
+  prow.appendChild(el);
+});
+const crow = document.getElementById('constRow');
+[
+  'ribbon step 6 px', 'run 128 · overlap 16', 'rows tuck 14', 'foot extend 24',
+  'tuft 14 px · chute 8 px', 'streaks 26 px', 'droop 25 % @33°', 'flank 35°→55°',
+  'lip 6 → 4.5 (chute) → 3.3 (flank)'
+].forEach(txt => {
+  const el = document.createElement('span');
+  el.className = 'sw';
+  el.textContent = txt;
+  crow.appendChild(el);
+});
+})();
+</script>
+</body>
+</html>

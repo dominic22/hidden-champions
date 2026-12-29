@@ -108,7 +108,7 @@ func _run() -> void:
 	for child in level.get_children():
 		if child is Area2D and child.name.begins_with("Record"):
 			records += 1
-	_check(records == 9, "nine vinyl records are placed")
+	_check(records == 9, "nine sketchbook pages are placed")
 
 	# Painted hill bands, once delivered, must match the parallax mirror widths.
 	if ResourceLoader.exists("res://assets/backdrop/hills_far.png"):

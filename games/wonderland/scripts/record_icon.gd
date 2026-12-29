@@ -1,14 +1,11 @@
 extends Control
-## The records pill's vinyl icon (design: .opencode/design/hud, §3.1): the
-## world record drawn as its calm HUD copy — a 0.8 rad/s spin (the world
-## spins at 1.5), the collect pop in the _punch_squash rhythm, a gold
-## pickup-sparkle burst, and the pill's 32x4 sage progress line. The line
-## lives here so RecordIcon stays RecordLabel's only child (§8). The disc
-## recipe is vinyl_record.gd's language at the mockup's proportions.
+## The pages pill's sketchbook icon: the world page drawn as its calm HUD
+## copy — a slow sway, the collect pop, a gold pickup-sparkle burst, and
+## the pill's 32x4 sage progress line. The line lives here so RecordIcon
+## stays RecordLabel's only child.
 
 const PICKUP_SPARKLE := preload("res://scripts/pickup_sparkle.gd")
-const DISC_BODY := Color(0.15, 0.13, 0.11, 1.0)
-const SPIN_SPEED := 0.8
+const SWAY_SPEED := 1.4
 const ICON_CENTER := Vector2(11.0, 11.0)
 const POP_OUT_TIME := 0.05
 const POP_BACK_TIME := 0.18
@@ -37,7 +34,7 @@ func _process(delta: float) -> void:
 
 
 func pop_collect() -> void:
-	# The collect beat: disc pop 1 -> 1.3 -> 1 plus the gold sparkle burst
+	# The collect beat: page pop 1 -> 1.3 -> 1 plus the gold sparkle burst
 	# (pickup_sparkle.gd's recipe, 0.45 s, self-freeing).
 	if _pop_tween != null and _pop_tween.is_valid():
 		_pop_tween.kill()
@@ -89,34 +86,32 @@ func hide_progress() -> void:
 
 
 func _draw() -> void:
-	# The disc pops around the icon centre; the progress line stays put.
-	draw_set_transform(ICON_CENTER, 0.0, Vector2.ONE * _pop)
-	_draw_disc()
+	# The page pops around the icon centre; the progress line stays put.
+	var sway := 0.0 if reduced_motion else sin(_time * SWAY_SPEED) * 0.16
+	draw_set_transform(ICON_CENTER, sway, Vector2.ONE * _pop)
+	_draw_page()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _show_line:
 		_draw_progress_line()
 
 
-func _draw_disc() -> void:
-	# Warm-black disc, cream groove rings, gold label with a cream ring, an
-	# ink spindle, a spin mark riding the disc, and the world-fixed top-left
-	# shine — vinyl_record.gd's recipe at the mockup's proportions.
-	draw_circle(Vector2.ZERO, 9.5, DISC_BODY)
-	for radius in [4.6, 5.7, 6.7, 7.6, 8.5]:
-		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 28, Color(Palette.TUNIC_CREAM, 0.13), 0.9)
-	draw_circle(Vector2.ZERO, 3.4, Palette.BERET_YELLOW)
-	draw_arc(Vector2.ZERO, 3.4, 0.0, TAU, 20, Palette.TUNIC_CREAM, 0.9)
-	draw_circle(Vector2.ZERO, 0.85, Palette.INK_DARK)
-	var spin := _time * SPIN_SPEED
-	var mark := Vector2(cos(spin), sin(spin)) * 2.1
-	draw_circle(mark, 0.55, Palette.BERET_YELLOW.lerp(Palette.INK_DARK, 0.25))
-	var shine_angle := PI * 1.25
-	draw_arc(
-		Vector2.ZERO, 7.6, shine_angle - 0.5, shine_angle + 0.5, 6, Color(1.0, 1.0, 0.95, 0.5), 1.7
+func _draw_page() -> void:
+	# Same sheet as the world pickup, sized for the 22px HUD slot.
+	var sheet := PackedVector2Array(
+		[
+			Vector2(-6.5, -8.5),
+			Vector2(6.5, -8.5),
+			Vector2(6.5, 4.6),
+			Vector2(2.8, 8.5),
+			Vector2(-6.5, 8.5),
+		]
 	)
-	draw_circle(
-		Vector2(cos(shine_angle), sin(shine_angle)) * 7.6, 0.85, Color(1.0, 1.0, 0.95, 0.35)
-	)
+	draw_colored_polygon(sheet, Palette.TUNIC_CREAM)
+	var fold := PackedVector2Array([Vector2(6.5, 4.6), Vector2(2.8, 8.5), Vector2(6.5, 8.5)])
+	draw_colored_polygon(fold, Color(0.86, 0.78, 0.62))
+	draw_circle(Vector2(-0.3, 1.8), 2.1, Color(Palette.BERET_YELLOW, 0.9))
+	draw_circle(Vector2(-0.3, 1.8), 0.7, Palette.BOOT_BROWN)
+	draw_circle(Vector2(-2.4, 0.9), 1.2, Color(Palette.SAGE_GREEN, 0.85))
 
 
 func _draw_progress_line() -> void:
