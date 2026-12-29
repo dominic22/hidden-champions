@@ -37,27 +37,28 @@ final move to (8340, 400)** carrying all the completion churn once.
 - **Round-5's zones 10–12 land AS SETTLED** (the round-5 plan's decision-5 numbers,
   verbatim) — round 6 does not re-work them for pits; the pits get their own zone.
 - **No new input actions.** Drop-through is the existing `crouch` + `jump` chord; dew,
-  ledges, critters and walls need no input. `project.godot` is untouched (it is in-flight
-  user work regardless).
-- **The in-flight user work is never touched or reverted** (the modified files at plan
-  time: `README.md`, `docs/art-asset-contract.md`, `project.godot`,
-  `scenes/ui/completion_overlay.tscn`, `scripts/completion_overlay.gd`, `scripts/hud.gd`,
-  `scripts/record_icon.gd`, `scripts/vinyl_record.gd`, `tests/test_collectibles.gd`,
-  `tests/test_completion.gd`, `tests/test_level_flow.gd`; the deleted
-  `assets/props/vinyl.png` + `.import`; the untracked `probe_draw_headless.gd` and
-  `.opencode/design/round-5-hills/`). Three of those test files are ones this round must
-  GROW (`test_level_flow`, `test_completion`, `test_collectibles`) — those tasks append in
-  place, riding whatever state the file is in at task start, never reverting the user's
-  edits; their ok-counts are stated as deltas. **`scripts/hud.gd` gets no round-6 edit at
-  all** — the dew pill is a new self-syncing sibling Control under the HUD node in
-  `scenes/main.tscn` (not in-flight), auto-faded by hud.gd's existing
-  fade-all-children-on-completion loop. The README's bullets stay user-owned this round.
+  ledges, critters and walls need no input. `project.godot` is untouched.
+- **The user's in-flight work landed before round entry** (commit `61558ab` "further
+  changes" — the plan-gate resolution "commit yours first"): `README.md`,
+  `docs/art-asset-contract.md`, `project.godot`,
+  `scenes/ui/completion_overlay.tscn`, `scripts/completion_overlay.gd`,
+  `scripts/hud.gd`, `scripts/record_icon.gd`, `scripts/vinyl_record.gd`,
+  `tests/test_collectibles.gd`, `tests/test_completion.gd`,
+  `tests/test_level_flow.gd`, the deleted `assets/props/vinyl.png` + `.import`, the
+  committed `probe_draw_headless.gd` and `.opencode/design/round-5-hills/` (and this
+  plan file itself). The working tree is clean at round entry and every task commit
+  stays pure. **`scripts/hud.gd` still gets no round-6 edit at all** — the dew pill is
+  a new self-syncing sibling Control under the HUD node in `scenes/main.tscn`,
+  auto-faded by hud.gd's existing fade-all-children-on-completion loop. The README's
+  bullets stay user-owned this round. The suites this round GROWS
+  (`test_level_flow`, `test_completion`, `test_collectibles`) are read live at each
+  task start and their ok-counts stated as deltas against the Context table.
 - **No PNGs land** (`visuals/` untouched, `assets/` unchanged by us); every new visual is
   code-drawn per `scripts/palette.gd`; the contract rows are doc-only (task 21). `review/`
   never staged; `.opencode/handoff.md` untouched.
 - No new wonders (Frost/Breeze stay post-MVP); no Level 02, pause, save, or web work.
 
-## Context (verified at HEAD `289a9c3`, branch `add-wonderland`, working tree carries the in-flight user work above)
+## Context (verified at HEAD `61558ab`, branch `add-wonderland`, working tree clean — the user's in-flight work landed as `61558ab` before round entry)
 
 **The authoritative scope is `EPICS.md` at `289a9c3`** ("chore(wonderland): record round-6
 findings in epics"): the Round-6 preamble in E1, the eight new `Round-6` E1 items (pits &
@@ -70,7 +71,7 @@ gate relocation, ambient density, art addendum, traversal cues) execute inside t
 **this plan supersedes the round-5 plan's remaining task list** (its tasks 5–13); the
 round-5 plan's settled decisions and edge-case research are carried forward here.
 
-**Verified baseline this session (the parent session's run, at HEAD + tree)**: full headless
+**Verified baseline this session (re-run at HEAD `61558ab`, tree clean)**: full headless
 sweep green — **26 test files, 204 ok-lines, zero `SCRIPT ERROR`/`ERROR:`**, run as
 `cd /Users/dominic/repositories/hidden-champions && godot --headless --path games/wonderland
 --fixed-fps 60 -s res://tests/test_<name>.gd`; PASS detection is the run printing
@@ -96,9 +97,8 @@ test sources (the arithmetic sums to exactly 204):
 (`test_level_flow`'s 44 = 34 placement pins + 2 mover-origin pins + 5 critter spawn pins + 1
 record-count pin + the 2 hills-band conditional checks, which run because the painted
 `assets/backdrop/hills_far/near.png` exist; `test_lumi_anim`'s 12 = round 4's set + the
-user's painted fall/push checks. The implementer re-runs the full sweep at whatever
-HEAD+tree state exists when each task starts — the in-flight files may move the three
-delta-ridden suites.)
+user's painted fall/push checks. The implementer re-runs the full sweep at HEAD when each
+task starts — the counts are pinned at `61558ab` and re-verified after every task.)
 
 **Landed since the round-5 plan was written** (its Context rode `edf601d`/`70e1552`):
 round-5 tasks 1–4 executed — the EPICS round-5 items recorded, the design doc rewritten
@@ -108,7 +108,10 @@ for round 5, `scripts/terrain_profile.gd` + `scripts/hill_terrain.gd` landed
 `scripts/hill_terrain.gd` are therefore in their post-slope state and the pit work builds
 on it. `project.godot` carries the round-4 `crouch` action; `player.tscn` carries the
 `CrouchShape`. The user's painted Lumi set (per-file loader) is active — `test_lumi_anim`
-runs 12 with sprite-mode assertions.
+runs 12 with sprite-mode assertions. **`61558ab` then landed the user's in-flight visual
+work** (HUD pills, record icon, vinyl paint, the painted-slope design dir, this plan file)
+— the tree is clean at round entry and the suite re-verified green at exactly the
+Context-table counts.
 
 **Load-bearing geometry (re-read from the live scene + design doc)**: flat ground top y=500
 (`Ground` −100…3100, puzzle grounds 2100…2800 / 2700…3600, `EastGround` 3500…6000); KILL_Y
@@ -174,7 +177,7 @@ synthetic scenes prove systems BEFORE the level consumes them (the moving-platfo
 crumbling / brambling / hills precedent); moving nodes pin their `origin`, critters their
 first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-after 900`.
 
-## Settled design decisions (grounded; the plan-gate questions below carry the rest)
+## Settled design decisions (grounded; the plan gate's resolutions below are folded in where they apply)
 
 1. **Pits are span-split terrain, not new bodies.** `scripts/hill_terrain.gd` gains
    `@export var gaps: Array[Vector2]` (local x pairs, node-anchored like `chute_spans`);
@@ -185,9 +188,13 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
    `is_gap(x)` / static `is_gap_at(x)`, and clamps `ground_top_at` inside a gap to the
    west edge's top; the three dressing scripts skip elements whose base x falls inside a
    gap (one guard each). `scripts/terrain_visual.gd`'s slope mode builds **one ribbon per
-   sub-span** — the 90° end faces get the existing flank treatment saturated plus
-   `EARTH_SHADOW` depth strata below the lips (the pit-wall depth shading; within the
-   established terrain language — flagged visual-trivial, plan-gate Q7). Every gap is
+   sub-span** — `top_samples()` becomes sub-span-aware (per-sub-span sample sets, e.g. a
+   `top_spans()` seam returning each sub-span's sample run) and the `_draw_slope*`
+   family loops one ribbon per sub-span, so paint ≡ collision (no ribbon painted across
+   a gap mouth); the FOOT_EXTEND drape hangs over the gap lips deliberately (the
+   grass-overhang idiom). The 90° end faces get the existing flank treatment saturated
+   plus `EARTH_SHADOW` depth strata below the lips (the pit-wall depth shading; within
+   the established terrain language — plan-gate Q7, resolved in-language). Every gap is
    audited against the pinned corridors; bridges (ledges/flowers) keep the level
    completable. **No gap west of 7760.**
 2. **One-way leaf ledges**: `scripts/leaf_ledge.gd` + `scenes/platforms/leaf_ledge.tscn`
@@ -249,7 +256,8 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
    **HUD dew pill** is a new `scripts/dew_pill.gd` Control under the HUD node in
    `scenes/main.tscn` — self-syncing to `GameState.dew_collected`, in the status cluster
    under the hearts row, auto-faded by hud.gd's existing completion loop (hud.gd itself
-   is never edited — it is in-flight user work).
+   is never edited — the pill is self-syncing by design, and the user's `61558ab` HUD
+   work stays untouched).
 6. **Zone 13 — The Sunken Hollow (7620…8400), the round-6 dynamism zone.** All numbers
    audited against the pinned corridors (the only pins east of 6000 are this round's own):
    - `EastGround3` (hill_terrain) at **(7620, 500)**: local profile rows (0,0), (140,0),
@@ -257,9 +265,10 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
      7620–7760, **Gap A 7760–7830** (70 — flat-jumpable, the teaching pit), flat
      7830–7950, **Gap B 7950–8080** (130 — bridge-only), flat 8080–8400.
    - **Checkpoint10 (7645, 470)** (marker 7611, on zone 12's run-out — solid ground);
-     **Hopper1 (7712, 488)**, `hop_half 22` → bounds 7690–7734 (13 px west of
-     Checkpoint10's trigger edge 7663, 12 px clear of the Gap A lip 7760 at its hurt
-     reach); **Spitter1 (7890, 488)**, `trigger_band 110` → 7780–8000 (270 px west of
+     **Hopper1 (7712, 488)**, `hop_half 22` → bounds 7690–7734, r-16 hurt reach
+     7674–7750 (the shared shape's Hurt radius, matching `brambling.gd`) → **11 px
+     east of Checkpoint10's trigger edge 7663, 10 px west of the Gap A lip 7760**;
+     **Spitter1 (7890, 488)**, `trigger_band 110` → 7780–8000 (270 px west of
      the corridor).
    - **LeafLedge1 (8025, 461)**, 70×12 → top 455, span 7990–8060 — the Gap B bridge:
      west lip 7950 → ledge west edge 7990 (40 px gap, 45 rise — comfortable); ledge east
@@ -297,13 +306,14 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
    lanterns (both pure per-frame functions; the lit set is observable); the landing **nod**
    is a listener in `scripts/level.gd` on the player's `landed` signal that tweens the
    scale of every group-`flower` node within radius — group `flower` is added by
-   `wonder_flower.gd` + `bounce_flower.gd` in their `_ready` (one line each, neither
-   in-flight). No gameplay state changes anywhere; the full suite staying green is part
+   `wonder_flower.gd` + `bounce_flower.gd` in their `_ready` (one line each).
+   No gameplay state changes anywhere; the full suite staying green is part
    of the proof.
 9. **Records 12 → 13 and the completion totals churn once per zone task** (9 → 10 → 11 →
    12 → 13), following the scene as the single source, exactly the round-5 plan's
    itemization; "all records findable in one run" stays true (Record13 is on the critical
-   bridge; the cracked-wall pocket holds dew, not a record — plan-gate Q3).
+   bridge; the cracked-wall pocket holds dew, not a record — plan-gate Q3, resolved
+   (a)).
 10. **The chute/bounce/vine/mound/zones-10–12/ambient/addendum tasks execute per the
     round-5 plan's settled decisions** (decision 2's chute physics and tunables,
     decision 3's bounce guard, decision 4's vine seams and Lumi `grab` state, decision
@@ -315,14 +325,13 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
 ## Task breakdown (one commit each; systems proven synthetically before the level consumes them; every task stages new `.uid` files and flips its EPICS item per the schedule below)
 
 ### Task 0 — the assumed base (no commit of its own)
-- **What:** the entry gate. HEAD `289a9c3` on `add-wonderland`; the working tree carries
-  the in-flight user work listed in Non-goals — it is never touched or reverted, and the
-  implementer re-runs the full sweep at whatever HEAD+tree state exists when each task
-  starts (the three delta-ridden suites — `test_level_flow`, `test_completion`,
-  `test_collectibles` — are read live before any append). The round-5 plan's tasks 1–4
-  are already landed (EPICS round-5 items, the design-doc rewrite, terrain_profile +
-  hill_terrain + `test_hills` 4 ok, the painterly slope rendering at `de1546e`); the
-  round-5 plan's tasks 5–13 are superseded by this plan.
+- **What:** the entry gate. HEAD `61558ab` on `add-wonderland`, working tree clean (the
+  user's in-flight work landed as `61558ab` before round entry — the plan-gate
+  resolution; nothing is ever reverted, and the suites this round grows are read live at
+  each task start with their counts stated as deltas against the Context table). The
+  round-5 plan's tasks 1–4 are already landed (EPICS round-5 items, the design-doc
+  rewrite, terrain_profile + hill_terrain + `test_hills` 4 ok, the painterly slope
+  rendering at `de1546e`); the round-5 plan's tasks 5–13 are superseded by this plan.
 - **Gate:** `godot --headless --path games/wonderland --import` clean; the full sweep
   green at the Context table (26 files, 204 ok-lines, zero errors); the plan file is
   committed by the orchestrator before task 1 (the round's precedent).
@@ -438,8 +447,8 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   task). `tests/test_hills.gd` gains the level-scene section: (e) the 1400→1620 walk
   (on-floor throughout, crest 460 ± 3, back to 484, x monotonic); (f) Record5 collected
   over the rise; (g) the table pinned (`ground_top_at(1530) == 476`, `at(1650) ==
-  500`). `tests/test_level_flow.gd`: +1 placement pin (MeadowMound) — **in-flight file:
-  append in place, riding the live state; the count is its live-at-task-start value +1**
+  500`). `tests/test_level_flow.gd`: +1 placement pin (MeadowMound) — **append in
+  place, riding the live state; the count is its live-at-task-start value +1**
   (the Context table's 44 + 1 = 45 if unchanged).
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_hills.gd`,
   `tests/test_level_flow.gd`
@@ -460,9 +469,9 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   `tests/test_hill_country.gd`: (a) the gauntlet-exit walk over the first berm (crest
   456 ± 3); (b) the teaching chute (zero-input, ≥ 300 by the valley); (c)
   BounceFlower1 → MeadowPlateau (rise 81, jump-impossible, flower-sanctioned); (d)
-  Record10 collected. `tests/test_level_flow.gd`: +5 pins (in-flight: live count + 5);
+  Record10 collected. `tests/test_level_flow.gd`: +5 pins (live count + 5);
   the record count 9 → 10. `tests/test_completion.gd`: the two totals → 2/10 and 10
-  (in-flight: update in place, live count otherwise).
+  (update in place, live count otherwise).
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_hill_country.gd` (new),
   `tests/test_level_flow.gd`, `tests/test_completion.gd`
 - **Commit:** `feat(wonderland): build the rolling meadow zone`
@@ -499,7 +508,9 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   the `TerrainProfile` zone-12 rows. `test_hill_country.gd` appends (h): the west-face
   walk (crest 414 ± 3), the zero-input ride (≥ 400 on the lower face), Record12 swept
   mid-ride, the run-out sprint east on the flat (no completion check — the gate still
-  sits at 5900; the intermediate state is a build state, green by teleport).
+  sits at 5900; the intermediate state is a build state, green by teleport) — the four
+  behaviors form ONE combined `_check` (+1 ok, the suite's convention — the count
+  arithmetic stays honest).
   `test_level_flow.gd`: +3 (live+3); the record count → 12. `test_completion.gd`:
   totals → 2/12 and 12.
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_hill_country.gd`,
@@ -519,17 +530,25 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   `scripts/terrain_profile.gd`: `@export var gaps`, `is_gap(x)`, static `is_gap_at(x)`,
   `ground_top_at` clamps inside gaps to the west edge top. The dressing scripts
   (`ambient_grass.gd`, `ambient_trees.gd`, `ambient_flora.gd`) each gain the one-line
-  skip guard. `scripts/terrain_visual.gd`: the slope mode builds one ribbon per
-  sub-span; the 90° end faces get the saturated flank treatment + `EARTH_SHADOW`
-  depth strata below the lips (visual-trivial within the language — plan-gate Q7).
+  skip guard. `scripts/terrain_visual.gd`: `top_samples()` becomes sub-span-aware
+  (e.g. a `top_spans()` seam returning each sub-span's sample run), the `_draw_slope*`
+  family builds one ribbon per sub-span — paint ≡ collision, no ribbon across a gap
+  mouth — and the FOOT_EXTEND drape hangs over the gap lips deliberately (the
+  grass-overhang idiom); the 90° end faces get the saturated flank treatment +
+  `EARTH_SHADOW` depth strata below the lips (within the established language —
+  plan-gate Q7, resolved in-language).
   `scripts/player.gd` + `scripts/audio.gd`: `play_fall_wind` (via `_build_whoosh(0.35,
   0.3)`) fired in `fall_out()` — the fall is now a designed event (silent headless; no
   audio pins anywhere). New `tests/test_pits.gd` (synthetic: two flat strips with a
   hill_terrain gap between them): (a) the walk-off — walking east off the west span's
   end falls (`is_on_floor` false within a few frames, y grows past the lip); (b) the
-  span-split geometry — standing on both lips (no seam snag), `is_gap` true inside /
+  span-split geometry — standing on both lips and walking west→east across each lip x
+  in BOTH directions (no seam snag — one combined `_check`), `is_gap` true inside /
   false outside, the profile's rows answer across the gap; (c) the dressing seam —
-  `TerrainProfile.is_gap_at` true inside, the fallback flat outside; (d) determinism
+  `TerrainProfile.is_gap_at` true inside, the fallback flat outside; (d) the failed
+  jump — a too-short eastward jump that clips the west lip falls clean into the gap
+  (nothing in the gap mouth can catch the player — the sub-span polygons' only
+  horizontal segment is the buried base); (e) determinism
   3× (the same walk-off twice, frame-exact).
 - **Files:** `scripts/hill_terrain.gd`, `scripts/terrain_profile.gd`,
   `scripts/terrain_visual.gd`, `scripts/ambient_grass.gd`, `scripts/ambient_trees.gd`,
@@ -537,11 +556,11 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   `tests/test_pits.gd` (new)
 - **Commit:** `feat(wonderland): carve pits into the rolling terrain`
 - **Classification:** `gameplay` (the pit-wall paint is visual-trivial within the
-  established terrain language — Q7 may upgrade it).
-- **test_baseline_change (genuine):** `test_pits` NEW — 4 ok (`PITS PASS`);
+  established terrain language — plan-gate Q7 resolved in-language).
+- **test_baseline_change (genuine):** `test_pits` NEW — 5 ok (`PITS PASS`);
   `test_hills` stays 7 (its synthetic hills carry no gaps); `test_player_movement`
   stays 5 (the fall cue is audio-only).
-- **Done-check:** `test_pits` 4 ok (3×); `test_hills` 7; sweep green; EPICS: E1 pits →
+- **Done-check:** `test_pits` 5 ok (3×); `test_hills` 7; sweep green; EPICS: E1 pits →
   in-progress.
 
 ### Task 10 — one-way leaf ledges (the system, proven synthetically)
@@ -556,15 +575,18 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   passes the ledge's y within the window, the jump consumed — no delayed surprise); (d)
   a horizontal walk-in passes through the ledge's side; (e) Down alone on the ledge
   ducks (no drop); (f) Down+Jump on ordinary ground still stands-and-jumps (the
-  round-4 pin); (g) determinism 3×.
+  round-4 pin); (g) the drop-through re-arm — a jump pressed immediately after dropping
+  must NOT re-solidify the shape while the capsule still overlaps it (the 0.25 s cycle
+  vs a 12-px ledge clears in ~2 frames; the pin catches a re-arm regression);
+  (h) determinism 3×.
 - **Files:** `scripts/leaf_ledge.gd` (new), `scenes/platforms/leaf_ledge.tscn` (new),
   `scripts/player.gd`, `tests/test_one_way.gd` (new)
 - **Commit:** `feat(wonderland): add jump-through leaf ledges`
 - **Classification:** `gameplay` (the leaf-lip visual rides the platform language).
-- **test_baseline_change (genuine):** `test_one_way` NEW — 7 ok (`ONE WAY PASS`);
+- **test_baseline_change (genuine):** `test_one_way` NEW — 8 ok (`ONE WAY PASS`);
   `test_player_movement` stays 5; `test_crouch_slide` stays 20 (its checks run on
   ordinary ground — the (f) pin).
-- **Done-check:** `test_one_way` 7 ok (3×); `test_crouch_slide` 20; sweep green; EPICS:
+- **Done-check:** `test_one_way` 8 ok (3×); `test_crouch_slide` 20; sweep green; EPICS:
   E1 ledges → in-progress.
 
 ### Task 11 — the hopper critter (the system, proven synthetically)
@@ -678,8 +700,8 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
 - **Commit:** `feat(wonderland): add dew drops and the dew pill`
 - **Classification:** `gameplay` (the pill rides the HUD's established capsule family).
 - **test_baseline_change (genuine):** `test_dew_drops` NEW — 7 ok (`DEW DROPS PASS`);
-  `test_hearts` stays 8; `test_collectibles` untouched (in-flight — never edited by
-  this task).
+  `test_hearts` stays 8; `test_collectibles` untouched by this task (its `61558ab`
+  state rides along; the record checks never see dew).
 - **Done-check:** `test_dew_drops` 7 ok (3×); `test_hearts` 8; sweep green; EPICS: E1
   dew → in-progress; **E4 traversal cues → done** (the last new stream, `play_dew`,
   exists — the hopper/flyer/spitter/wall/pit cues are all reuses per decision 7's
@@ -698,10 +720,14 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   400)); the pocket's dew hoard (a DewTrail node, 6 drops); `StrengthFlower13` (8255,
   464); the zone-13 dew trails (Gap A's parabola arc + the ledge run). **The Wonder
   Gate stays at (5900, 400) this commit.** `tests/test_pits.gd` gains its level
-  section: (e) the Gap A fall = 1 heart + the Checkpoint10 marker respawn (touch
-  Checkpoint10, fall into the gap: hearts 2, position ≈ (7611, 484)); (f) the Gap B
+  section: (f) the Gap A fall = 1 heart + the Checkpoint10 marker respawn (touch
+  Checkpoint10, fall into the gap: hearts 2, position ≈ (7611, 484)); (g) the 0-hearts
+  pit death — touch the checkpoint, spend down to 1 heart (bramble teleports), fall
+  into Gap A: the existing death cinematic fires (fade → hearts restored → respawn at
+  the lantern) — the same code path as the edge-fall death, never yet pinned east of
+  the gauntlet; (h) the Gap B
   bridge crossing (jump west-lip → ledge (on floor, 455 ± 3) → east lip, no fall);
-  (g) the gap audit — every `TerrainProfile` gap's west edge ≥ 7760 (no gap in any
+  (i) the gap audit — every `TerrainProfile` gap's west edge ≥ 7760 (no gap in any
   pinned corridor, none in the completion corridor 8270–8400). `test_hill_country.gd`
   appends: (i) the Gap A walk-off falls; (j) the spitter's band in-level (the cycle
   runs at 7820, never at 8150); (k) the flyer lane's determinism in-level (the origin
@@ -710,16 +736,16 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   sealed without Strength (a Strength-less jump onto the shelf's east half cannot
   pass the wall). `test_level_flow.gd`: +11 pins (EastGround3, LeafLedge1, Flyer1's
   origin, Record13, Checkpoint10/11, Hopper1's first-tick spawn band, Spitter1,
-  StoneShelf, CrackedWall1, StrengthFlower13) — in-flight: live count + 11; the
-  record count → 13. `test_completion.gd`: totals → 2/13 and 13 (in-flight: in
-  place).
+  StoneShelf, CrackedWall1, StrengthFlower13) — live count + 11; the
+  record count → 13. `test_completion.gd`: totals → 2/13 and 13
+  (update in place).
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_pits.gd`,
   `tests/test_hill_country.gd`, `tests/test_level_flow.gd`, `tests/test_completion.gd`
 - **Commit:** `feat(wonderland): build the sunken hollow zone`
 - **Classification:** `gameplay`.
-- **test_baseline_change (genuine):** `test_pits` 4 → 7; `test_hill_country` 8 → 12;
+- **test_baseline_change (genuine):** `test_pits` 5 → 9; `test_hill_country` 8 → 12;
   `test_level_flow` +11; totals in place.
-- **Done-check:** `test_pits` 7 ok (3×); `test_hill_country` 12 ok (3×);
+- **Done-check:** `test_pits` 9 ok (3×); `test_hill_country` 12 ok (3×);
   `test_level_flow` live+11; `test_completion` reading "Records: 2/13"; **every pinned
   corridor suite re-runs green** (`test_gates` 20, `test_checkpoints` 8, `test_hearts`
   8, `test_traversal` 5, `test_gauntlet` 4, `test_torch_chain` 3, `test_lantern_door`
@@ -734,7 +760,7 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   genuinely rewrites: the sprint EXITS the gauntlet east onto the flat shelf (x >
   5900, lands on EastGround2's flat, `not gs.is_completed`) — round-3's on-the-ledge
   pin is superseded (the design doc, task 1, records it). `tests/test_completion.gd`:
-  the corridor teleports (5770, 484) → (8280, 484) ×2 (in-flight: in place).
+  the corridor teleports (5770, 484) → (8280, 484) ×2 (update in place).
   `tests/test_completion_trigger.gd`: (b) teleport → (8280, 484); (d) east-edge bound
   5990 → 8390. `tests/test_level_flow.gd`: the `WonderGate` pin updates in place →
   (8340, 400) (no count change). `test_hill_country.gd` appends (m): from (8280, 484)
@@ -767,7 +793,7 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   `tests/test_dew_drops.gd` gains its level section: (h) a west trail sweep
   (teleport, walk, 5 collected, hearts unchanged); `tests/test_level_flow.gd`: +2
   (Hopper2's first-tick spawn band + one trail origin pin; the remaining trails are
-  dressing-adjacent and unpinned — in-flight: live count + 2).
+  dressing-adjacent and unpinned — live count + 2).
 - **Files:** `scenes/levels/level_01.tscn`, `tests/test_dew_drops.gd`,
   `tests/test_level_flow.gd`
 - **Commit:** `feat(wonderland): trail dew through the west run`
@@ -781,14 +807,22 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
 ### Task 19 — the ambient density extension (round 5's remainder)
 - **What:** per the round-5 plan's task 12, grown to 8400: the dressing follows
   `TerrainProfile.ground_top_at(x)` (landed with the profile seam; the gap skip landed
-  in task 9), the bands extend east — `ambient_grass.gd` `end_x` 3600 → 8400,
-  `ambient_flora.gd` `end_x` 6000 → 8400, `ambient_trees.gd`'s band export likewise
-  (read its live export names at task time), `ambient_butterflies.gd`
-  `band_center` 2950 → 4150 / `band_half_width` 3050 → 4250 (covers −100…8400),
+  in task 9), the bands extend east — **scene-override moves** (the level nodes
+  override the script defaults, so the edits land in `scenes/levels/level_01.tscn`,
+  with the script defaults updated to match where they are the live source):
+  `AmbientGrass` `end_x` 6000 → 8400 (override; script default 3600 → 8400 for
+  consistency), `AmbientFlora` `end_x` 6000 → 8400 (script default — no override
+  exists), `ambient_trees.gd`'s band export likewise
+  (read its live export names at task time), `AmbientButterflies`
+  `band_center` 2950 → 4150 / `band_half_width` 3050 → 4250 (overrides; covers
+  −100…8400),
   `butterfly_count` 6 → 8, the second firefly band over the Canopy (center 6860 ± 220)
+  — **new exports** in `ambient_butterflies.gd` (the existing
+  `firefly_band_center`/`firefly_band_half_width` cover only the Hollow's band) —
   with `firefly_count` 10 → 14 (the Hollow's ten untouched), `drifting_clouds.gd`
-  `cloud_count` 8 → 10, `floating_petals.gd` `petal_count` 30 → 36 with its band grown
-  to match; `SquashMushroom5` (7850, 484), `SquashMushroom6` (6020, 484),
+  `cloud_count` 8 → 10, `FloatingPetals` `petal_count` 30 → 36 with its band grown to
+  match (scene override: `band_center` 2950 → 4150, `band_half_width` 3050 → 4250);
+  `SquashMushroom5` (7850, 484), `SquashMushroom6` (6020, 484),
   `PushablePebble5` (8225, 484 — under StoneShelf, clear below its 460 bottom),
   `PushablePebble6` (7120, 484) — all off every pinned trajectory and the completion
   corridor. All deterministic `_draw`, phase-locked, position-locked.
@@ -820,8 +854,8 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   fireflies' attraction toward lit checkpoint lanterns (both pure per-frame functions;
   the lit set read from the lantern nodes); `scripts/level.gd` — the `landed` listener
   that nods (a scale tween) every group-`flower` node within radius (the group is added
-  by `wonder_flower.gd` + `bounce_flower.gd` in their `_ready` — one line each, neither
-  in-flight). New `tests/test_reactive_world.gd` (synthetic: grass + a bush + a
+  by `wonder_flower.gd` + `bounce_flower.gd` in their `_ready` — one line each).
+  New `tests/test_reactive_world.gd` (synthetic: grass + a bush + a
   butterfly band + a flower node + a lantern + the player): (a) the grass part field
   (the bend function's known values at 0/20/60 px — a pure-function pin); (b) the
   landing nod (the flower's scale dips within a few frames of `landed` and settles
@@ -837,8 +871,8 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   design dir)
 - **Commit:** `feat(wonderland): make the meadow answer lumi`
 - **Classification:** `visual-substantial` — the world's answer is a new motion
-  language (nothing responds to the player today); the plan gate may downgrade to
-  visual-trivial (Q5).
+  language (nothing responds to the player today); the plan gate resolved Q5 to the
+  design cycle — the classification stands as written.
 - **test_baseline_change:** none for the existing suites (presentation-only — the
   full sweep re-runs green as part of the proof); `test_reactive_world` NEW — 6 ok
   (`REACTIVE WORLD PASS`).
@@ -849,8 +883,8 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
 ### Task 21 — the art contract's round-5 + round-6 addendum
 - **What:** the paintable-later rows for every new visual, doc-only (the E2 item's
   amended scope — one addendum, both rounds).
-- **Steps:** append to `docs/art-asset-contract.md` (**in-flight file — append only,
-  riding the live state**): the round-5 rows (`props/bounce_flower.png` 96×96;
+- **Steps:** append to `docs/art-asset-contract.md` (**user-maintained file — append
+  only, riding the live state**): the round-5 rows (`props/bounce_flower.png` 96×96;
   `props/grab_vine.png` 48×256, anchored top-center; the terrain slope-reuse note;
   Lumi's `grab` remap note) and the round-6 rows (`props/hopper.png` 96×96;
   `props/flyer.png` 96×96; `props/spitter_plant.png` 96×128; `props/spore_shot.png`
@@ -879,11 +913,12 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   4, shoot 5, embers_puzzle 8, gates 20, hearts 8, checkpoints 8, brambling 6,
   brambles 4, moving_platform 3, crumbling 3, torch_chain 3, gauntlet 4 (the new (d)),
   traversal 5, twin_gates 6, lantern_door 7, crouch_slide 20, lumi_anim 13, hills 7,
-  chute 7, bounce_flower 7, grab_vine 7, hill_country 13, pits 7, one_way 7, hopper 7,
+  chute 7, bounce_flower 7, grab_vine 7, hill_country 13, pits 9, one_way 8, hopper 7,
   flyer 6, spitter 8, cracked_wall 7, dew_drops 8, reactive_world 6, level +
   collectibles bare PASS — with `level_flow` and `completion` read at their
-  live-at-task-start counts plus this round's itemized deltas (level_flow + 26 pins
-  net of the gate-pin update; completion's totals 2/13 and 13, the corridor
+  live-at-task-start counts plus this round's itemized deltas (level_flow + 28 pins
+  net of the gate-pin update — tasks 5 (+1), 6 (+5), 7 (+6), 8 (+3), 16 (+11), 18
+  (+2); completion's totals 2/13 and 13, the corridor
   teleports moved).
 - **Files:** `EPICS.md`
 - **Commit:** `chore(wonderland): close out round 6 in epics`
@@ -905,11 +940,18 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   Strength-only (fireballs bounce off, pinned (e)); the boulder verb is welcome
   (pinned (d)). Dew: hearts never restored (pinned), gone until restart (death never
   regrows — no snapshot, pinned (f)), the counter survives death like records, the
-  pill self-fades via hud.gd's existing loop (no hud.gd edit — in-flight). Pits: the
+  pill self-fades via hud.gd's existing loop (no hud.gd edit — the pill is
+  self-syncing by design). Pits: the
   fall is the existing KILL_Y flow (1 heart + lantern, no instant death), no gap west
-  of 7760 (audited), the dressing skips gap x's, `ground_top_at` clamps inside gaps.
+  of 7760 (audited), the dressing skips gap x's, `ground_top_at` clamps inside gaps,
+  the too-short jump falls clean — nothing in a gap mouth can catch the player (the
+  sub-span polygons' only horizontal segment is the buried base, pinned by
+  `test_pits` (d)), the lips walk over clean in both directions (pinned (b)), and
+  the 0-hearts pit death rides the existing death cinematic (pinned in-level (g)).
+  The one-way drop-through re-arms only after the capsule is clear (the 0.25 s cycle
+  vs a 12-px ledge — pinned by `test_one_way` (g), the re-arm regression guard).
   Zone-13 margins are tight by design (the flower's 3 px corridor clearance, the
-  marker's 11 px, the hopper's 12–13 px) — the ±4 px protocol + the corridor re-runs
+  marker's 11 px, the hopper's 10–11 px) — the ±4 px protocol + the corridor re-runs
   are the release valve: a placement moves, never a pin. Checkpoint markers sit on
   solid ground (10 at 7611 on the zone-12 run-out, 11 at 8091 east of the lip — both
   respawn walks re-touch their lanterns). The gauntlet (d) rewrite is a genuine
@@ -929,44 +971,35 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   pinned synthetically); dew trails inside the Hollow's torch lanes (excluded by
   placement).
 
-## Plan gate — open questions for the user
+## Plan gate (2026-12-29) — resolutions (all seven answered by the user; all (a))
 
-1. **The Wonder Gate's round-6 position and the new zone** (the sharpest): **(a)
-   (Recommended)** zone 13 The Sunken Hollow (7620…8400) with the pits, the ledge
+1. **The Wonder Gate's round-6 position and the new zone — RESOLVED (a)**: zone 13 The
+   Sunken Hollow (7620…8400) with the pits, the ledge
    bridge, the critter trio, the cracked-wall nook and dew hoard, and the gate's single
    move to (8340, 400) — records 12 → 13 (Record13 on the bridge, swept on the critical
-   path). **(b)** No new zone: keep the gate at round-5's 7540 and re-work zones 10–12's
-   fresh profiles for the pits/critters (churns the settled round-5 zone specs; records
-   stay 12). **(c)** Zone 13 without a record (the bridge holds a dew hoard; the totals
-   stay 12).
-2. **West critter placement**: **(a) (Recommended)** one hopper at (1830, 488) in
+   path). Decision 6 and tasks 16–17 carry it.
+2. **West critter placement — RESOLVED (a)**: one hopper at (1830, 488) in
    zone 3's audited free stretch (26 px clear of the pinned checkpoints teleport; the
-   corridor re-runs are the gate) plus dew trails level-wide. **(b)** No west critters —
-   the east carries all three (the west stays the gentle tutorial). **(c)** A hopper
-   and a spitter in the west (more dynamism, more audit surface).
-3. **The cracked-wall nook's reward**: **(a) (Recommended)** the dew hoard (6 drops,
-   Strength-sealed, the dew item's showcase). **(b)** Move Record13 behind the wall
-   instead (the wonder-gated collectible; StrengthFlower13 still makes it findable in
-   one run).
-4. **The pit-fall cue**: **(a) (Recommended)** one new stream `play_fall_wind` (via the
+   corridor re-runs are the gate) plus dew trails level-wide. Task 18 carries it.
+3. **The cracked-wall nook's reward — RESOLVED (a)**: the dew hoard (6 drops,
+   Strength-sealed, the dew item's showcase). Decision 6 and task 16 carry it.
+4. **The pit-fall cue — RESOLVED (a)**: one new stream `play_fall_wind` (via the
    existing whoosh builder), fired in `fall_out()` — the round's third and last new
-   stream. **(b)** No new cue — the fall rides the existing hurt/death flow silently.
-   (Either way the hopper/flyer/spitter/wall cues are reuses only: footstep, critter
-   pop, creak, fireball, rumble.)
-5. **The reactive world's design cycle**: **(a) (Recommended)** yes — a light
+   stream. Task 9 carries it. (The hopper/flyer/spitter/wall cues are reuses only:
+   footstep, critter pop, creak, fireball, rumble.)
+5. **The reactive world's design cycle — RESOLVED (a)**: yes — the light
    game-designer pass (`.opencode/design/round-6-reactive/`, the round-5-hills
-   precedent) before the build; the task is classified visual-substantial. **(b)**
-   Direct within the established motion language (downgrade to visual-trivial, no
-   design dir).
-6. **The dew pill**: **(a) (Recommended)** a new self-syncing pill under the hearts
-   row (hud.gd untouched — it is in-flight user work; the pill auto-fades via the
-   existing loop). **(b)** Fold it into the records pill row (requires editing
-   hud.gd — only possible after the user commits their HUD work; say the word and the
-   task re-sequenced).
-7. **The pit-wall paint**: **(a) (Recommended)** within the established terrain
+   precedent) before the build; task 20 stays `visual-substantial`.
+6. **The dew pill — RESOLVED (a)**: a new self-syncing pill under the hearts
+   row (hud.gd untouched — the pill auto-fades via the existing loop). Decision 5 and
+   task 15 carry it.
+7. **The pit-wall paint — RESOLVED (a)**: within the established terrain
    language (the slope ribbon's flank treatment saturated at 90° + depth strata —
-   task 9 as classified, no design cycle). **(b)** A design cycle for the pit look
-   first (upgrade task 9's paint to visual-substantial).
+   task 9 as classified, no design cycle).
+8. **The reviewer's in-flight-file question — RESOLVED by circumstance**: the user's
+   answer was "commit yours first", and the work landed as `61558ab` before round
+   entry — the tree is clean, every task commit stays pure, and the suites this round
+   grows are read live with delta arithmetic (the Non-goals note).
 
 ## Verification plan (all commands from the repo root; gates run after every task that touches the listed area)
 
@@ -983,10 +1016,10 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   --headless --path games/wonderland --fixed-fps 60 --quit-after 900 -s
   res://tests/<name>.gd > /tmp/out.txt 2>&1; echo $?` → exit 0 AND its
   `"<NAME> PASS"` line AND zero `^(SCRIPT ERROR|ERROR):`. Per-task suites and expected
-  counts are in each done-check; new suites run 3× (determinism). The three in-flight
+  counts are in each done-check; new suites run 3× (determinism). The three grown
   test files (`test_level_flow`, `test_completion`, `test_collectibles`) are read
-  live at each task start — their counts ride the user's edits (deltas, never
-  reverts).
+  live at each task start — their counts ride as deltas against the Context table
+  (pinned at `61558ab`, re-verified after every task).
 - **Corridor re-runs (after every placement task — 5, 6, 8, 16, 17, 18):** the pinned
   suites at their Context counts — `test_gates` 20, `test_checkpoints` 8,
   `test_hearts` 8, `test_traversal` 5, `test_brambling` 6, `test_gauntlet` 4,
@@ -1001,8 +1034,9 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
 - **Final sweep (task 22):** all 38 files at the final baseline table; 3× on the
   twelve new suites; the EPICS greps in task 22's done-check.
 - **Repo hygiene:** one commit per task, Conventional Commits scope `wonderland`;
-  never push; never stage `review/` or the untracked user files
-  (`probe_draw_headless.gd`, `.opencode/design/round-5-hills/`); the plan file is
+  never push; never stage `review/` (the user's `probe_draw_headless.gd` and
+  `.opencode/design/round-5-hills/` are committed in `61558ab` — nothing to stage
+  there); the plan file is
   committed by the orchestrator before task 1 and amended in-task when build reality
   disproves a spec (the ±4 px protocol: amend plan + design doc in the same commit,
   the round-2/3 precedent); EPICS statuses flip in the completing commits.
@@ -1014,7 +1048,8 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
 
 - **Plan-math vs build reality:** every gap, ledge, lane, shelf and pocket here is
   arithmetic, not a build. The zone-13 margins are deliberately tight (the 3 px
-  flower-to-corridor clearance, the 11 px marker, the 12 px hopper-to-pit, the flyer's
+  flower-to-corridor clearance, the 11 px marker, the 10–11 px hopper margins, the
+  flyer's
   12 px dip graze). The release valve is the ±4 px protocol + 3× determinism runs +
   the corridor re-runs; the most likely candidates are the ledge-hop sweep (Record13)
   and the flyer's dip catch.
@@ -1023,11 +1058,13 @@ first-tick spawn band; every new suite runs 3× (determinism) and fits `--quit-a
   the level_flow pin. Every change is genuine behavior change (the finale moved); no
   assertion is weakened. Between tasks 6–16 the gate sits at 5900 with the east built
   beyond it — a green build state (teleport-tested), noted honestly per task.
-- **The in-flight user work is the round's biggest coordination risk:** eleven
-  modified files, three of them suites this round must grow. Mitigated by: never
-  touching/reverting them, delta-ridden arithmetic for the three test files, live
-  re-reads at every task start, and no hud.gd/completion-overlay/README edits at all
-  (the dew pill is a sibling node; the overlay shows records only).
+- **Parallel user work:** the tree is clean at round entry (`61558ab` landed the
+  user's in-flight visual work — the plan-gate "commit yours first" resolution), but
+  the user may keep working in parallel. Mitigated by: re-reading the grown suites
+  live at every task start, delta arithmetic against the Context table, and no
+  hud.gd/completion-overlay/README edits at all (the dew pill is a sibling node; the
+  overlay shows records only). If the user's tree moves again, the tasks re-read and
+  ride the live state — never reverting.
 - **Pinned-suite regression:** the west placements are the audited set only (the
   mound, Hopper2 at 1830, dew trails — Area2D pickups that cannot alter a trajectory);
   the gaps sit east of 7760; the corridor re-runs after every placement task catch any
