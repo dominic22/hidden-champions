@@ -9,9 +9,11 @@ extends StaticBody2D
 ## are honestly walls — the capsule slides off them, which is what makes
 ## the bounce flowers required. `chute_spans` (local x pairs) marks the
 ## stretches that behave as chute roads. The painterly slope paint is
-## terrain_visual's (task 4) — this node is the collision body only.
+## terrain_visual's: `_ready` appends the visual child (the design's
+## task-4 wiring — no scene-file edits; synthetic scenes get it for free).
 
 const PROFILE := preload("res://scripts/terrain_profile.gd")
+const VISUAL := preload("res://scripts/terrain_visual.gd")
 const SAMPLE_STEP := 8.0  # collision sampling density along the profile
 
 @export var profile: PackedVector2Array
@@ -26,6 +28,7 @@ func _ready() -> void:
 	_sorted = profile.duplicate()
 	_sorted.sort()
 	_build_body()
+	_host_visual()
 
 
 func is_chute(world_x: float) -> bool:
@@ -46,6 +49,25 @@ func ground_top_at(world_x: float) -> float:
 	if _sorted.is_empty():
 		return global_position.y  # no rows — answer the anchor's own level
 	return global_position.y + PROFILE.sample(_sorted, world_x - global_position.x)
+
+
+func top_samples(step := 6.0) -> PackedVector2Array:
+	# The paint seam (round-5 design §3.1): the profile resampled
+	# west→east into local (x, top_y) pairs every `step` px — the same
+	# smoothstep sampler the collision body uses, so paint ≡ collision
+	# by construction. The slope mode's only input from this node.
+	var out := PackedVector2Array()
+	if _sorted.size() < 2:
+		return out
+	var west := _sorted[0].x
+	var east := _sorted[_sorted.size() - 1].x
+	if east <= west:
+		return out
+	var steps := maxi(2, ceili((east - west) / step))
+	for i in range(steps + 1):
+		var x := west + (east - west) * float(i) / float(steps)
+		out.append(Vector2(x, PROFILE.sample(_sorted, x)))
+	return out
 
 
 func _build_body() -> void:
@@ -82,3 +104,11 @@ func _build_body() -> void:
 	var collider := CollisionShape2D.new()
 	collider.shape = shape
 	add_child(collider)
+
+
+func _host_visual() -> void:
+	# The painterly slope paint rides as an appended child, after the
+	# collider (round-5 design §3.1) — hills render nothing without it.
+	var visual: Node2D = VISUAL.new()
+	visual.name = "TerrainVisual"
+	add_child(visual)

@@ -336,6 +336,15 @@ Maps to README "Art pass".
     each platform's world position — deterministic, hand-placed feel.
     All five terrain users (main ground, three grove platforms, Bloomstone
     puzzle ground) get it from the one script.
+  - Round-5 scope note: `scripts/terrain_visual.gd` gains the SLOPE mode
+    (design-approved, `.opencode/design/round-5-hills/`) — a hill parent
+    (`terrain` group + a real profile) paints as one continuous ribbon:
+    rotated painted-strip runs and earth rows step down the normal, the
+    grass lip, tufts, moss cascades and stone specks follow the slope
+    angle, and chute faces read slick (combed tufts, `TUFT_YELLOW`
+    fall-line streaks, emerald sheen). Every flat user answers the gate
+    null and keeps the established look byte-identical; visual only, full
+    suite green.
 - [ ] **Parallax & sky kit** · owner: senior graphic designer · status: review
   - Scope: rolling haze-tinted hills, drifting clouds, soft gradient light
     per `visuals/pass-1-storybook/05-world.png`, replacing the two hard-edge
