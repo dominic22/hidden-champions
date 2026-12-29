@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/town/prop.tscn" id="1_prop"]
 [ext_resource type="PackedScene" path="res://scenes/player/shiro.tscn" id="2_shiro"]
@@ -9,6 +9,9 @@
 [ext_resource type="Script" path="res://scripts/town/bakery_shutter.gd" id="7_shutter"]
 [ext_resource type="Script" path="res://scripts/town/time_tint.gd" id="8_tint"]
 [ext_resource type="Script" path="res://scripts/town/wait_spot.gd" id="9_wait"]
+[ext_resource type="Script" path="res://scripts/town/npc.gd" id="10_npc"]
+[ext_resource type="Script" path="res://scripts/interactable.gd" id="11_interactable"]
+[ext_resource type="Script" path="res://scripts/cases/missing_ground.gd" id="12_case"]
 
 [sub_resource type="RectangleShape2D" id="Shape_wall_h"]
 size = Vector2(2320, 100)
@@ -253,11 +256,12 @@ fit = 1
 target_world_width = 560.0
 footprint = Vector2(540, 20)
 
-[node name="Aoi" parent="." instance=ExtResource("1_prop")]
+[node name="Aoi" type="Area2D" parent="."]
 position = Vector2(1140, 330)
+script = ExtResource("10_npc")
 texture_path = "res://sprites/characters/aoi.png"
-target_world_height = 110.0
-footprint = Vector2(20, 14)
+world_height = 110.0
+radius = 80.0
 
 [node name="Shiro" parent="." instance=ExtResource("2_shiro")]
 
@@ -299,3 +303,16 @@ script = ExtResource("8_tint")
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+
+[node name="NoticePoint" type="Area2D" parent="."]
+position = Vector2(700, 540)
+script = ExtResource("11_interactable")
+radius = 70.0
+
+[node name="MissingGround" type="Node" parent="."]
+script = ExtResource("12_case")
+notice_path = NodePath("../NoticePoint")
+aoi_path = NodePath("../Aoi")
+shiro_path = NodePath("../Shiro")
+shutter_path = NodePath("../Bakery/BakeryShutter")
+visual_path = NodePath("../Shiro/ShiroVisual")

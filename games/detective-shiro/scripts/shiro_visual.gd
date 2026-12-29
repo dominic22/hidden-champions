@@ -8,6 +8,7 @@ const POSE_FRONT := preload("res://sprites/characters/shiro-front.png")
 const POSE_SIDE := preload("res://sprites/characters/shiro-side.png")
 const POSE_BACK := preload("res://sprites/characters/shiro-back.png")
 const POSE_IDLE := preload("res://sprites/characters/shiro-idle.png")
+const POSE_INSPECT := preload("res://sprites/characters/shiro-inspect.png")
 
 ## Target world height of Shiro's painted content (the plan's ~110 px).
 @export var world_height := 110.0
@@ -22,6 +23,9 @@ const POSE_IDLE := preload("res://sprites/characters/shiro-idle.png")
 
 var _bob_frames := 0
 var _anchored := {}
+## Held-pose override for inspect beats: while set, the facing/idle pose
+## logic stays quiet and the inspect pose holds.
+var _held_pose: Texture2D = null
 
 
 func _ready() -> void:
@@ -29,6 +33,18 @@ func _ready() -> void:
 	# has no texture yet, so anchoring must never run before this.
 	_apply_facing(_player.facing)
 	_player.facing_changed.connect(_apply_facing)
+
+
+## The inspect beat (the case's notice interaction): hold the magnifying
+## pose for the conversation, then hand the pose back to facing/idle.
+func hold_inspect(on: bool) -> void:
+	_held_pose = POSE_INSPECT if on else null
+	if on:
+		_pose.texture = _held_pose
+		_pose.flip_h = false
+		_anchor_pose()
+	else:
+		_apply_facing(_player.facing)
 
 
 func _physics_process(_delta: float) -> void:
@@ -43,6 +59,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func _set_idle_pose(moving: bool) -> void:
+	if _held_pose != null:
+		return
 	var want_idle := not moving
 	if want_idle and _pose.texture != POSE_IDLE:
 		_pose.texture = POSE_IDLE
@@ -53,6 +71,8 @@ func _set_idle_pose(moving: bool) -> void:
 
 
 func _apply_facing(new_facing: int) -> void:
+	if _held_pose != null:
+		return
 	match new_facing:
 		_player.Facing.DOWN:
 			_pose.texture = POSE_FRONT
