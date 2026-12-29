@@ -28,6 +28,7 @@
 [ext_resource type="Script" path="res://scripts/sky_sprite.gd" id="26_sky"]
 [ext_resource type="Script" path="res://scripts/hill_terrain.gd" id="27_hill"]
 [ext_resource type="Script" path="res://scripts/terrain_profile.gd" id="28_profile"]
+[ext_resource type="PackedScene" path="res://scenes/props/bounce_flower.tscn" id="29_bounce"]
 
 [sub_resource type="RectangleShape2D" id="Rect_ground"]
 size = Vector2(3200, 120)
@@ -118,9 +119,22 @@ script = ExtResource("27_hill")
 profile = PackedVector2Array(0, 0, 85, -24, 170, 0)
 base_depth = 60.0
 
+[node name="EastGround2" type="StaticBody2D" parent="."]
+position = Vector2(5900, 500)
+script = ExtResource("27_hill")
+profile = PackedVector2Array(0, 0, 140, 0, 280, -28, 420, 6, 500, 6, 740, 0, 1180, 0, 1570, 0, 1720, 0)
+chute_spans = Array[Vector2]([Vector2(280, 420)])
+base_depth = 60.0
+
+[node name="MeadowPlateau" type="StaticBody2D" parent="."]
+position = Vector2(6450, 500)
+script = ExtResource("27_hill")
+profile = PackedVector2Array(0, 6, 55, -75, 89, -75, 140, 0)
+base_depth = 60.0
+
 [node name="TerrainProfile" type="Node2D" parent="."]
 script = ExtResource("28_profile")
-points = PackedVector2Array(-100, 500, 1445, 500, 1530, 476, 1615, 500, 3100, 500)
+points = PackedVector2Array(-100, 500, 1445, 500, 1530, 476, 1615, 500, 3100, 500, 5900, 500, 6040, 500, 6180, 472, 6320, 506, 6400, 506, 6640, 500, 7080, 500, 7470, 500, 7620, 500)
 
 [node name="AmbientTrees" type="Node2D" parent="."]
 position = Vector2(0, 500)
@@ -375,3 +389,12 @@ position = Vector2(5820, 343)
 
 [node name="WonderGate" parent="." instance=ExtResource("8_gate")]
 position = Vector2(5900, 400)
+
+[node name="Checkpoint7" parent="." instance=ExtResource("16_checkpoint")]
+position = Vector2(6000, 470)
+
+[node name="BounceFlower1" parent="." instance=ExtResource("29_bounce")]
+position = Vector2(6395, 492)
+
+[node name="Record10" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(6520, 385)

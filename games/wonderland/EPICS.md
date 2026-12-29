@@ -297,7 +297,7 @@ Maps to README "Vertical slice".
   - Acceptance: `test_hills` grows to 7 ok (the mound walk-over, the Record5
     pickup over the rise, the profile table pinned); `test_level_flow`
     +1 placement pin.
-- [ ] **Round-5 east extension — zones 10–12 + Wonder Gate relocation** · owner: senior game developer · status: todo
+- [x] **Round-5 east extension — zones 10–12 + Wonder Gate relocation** · owner: senior game developer · status: in-progress
   - Scope: three zones east of the gauntlet (6000…7620) — the Rolling Meadow
     (zone 10), the Canopy Climb (zone 11, the optional record route), the
     Long Chute (zone 12) — plus Checkpoint7/8/9 and Records10/11/12; the

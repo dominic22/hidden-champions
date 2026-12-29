@@ -1,0 +1,309 @@
+extends SceneTree
+## Headless test: zone 10 — the Rolling Meadow, the first hill country east
+## of the live Wonder Gate: (a) the gauntlet-exit walk over EastGround2's
+## first berm — the floor held west of the crest, the crest's standing
+## read, the task-5 hop-band read on the chute-face descent; (b) the
+## teaching chute (~14°, the gentle read against the finale's 24°)
+## boarded from rest under zero input, accelerating past 300 by the
+## valley and exiting onto the 506 flat with the seam dark; (c) the bounce
+## flower's sanctioned launch onto the cliff-flanked MeadowPlateau — the
+## rise-81 the jump band forbids (apex 67.5, pinned synthetically in
+## test_bounce_flower), read at the mid-top landing; (d) Record10 swept
+## from the plateau top. Teleports place the walker — the live gate still
+## stands at 5900, and the walk starts east of its band so the run never
+## completes under test.
+## Run: godot --headless --path games/wonderland --fixed-fps 60
+##      -s res://tests/test_hill_country.gd
+
+const CAPSULE_HALF := 16.0
+# (a) The walk starts on the flat exit shelf, east of the live Wonder
+# Gate's trigger band (5880–5920): the plan's written 5920 would put the
+# capsule's west edge inside the band and complete the level before the
+# first step, so the walk starts 10 px clear of the band's east edge.
+const WALK_START := Vector2(5940.0, 484.0)
+const CREST_X := 6180.0
+const CREST_STAND_Y := 456.0  # the berm's 472 top minus the capsule half
+const WALK_END_X := 6340.0  # the valley flat east of the chute's foot
+const HOP_BAND := 6.0  # the descent's micro-detach rides this close (task 5)
+# (b) The teaching chute: boarded from rest on the face, zero input.
+const CHUTE_BOARD_X := 6190.0
+const RIDE_END_X := 6330.0
+const VALLEY_STAND_Y := 490.0  # the 506 valley flat minus the capsule half
+const MIN_VALLEY_SPEED := 300.0
+# (c) The flower-sanctioned climb. The drop starts inside the pad circle's
+# top (the bloom center sits at 492 − 16 = 476), so the geometric landing
+# guard classifies the fall mid-flight: an Area2D's overlap list trails
+# the capsule by a couple of physics frames, and a fast fall from outside
+# the circle clears the guard's bottom-above-the-bloom window before the
+# list ever registers the body — the pad never fires. The slow short fall
+# is the guard's exact read: falling, the capsule bottom above the bloom
+# center, genuinely inside the circle. The launch window is one gravity
+# tick of slack either way — the stomp's −300 and the jump's −450 fail it.
+const PAD_REST := Vector2(6350.0, 490.0)
+const DROP_START := Vector2(6395.0, 440.0)
+const BLOOM_Y := 476.0  # the flower node (6395, 492), pad circle at −16
+const LAUNCH_MIN := -660.0
+const LAUNCH_MAX := -600.0
+const MIN_APEX_RISE := 130.0
+const RELEASE_X := 6515.0  # let the east drift go over the plateau's west half
+# MeadowPlateau's flat 425 top spans 6505–6539; the landing window is
+# inset from both cliff edges, and the stand line is 425 − 16. A full
+# east hold overshoots the 34-px top — the drift is released at 6515 so
+# the fall drops onto the mid-top (the honest way the landing is reached).
+const PLATEAU_TOP := 425.0
+const PLATEAU_STAND_Y := 409.0
+const PLATEAU_WEST_X := 6509.0
+const PLATEAU_EAST_X := 6535.0
+# (d) Record10 floats 40 above the top, bobbing ±4 — the west walk under
+# it sweeps the pickup when the bob rides low, and a frame-bounded wait
+# covers the bob's high phase (no clock, the sine is deterministic).
+const RECORD_WALK_TO_X := 6518.0
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	await _run()
+
+
+func _run() -> void:
+	var level: Node2D = load("res://scenes/levels/level_01.tscn").instantiate()
+	root.add_child(level)
+	await physics_frame
+	await physics_frame
+
+	var hill: HillTerrain = level.get_node("EastGround2") as HillTerrain
+	var plateau: HillTerrain = level.get_node("MeadowPlateau") as HillTerrain
+	var lumi: CharacterBody2D = level.get_node("Spawn/Player")
+	var gs: Node = root.get_node("GameState")
+
+	# (a) The gauntlet-exit walk east over the first berm. West of the
+	# crest the floor holds every frame; past it the run-speed descent
+	# rides the chute face (the span owns 6180–6320, so the walk's descent
+	# is the ride's) and the honest read is the task-5 hop band — every
+	# airborne frame within HOP_BAND of the profile's stand line. The walk
+	# never completes the level: the start is clear of the live gate band.
+	var walk := await _walk_over_berm(hill, lumi)
+	_check(
+		(
+			not gs.is_completed
+			and walk.west_floor_ok
+			and walk.descent_ok
+			and walk.monotonic
+			and absf(float(walk.crest_y) - CREST_STAND_Y) <= 3.0
+			and absf(float(walk.valley_y) - VALLEY_STAND_Y) <= 3.0
+			and float(walk.x) >= WALK_END_X
+			and lumi.is_on_floor()
+		),
+		(
+			"(a) the gauntlet-exit walk keeps the berm (crest %.1f, valley %.1f, max hop %.1f px)"
+			% [float(walk.crest_y), float(walk.valley_y), float(walk.max_gap)]
+		)
+	)
+
+	# (b) The teaching chute: boarded from rest on the face with no input
+	# held, the slope alone carries the capsule — on the floor the whole
+	# way, aboard the span, past 300 by the valley — and the run-out coasts
+	# onto the 506 flat with the seam dark again.
+	var ride := await _ride_chute(hill, lumi)
+	_check(
+		(
+			ride.floor_ok
+			and ride.aboard_ok
+			and float(ride.valley_speed) >= MIN_VALLEY_SPEED
+			and float(ride.x) >= RIDE_END_X
+			and lumi.is_on_floor()
+			and absf(lumi.global_position.y - VALLEY_STAND_Y) <= 3.0
+			and not lumi._aboard_chute
+		),
+		(
+			"(b) the teaching chute rides from rest to the valley (speed %.1f at the foot, exit y %.1f)"
+			% [float(ride.valley_speed), lumi.global_position.y]
+		)
+	)
+
+	# (c) The bounce flower is the way up: dropped from the valley floor
+	# onto the pad, the launch reads ≈ −650, the apex rises ≥ 130 above the
+	# bloom, and the east drift lands mid-top — the rise-81 the jump's
+	# 67.5 apex can never top.
+	var flight := await _bounce_onto_plateau(lumi)
+	_check(
+		(
+			flight.fired
+			and float(flight.launch) >= LAUNCH_MIN
+			and float(flight.launch) <= LAUNCH_MAX
+			and BLOOM_Y - float(flight.apex_y) >= MIN_APEX_RISE
+			and flight.released
+			and lumi.is_on_floor()
+			and lumi.global_position.x >= PLATEAU_WEST_X
+			and lumi.global_position.x <= PLATEAU_EAST_X
+			and absf(lumi.global_position.y - PLATEAU_STAND_Y) <= 3.0
+			and plateau.ground_top_at(lumi.global_position.x) == PLATEAU_TOP
+		),
+		(
+			"(c) the bounce flower carries onto the plateau (launch %.1f, apex rise %.1f, landed x %.1f — the jump's 67.5 apex can't)"
+			% [float(flight.launch), BLOOM_Y - float(flight.apex_y), lumi.global_position.x]
+		)
+	)
+
+	# (d) Record10, floating over the top, is swept by the plateau walk.
+	var record_walk := 0
+	Input.action_press("move_left")
+	while lumi.global_position.x > RECORD_WALK_TO_X and record_walk < 30:
+		await physics_frame
+		record_walk += 1
+	Input.action_release("move_left")
+	var record_wait := 0
+	while gs.records == 0 and record_wait < 120:
+		await physics_frame
+		record_wait += 1
+	_check(
+		(
+			gs.records == 1
+			and lumi.is_on_floor()
+			and absf(lumi.global_position.y - PLATEAU_STAND_Y) <= 3.0
+		),
+		"(d) Record10 is swept from the plateau top (records=%d)" % gs.records
+	)
+
+	if _failures == 0:
+		print("HILL COUNTRY PASS")
+		quit(0)
+	else:
+		quit(1)
+
+
+func _walk_over_berm(hill: HillTerrain, lumi: CharacterBody2D) -> Dictionary:
+	# One eastward walk from the flat exit shelf over the berm into the
+	# valley, holding east throughout. Reads whether the floor held west
+	# of the crest, whether the descent's airborne frames stayed inside
+	# the hop band of the profile's stand line, whether x never went
+	# backwards, the stand height at the crest, and the valley rest.
+	lumi.global_position = WALK_START
+	lumi.velocity = Vector2.ZERO
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	Input.action_release("jump")
+	for i in range(10):
+		await physics_frame
+	Input.action_press("move_right")
+	var west_floor_ok := true
+	var descent_ok := true
+	var monotonic := true
+	var max_gap := 0.0
+	var crest_y := -1.0
+	var last_x := lumi.global_position.x
+	var guard := 0
+	while lumi.global_position.x < WALK_END_X and guard < 300:
+		await physics_frame
+		guard += 1
+		var pos := lumi.global_position
+		if pos.x < last_x:
+			monotonic = false
+		last_x = pos.x
+		if crest_y < 0.0 and pos.x >= CREST_X:
+			crest_y = pos.y
+		if pos.x <= CREST_X:
+			if not lumi.is_on_floor():
+				west_floor_ok = false
+		elif not lumi.is_on_floor():
+			var gap := absf(pos.y + CAPSULE_HALF - hill.ground_top_at(pos.x))
+			max_gap = maxf(max_gap, gap)
+			if gap > HOP_BAND:
+				descent_ok = false
+	Input.action_release("move_right")
+	return {
+		"west_floor_ok": west_floor_ok,
+		"descent_ok": descent_ok,
+		"monotonic": monotonic,
+		"crest_y": crest_y,
+		"valley_y": lumi.global_position.y,
+		"max_gap": max_gap,
+		"x": lumi.global_position.x,
+	}
+
+
+func _ride_chute(hill: HillTerrain, lumi: CharacterBody2D) -> Dictionary:
+	# Board the teaching chute from rest on its upper face with no input
+	# held, sampling floor contact, the aboard flag and the ride speed —
+	# the branch's along-slope state — every frame until past the span's
+	# foot, then let the run-out coast to a stop on the valley flat.
+	lumi.global_position = Vector2(CHUTE_BOARD_X, hill.ground_top_at(CHUTE_BOARD_X) - CAPSULE_HALF)
+	lumi.velocity = Vector2.ZERO
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	Input.action_release("jump")
+	for i in range(60):
+		await physics_frame
+		if lumi.is_on_floor():
+			break
+	var aboard_ok := false
+	var floor_ok := true
+	var valley_speed := 0.0
+	var guard := 0
+	while lumi.global_position.x < RIDE_END_X and guard < 200:
+		await physics_frame
+		guard += 1
+		if not lumi.is_on_floor():
+			floor_ok = false
+		if lumi._aboard_chute:
+			aboard_ok = true
+		if hill.is_chute(lumi.global_position.x):
+			valley_speed = lumi._chute_speed
+	for i in range(25):
+		await physics_frame
+	return {
+		"aboard_ok": aboard_ok,
+		"floor_ok": floor_ok,
+		"valley_speed": valley_speed,
+		"x": lumi.global_position.x
+	}
+
+
+func _bounce_onto_plateau(lumi: CharacterBody2D) -> Dictionary:
+	# The sanctioned climb: rest on the valley floor west of the pad, drop
+	# onto it from inside the circle's top, and read the launch the frame
+	# the guard classifies the fall. The east drift is held from the
+	# launch and released at RELEASE_X so the fall drops onto the
+	# plateau's mid-top; the flight is sampled to its apex.
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	Input.action_release("jump")
+	lumi.global_position = PAD_REST
+	lumi.velocity = Vector2.ZERO
+	for i in range(12):
+		await physics_frame
+	lumi.global_position = DROP_START
+	lumi.velocity = Vector2.ZERO
+	var launch := 0.0
+	var guard := 0
+	while launch == 0.0 and guard < 60:
+		await physics_frame
+		guard += 1
+		if lumi.velocity.y <= LAUNCH_MAX:
+			launch = lumi.velocity.y
+			Input.action_press("move_right")
+	var apex_y := lumi.global_position.y
+	var released := false
+	var flight := 0
+	while not lumi.is_on_floor() and flight < 150:
+		await physics_frame
+		flight += 1
+		apex_y = minf(apex_y, lumi.global_position.y)
+		if not released and lumi.global_position.x >= RELEASE_X:
+			Input.action_release("move_right")
+			released = true
+	Input.action_release("move_right")
+	return {"fired": launch != 0.0, "launch": launch, "apex_y": apex_y, "released": released}
+
+
+func _check(ok: bool, msg: String) -> void:
+	if ok:
+		print("ok - " + msg)
+	else:
+		_failures += 1
+		push_error("FAILED - " + msg)
+		print("FAILED - " + msg)
