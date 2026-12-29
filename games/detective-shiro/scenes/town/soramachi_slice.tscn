@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/town/prop.tscn" id="1_prop"]
 [ext_resource type="PackedScene" path="res://scenes/player/shiro.tscn" id="2_shiro"]
 [ext_resource type="Script" path="res://scripts/town/cloud_sea.gd" id="3_clouds"]
+[ext_resource type="Script" path="res://scripts/town/town_ground.gd" id="4_ground"]
 
 [sub_resource type="RectangleShape2D" id="Shape_wall_h"]
 size = Vector2(2320, 100)
@@ -15,6 +16,18 @@ y_sort_enabled = true
 
 [node name="CloudSea" type="ParallaxBackground" parent="."]
 script = ExtResource("3_clouds")
+
+[node name="TownGround" type="Node2D" parent="."]
+z_index = -10
+y_sort_enabled = false
+script = ExtResource("4_ground")
+world_rect = Rect2(-870, -830, 2320, 1560)
+lane_points = PackedVector2Array(-870, -14, -520, 4, -180, 22, 160, -4, 500, 16, 810, 62)
+lane_half_width = 140.0
+plaza_rect = Rect2(810, 30, 540, 520)
+rim_rect = Rect2(-870, 560, 2320, 170)
+haze_rect = Rect2(-870, 650, 2320, 240)
+cell = 128.0
 
 [node name="Bakery" parent="." instance=ExtResource("1_prop")]
 position = Vector2(-520, -90)
@@ -41,19 +54,19 @@ target_world_height = 550.0
 footprint = Vector2(220, 90)
 
 [node name="Machiya" parent="." instance=ExtResource("1_prop")]
-position = Vector2(-350, 150)
+position = Vector2(-350, 380)
 texture_path = "res://sprites/town/machiya.png"
-target_world_height = 550.0
-footprint = Vector2(200, 100)
+target_world_height = 240.0
+footprint = Vector2(200, 90)
 
 [node name="MachiyaSouth" parent="." instance=ExtResource("1_prop")]
-position = Vector2(250, 150)
+position = Vector2(290, 380)
 texture_path = "res://sprites/town/machiya.png"
-target_world_height = 550.0
-footprint = Vector2(200, 100)
+target_world_height = 240.0
+footprint = Vector2(200, 90)
 
 [node name="NorenBread" parent="." instance=ExtResource("1_prop")]
-position = Vector2(-520, -55)
+position = Vector2(-520, -70)
 texture_path = "res://sprites/town/noren-bread.png"
 target_world_height = 90.0
 footprint = Vector2(60, 20)
@@ -78,61 +91,61 @@ target_world_height = 130.0
 footprint = Vector2(110, 40)
 
 [node name="LanternFlowerWest" parent="." instance=ExtResource("1_prop")]
-position = Vector2(-650, 70)
+position = Vector2(-640, 255)
 texture_path = "res://sprites/town/lantern-flower.png"
 target_world_height = 176.0
 footprint = Vector2(40, 24)
 
 [node name="LanternFlowerMid" parent="." instance=ExtResource("1_prop")]
-position = Vector2(-100, 70)
+position = Vector2(-100, 250)
 texture_path = "res://sprites/town/lantern-flower.png"
 target_world_height = 176.0
 footprint = Vector2(40, 24)
 
 [node name="LanternFlowerEast" parent="." instance=ExtResource("1_prop")]
-position = Vector2(300, 70)
+position = Vector2(430, 250)
 texture_path = "res://sprites/town/lantern-flower.png"
 target_world_height = 176.0
 footprint = Vector2(40, 24)
 
 [node name="LanternFlowerPlaza" parent="." instance=ExtResource("1_prop")]
-position = Vector2(700, 70)
+position = Vector2(760, 180)
 texture_path = "res://sprites/town/lantern-flower.png"
 target_world_height = 176.0
 footprint = Vector2(40, 24)
 
 [node name="StoneLanternWest" parent="." instance=ExtResource("1_prop")]
-position = Vector2(-730, 0)
+position = Vector2(-810, 60)
 texture_path = "res://sprites/town/stone-lantern.png"
 target_world_height = 160.0
 footprint = Vector2(36, 26)
 
 [node name="StoneLanternEast" parent="." instance=ExtResource("1_prop")]
-position = Vector2(760, -40)
+position = Vector2(770, 110)
 texture_path = "res://sprites/town/stone-lantern.png"
 target_world_height = 160.0
 footprint = Vector2(36, 26)
 
 [node name="Barrel" parent="." instance=ExtResource("1_prop")]
-position = Vector2(-60, 110)
+position = Vector2(-60, 215)
 texture_path = "res://sprites/town/barrel.png"
 target_world_height = 70.0
 footprint = Vector2(36, 30)
 
 [node name="Crate" parent="." instance=ExtResource("1_prop")]
-position = Vector2(60, 115)
+position = Vector2(95, 222)
 texture_path = "res://sprites/town/crate.png"
 target_world_height = 70.0
 footprint = Vector2(36, 30)
 
 [node name="BreadCrate" parent="." instance=ExtResource("1_prop")]
-position = Vector2(-430, 40)
+position = Vector2(-430, -48)
 texture_path = "res://sprites/town/bread-crate.png"
 target_world_height = 60.0
 footprint = Vector2(46, 26)
 
 [node name="HydrangeaLane" parent="." instance=ExtResource("1_prop")]
-position = Vector2(-250, 100)
+position = Vector2(-215, 335)
 texture_path = "res://sprites/town/hydrangea-pot.png"
 target_world_height = 80.0
 footprint = Vector2(40, 26)
@@ -144,7 +157,7 @@ target_world_height = 275.0
 footprint = Vector2(170, 120)
 
 [node name="NoticeBoard" parent="." instance=ExtResource("1_prop")]
-position = Vector2(870, 90)
+position = Vector2(845, 60)
 texture_path = "res://sprites/town/notice-board.png"
 target_world_height = 150.0
 footprint = Vector2(70, 30)
@@ -199,6 +212,20 @@ fit = 1
 target_world_width = 900.0
 footprint = Vector2(880, 20)
 
+[node name="RopeRailWest" parent="." instance=ExtResource("1_prop")]
+position = Vector2(-660, 560)
+texture_path = "res://sprites/town/rope-rail.png"
+fit = 1
+target_world_width = 420.0
+footprint = Vector2(400, 20)
+
+[node name="RopeRailEast" parent="." instance=ExtResource("1_prop")]
+position = Vector2(1160, 560)
+texture_path = "res://sprites/town/rope-rail.png"
+fit = 1
+target_world_width = 560.0
+footprint = Vector2(540, 20)
+
 [node name="Aoi" parent="." instance=ExtResource("1_prop")]
 position = Vector2(1140, 330)
 texture_path = "res://sprites/characters/aoi.png"
@@ -208,7 +235,7 @@ footprint = Vector2(20, 14)
 [node name="Shiro" parent="." instance=ExtResource("2_shiro")]
 
 [node name="FollowCamera" type="Camera2D" parent="Shiro"]
-position = Vector2(0, -60)
+position = Vector2(0, -240)
 
 [node name="BorderNorth" type="StaticBody2D" parent="."]
 position = Vector2(290, -830)
@@ -217,9 +244,10 @@ position = Vector2(290, -830)
 shape = SubResource("Shape_wall_h")
 
 [node name="BorderSouth" type="StaticBody2D" parent="."]
-position = Vector2(290, 730)
+position = Vector2(290, 600)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BorderSouth"]
+position = Vector2(0, 50)
 shape = SubResource("Shape_wall_h")
 
 [node name="BorderWest" type="StaticBody2D" parent="."]
