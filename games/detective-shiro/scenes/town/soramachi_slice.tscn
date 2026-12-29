@@ -1,9 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/town/prop.tscn" id="1_prop"]
 [ext_resource type="PackedScene" path="res://scenes/player/shiro.tscn" id="2_shiro"]
 [ext_resource type="Script" path="res://scripts/town/cloud_sea.gd" id="3_clouds"]
 [ext_resource type="Script" path="res://scripts/town/town_ground.gd" id="4_ground"]
+[ext_resource type="Script" path="res://scripts/town/town_camera.gd" id="5_camera"]
+[ext_resource type="Script" path="res://scripts/town/island_layer.gd" id="6_island"]
 
 [sub_resource type="RectangleShape2D" id="Shape_wall_h"]
 size = Vector2(2320, 100)
@@ -16,6 +18,13 @@ y_sort_enabled = true
 
 [node name="CloudSea" type="ParallaxBackground" parent="."]
 script = ExtResource("3_clouds")
+
+[node name="IslandLayer" type="Node2D" parent="."]
+z_index = -20
+script = ExtResource("6_island")
+camera_path = NodePath("../TownCamera")
+
+[node name="Sprite" type="Sprite2D" parent="IslandLayer"]
 
 [node name="TownGround" type="Node2D" parent="."]
 z_index = -10
@@ -234,8 +243,10 @@ footprint = Vector2(20, 14)
 
 [node name="Shiro" parent="." instance=ExtResource("2_shiro")]
 
-[node name="FollowCamera" type="Camera2D" parent="Shiro"]
+[node name="TownCamera" type="Camera2D" parent="."]
 position = Vector2(0, -240)
+script = ExtResource("5_camera")
+shiro_path = NodePath("../Shiro")
 
 [node name="BorderNorth" type="StaticBody2D" parent="."]
 position = Vector2(290, -830)
