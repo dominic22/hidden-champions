@@ -1,8 +1,9 @@
 extends SceneTree
 ## Headless test: Lumi's animation state machine tracks the run — idle at
 ## rest, run while moving, jump while rising, fall while descending, the
-## transient land beat on touchdown, push against a heavy body, and round
-## 4's crouch and slide states (the crouch check also pins the painted
+## transient land beat on touchdown, push against a heavy body, round
+## 4's crouch and slide states, and round 5's grab state while hanging
+## off a vine (the crouch check also pins the painted
 ## path active — the sprite node only exists once the loader finds painted
 ## frames; (g)'s conditionals pin every delivered frame against its
 ## fallback remap).
@@ -146,6 +147,20 @@ func _run() -> void:
 			visual._textures[&"slide"] != visual._textures[&"run"],
 			"(g) slide uses its own painted frame"
 		)
+
+	# (h) The grab state while hanging (round 5): a vine overhead, the
+	# grab seam taken directly — the anim suite drives states directly,
+	# and the chain must read grab at its head, over the airborne branch
+	# a hanging Lumi would otherwise fall into.
+	var vine: GrabVine = load("res://scenes/props/grab_vine.tscn").instantiate()
+	vine.position = Vector2(player.position.x, GROUND_TOP - 130.0)
+	root.add_child(vine)
+	await physics_frame
+	await physics_frame
+	player.grab(vine)
+	for i in range(3):
+		await physics_frame
+	_check(visual.state == &"grab", "(h) the grab state while hanging")
 
 	if _failures == 0:
 		print("LUMI ANIM PASS")

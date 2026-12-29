@@ -280,7 +280,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_bounce_flower.gd` PASS (7 ok, incl. the
     walk-past guard, the gate-clearance placement rule, fireball routing),
     run 3×; `test_player_movement` stays 5 ok.
-- [ ] **Round-5 swaying grab-vines** · owner: senior game developer · status: todo
+- [x] **Round-5 swaying grab-vines** · owner: senior game developer · status: done
   - Scope: new `scripts/grab_vine.gd` + `scenes/props/grab_vine.tscn` — the
     phase-locked swaying handhold (absolute-phase sine, the moving-platform
     pattern): hang, ride the sway, release with the handle's analytic velocity
@@ -686,8 +686,9 @@ gamefeel ethos, layered onto the shipped systems. Complements the README
     the painted path active via the `LumiSprite != null` assertion, and
     (g)'s delivered-frame conditionals pass for the painted fall/push;
     the state checks alone pass in either visual mode; 13 ok with round
-    5's grab check — the round-entry tree already runs 12: round 4's
-    task-4 checks plus the user's painted fall/push/run-strip checks);
+    5's grab check — the tree runs 13: round 4's task-4 checks, the
+    user's painted fall/push/run-strip checks, and round 5's grab-hang
+    check);
     Reviewer check — chunky, expressive, squash & stretch everywhere.
 - [ ] **Dust & sparkle feedback** · owner: senior motion designer · status: review
   - Scope: landing dust puffs, pickup sparkles, wonder-pickup burst.
