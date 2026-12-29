@@ -14,6 +14,8 @@ signal facing_changed(facing: int)
 
 var facing: Facing = Facing.DOWN
 
+var _prev_interact := false
+
 @onready var _visual: Node2D = $ShiroVisual
 
 
@@ -24,6 +26,28 @@ func _physics_process(delta: float) -> void:
 	velocity = velocity.move_toward(target, rate * delta)
 	move_and_slide()
 	_update_facing(axis)
+	_poll_interact()
+
+
+## Polled interact edge: calls the verb on the nearest in-range
+## Interactable (deterministic under headless action_press/release). Task 7
+## locks this off while dialogue is active.
+func _poll_interact() -> void:
+	var now := Input.is_action_pressed("interact")
+	if now and not _prev_interact:
+		var best: Interactable = null
+		var best_dist := INF
+		for node: Node in get_tree().get_nodes_in_group("interactable"):
+			var it := node as Interactable
+			if it == null or not it.in_range:
+				continue
+			var dist := global_position.distance_squared_to(it.global_position)
+			if dist < best_dist:
+				best_dist = dist
+				best = it
+		if best != null:
+			best.interact()
+	_prev_interact = now
 
 
 func _update_facing(axis: Vector2) -> void:

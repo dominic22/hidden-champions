@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/town/prop.tscn" id="1_prop"]
 [ext_resource type="PackedScene" path="res://scenes/player/shiro.tscn" id="2_shiro"]
@@ -6,6 +6,9 @@
 [ext_resource type="Script" path="res://scripts/town/town_ground.gd" id="4_ground"]
 [ext_resource type="Script" path="res://scripts/town/town_camera.gd" id="5_camera"]
 [ext_resource type="Script" path="res://scripts/town/island_layer.gd" id="6_island"]
+[ext_resource type="Script" path="res://scripts/town/bakery_shutter.gd" id="7_shutter"]
+[ext_resource type="Script" path="res://scripts/town/time_tint.gd" id="8_tint"]
+[ext_resource type="Script" path="res://scripts/town/wait_spot.gd" id="9_wait"]
 
 [sub_resource type="RectangleShape2D" id="Shape_wall_h"]
 size = Vector2(2320, 100)
@@ -44,6 +47,10 @@ texture_path = "res://sprites/town/bakery.png"
 target_world_height = 550.0
 footprint = Vector2(220, 90)
 
+[node name="BakeryShutter" type="Node2D" parent="Bakery"]
+script = ExtResource("7_shutter")
+noren_path = NodePath("../../NorenBread")
+
 [node name="TofuShop" parent="." instance=ExtResource("1_prop")]
 position = Vector2(-180, -90)
 texture_path = "res://sprites/town/tofu-shop.png"
@@ -75,6 +82,7 @@ target_world_height = 240.0
 footprint = Vector2(200, 90)
 
 [node name="NorenBread" parent="." instance=ExtResource("1_prop")]
+visible = false
 position = Vector2(-520, -70)
 texture_path = "res://sprites/town/noren-bread.png"
 target_world_height = 90.0
@@ -183,6 +191,16 @@ texture_path = "res://sprites/town/stone-bench.png"
 target_world_height = 88.0
 footprint = Vector2(80, 34)
 
+[node name="WaitSpotWest" type="Area2D" parent="."]
+position = Vector2(930, 458)
+script = ExtResource("9_wait")
+radius = 64.0
+
+[node name="WaitSpotEast" type="Area2D" parent="."]
+position = Vector2(1170, 458)
+script = ExtResource("9_wait")
+radius = 64.0
+
 [node name="StoneLanternPlazaWest" parent="." instance=ExtResource("1_prop")]
 position = Vector2(850, 130)
 texture_path = "res://sprites/town/stone-lantern.png"
@@ -272,3 +290,12 @@ position = Vector2(1450, -50)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BorderEast"]
 shape = SubResource("Shape_wall_v")
+
+[node name="TimeTint" type="CanvasLayer" parent="."]
+layer = 50
+script = ExtResource("8_tint")
+
+[node name="TintRect" type="ColorRect" parent="TimeTint"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
