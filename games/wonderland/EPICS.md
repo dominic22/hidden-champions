@@ -289,7 +289,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_grab_vine.gd` PASS (7 ok — the sway ride,
     momentum release, the dangling-ghost guards), run 3×;
     `test_lumi_anim` grows to 13 ok (E3 below).
-- [ ] **Round-5 west meadow mound** · owner: senior game developer · status: todo
+- [x] **Round-5 west meadow mound** · owner: senior game developer · status: done
   - Scope: the ONE west addition the clearance audit allows — `MeadowMound`
     (span 1445–1615, crest 476 at 1530) over the flat `Ground` rect, clear of
     both MeadowHop walk-unders and every pinned west corridor; the

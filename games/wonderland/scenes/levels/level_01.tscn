@@ -26,6 +26,8 @@
 [ext_resource type="PackedScene" path="res://scenes/props/squash_mushroom.tscn" id="24_mushroom"]
 [ext_resource type="PackedScene" path="res://scenes/props/pushable_pebble.tscn" id="25_pebble"]
 [ext_resource type="Script" path="res://scripts/sky_sprite.gd" id="26_sky"]
+[ext_resource type="Script" path="res://scripts/hill_terrain.gd" id="27_hill"]
+[ext_resource type="Script" path="res://scripts/terrain_profile.gd" id="28_profile"]
 
 [sub_resource type="RectangleShape2D" id="Rect_ground"]
 size = Vector2(3200, 120)
@@ -109,6 +111,16 @@ shape = SubResource("Rect_east")
 [node name="TerrainVisual" type="Node2D" parent="EastGround"]
 script = ExtResource("2_terrain")
 size = Vector2(2500, 120)
+
+[node name="MeadowMound" type="StaticBody2D" parent="."]
+position = Vector2(1445, 500)
+script = ExtResource("27_hill")
+profile = PackedVector2Array(0, 0, 85, -24, 170, 0)
+base_depth = 60.0
+
+[node name="TerrainProfile" type="Node2D" parent="."]
+script = ExtResource("28_profile")
+points = PackedVector2Array(-100, 500, 1445, 500, 1530, 476, 1615, 500, 3100, 500)
 
 [node name="AmbientTrees" type="Node2D" parent="."]
 position = Vector2(0, 500)
