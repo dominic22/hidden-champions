@@ -138,5 +138,16 @@ district → island zoom (Godot 4, `TileMapLayer` + Y-sort). The fused scaffold
 stays as the island-level zoom layer and the master the tiles are traced from.
 Details in [`docs/game-concept.md` §10](docs/game-concept.md).
 
+## Tech Stack & Verification
+
+**Godot 4.8 + GDScript** (decided in `docs/game-concept.md` §15):
+
+- Desktop dev first; the `gl_compatibility` renderer keeps the browser export path open
+- A Web export preset is configured (`export_presets.cfg`, output `builds/web/`) — the export templates download and first build are a later step
+- The painted town is assembled, not fused: Y-sorted prop sprites from `sprites/`, code-drawn ground (`_draw()` + a `Palette` of key-art colors) until painted tiles exist, the fused `maps/` painting as the island zoom layer
+- `visuals/` (key art) and `sprites/source/` (magenta masters) are `.gdignore`d — never imported, never staged
+- Headless verification: `godot --headless --path games/detective-shiro --import`, scene smoke runs, and `SceneTree` test scripts in `tests/` — e.g. `godot --headless --path games/detective-shiro --fixed-fps 60 -s res://tests/test_scaffold.gd`
+- Formatting: `gdformat` (gdtoolkit 4.x), the black/isort analogue for GDScript
+
 *Deep dive: story, cast, districts, the time system, and case design live in
 [`docs/game-concept.md`](docs/game-concept.md).*

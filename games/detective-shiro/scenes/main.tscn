@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[node name="Main" type="Node2D"]
+
+[node name="ScaffoldLabel" type="Label" parent="."]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 400.0
+offset_bottom = 60.0
+text = "Soramachi scaffold OK"
