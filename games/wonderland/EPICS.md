@@ -271,7 +271,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_chute.gd` PASS (7 ok, incl. (g) the
     slide-onto-chute compound, capped at `chute_max_speed`), run 3×;
     `test_player_movement` stays 5 ok.
-- [ ] **Round-5 springy bounce flowers** · owner: senior game developer · status: todo
+- [x] **Round-5 springy bounce flowers** · owner: senior game developer · status: done
   - Scope: new `scripts/bounce_flower.gd` + `scenes/props/bounce_flower.tscn`
     (Area2D, no solid collision) with the geometric landing guard and the
     launch impulse — the sanctioned way past rises the jump band forbids; the

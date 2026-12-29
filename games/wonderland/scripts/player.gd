@@ -420,3 +420,15 @@ func stomp_bounce() -> void:
 	# no movement tuning changes. The only caller is the critter's stomp
 	# branch; a locked player settles at zero velocity, never here.
 	velocity.y = STOMP_BOUNCE
+
+
+func bounce(impulse: float) -> void:
+	# The bounce flower's launch — the sanctioned launcher, decoupled from
+	# the jump tunables exactly like the stomp hop, so no movement tuning
+	# changes. Guards mirror every other knock: a dead or completed run
+	# settles in place, never launches. The stretch squash sells the
+	# spring; the boing cue is the flower's own beat.
+	if is_dead or GameState.is_completed:
+		return
+	velocity.y = impulse
+	_punch_squash(0.3)
