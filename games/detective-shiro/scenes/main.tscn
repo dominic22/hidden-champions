@@ -1,10 +1,7 @@
-[gd_scene format=3]
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/town/soramachi_slice.tscn" id="1_slice"]
 
 [node name="Main" type="Node2D"]
 
-[node name="ScaffoldLabel" type="Label" parent="."]
-offset_left = 24.0
-offset_top = 24.0
-offset_right = 400.0
-offset_bottom = 60.0
-text = "Soramachi scaffold OK"
+[node name="SoramachiSlice" parent="." instance=ExtResource("1_slice")]

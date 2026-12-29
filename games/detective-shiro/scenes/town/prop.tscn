@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/prop.gd" id="1_prop"]
+
+[node name="Prop" type="Node2D" groups=["prop"]]
+script = ExtResource("1_prop")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+
+[node name="Footprint" type="StaticBody2D" parent="."]

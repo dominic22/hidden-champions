@@ -25,7 +25,8 @@ var _anchored := {}
 
 
 func _ready() -> void:
-	_anchor_pose()
+	# The facing pose assignment also anchors it — the fresh Pose sprite
+	# has no texture yet, so anchoring must never run before this.
 	_apply_facing(_player.facing)
 	_player.facing_changed.connect(_apply_facing)
 
