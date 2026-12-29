@@ -238,7 +238,7 @@ func _labels(font: Font) -> void:
 func _case_pins(font: Font) -> void:
 	# A red tack + "case!" for every open case the dict knows a location
 	# for; unmapped cases draw nothing (graceful for future cases, §5).
-	for id in GameState._cases:
+	for id in GameState.cases():
 		if not CASE_PINS.has(id):
 			continue
 		var pos: Vector2 = project(CASE_PINS[id])

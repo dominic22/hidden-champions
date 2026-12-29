@@ -89,9 +89,13 @@ func _play_entrance() -> void:
 	_tween.tween_method(_set_slide, 0.0, 1.0, dur).set_trans(Tween.TRANS_CUBIC).set_ease(
 		Tween.EASE_OUT
 	)
-	_tween.parallel().tween_interval(0.04)
-	_tween.tween_method(_set_plate_slide, 0.0, 1.0, dur).set_trans(Tween.TRANS_CUBIC).set_ease(
-		Tween.EASE_OUT
+	(
+		_tween
+		. parallel()
+		. tween_method(_set_plate_slide, 0.0, 1.0, dur)
+		. set_delay(0.04)
+		. set_trans(Tween.TRANS_CUBIC)
+		. set_ease(Tween.EASE_OUT)
 	)
 
 

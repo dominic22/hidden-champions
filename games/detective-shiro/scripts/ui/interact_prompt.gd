@@ -43,17 +43,22 @@ func _physics_process(delta: float) -> void:
 	if get_tree().paused:
 		visible = false
 		return
+	# Rules 1–3 gate before the scan: no target hunting while a conversation
+	# is live, the book is open, or the camera is off the street preset —
+	# the distance scan only runs when the note can actually show.
+	if (
+		DialogueRunner.is_active
+		or GameState.notebook_open
+		or _camera == null
+		or _camera.preset != 0
+	):
+		visible = false
+		return
 	_time += delta
 	var target := _nearest_in_range()
 	if target != _target:
 		_retarget(target)
-	visible = (
-		target != null
-		and _camera != null
-		and _camera.preset == 0
-		and not DialogueRunner.is_active
-		and not GameState.notebook_open
-	)
+	visible = target != null
 	if not visible:
 		return
 	global_position = target.global_position + Vector2(0.0, -_lift_for(target))

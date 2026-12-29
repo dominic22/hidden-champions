@@ -124,14 +124,16 @@ func _poll_pages() -> void:
 
 
 ## Open: flag + pause land the same frame (§3), then the 0.22 s entrance
-## tween rides the ALWAYS layer over the frozen world.
+## tween rides the ALWAYS layer over the frozen world. Reopening
+## mid-close-fade resumes from the current entrance instead of snapping
+## the book shut first.
 func _open() -> void:
 	GameState.notebook_open = true
 	get_tree().paused = true
 	_data = _collect()
 	_content_alpha = 1.0
 	_kill_content_tween()
-	_fade_to(0.0, 1.0, 0.15 if REDUCED_MOTION else 0.22)
+	_fade_to(_entrance, 1.0, 0.15 if REDUCED_MOTION else 0.22)
 
 
 ## Close: unpause the same frame, then the paper fades out over the
@@ -198,7 +200,7 @@ func snapshot() -> Dictionary:
 ## The render contract's data source: GameState only, no cached copies.
 func _collect() -> Array:
 	var rows: Array = []
-	for record in GameState._cases.values():
+	for record in GameState.cases().values():
 		var clues: Array = []
 		for clue in record.clues:
 			clues.append({"text": clue.text, "timestamp": clue.timestamp})

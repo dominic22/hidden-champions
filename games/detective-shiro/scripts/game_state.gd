@@ -81,3 +81,9 @@ func get_case(id: StringName) -> CaseRecord:
 
 func has_case(id: StringName) -> bool:
 	return _cases.has(id)
+
+
+## The notebook and its map page read the live records through this (the
+## render contract: no cached copies) — treat the dictionary as read-only.
+func cases() -> Dictionary:
+	return _cases

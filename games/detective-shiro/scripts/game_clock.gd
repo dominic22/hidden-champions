@@ -96,7 +96,9 @@ func _process(delta: float) -> void:
 func _tick(game_minutes: float) -> void:
 	var prev := minutes
 	minutes += game_minutes
-	if minutes >= MINUTES_PER_DAY:
+	# Stall-proof wrap: one huge delta (a suspended process) must still
+	# land inside the day.
+	while minutes >= MINUTES_PER_DAY:
 		minutes -= MINUTES_PER_DAY
 	# The dawn crossing (not midnight) is the calendar day boundary.
 	if prev < SLOT_STARTS[SLOT_DAWN] and minutes >= SLOT_STARTS[SLOT_DAWN]:
