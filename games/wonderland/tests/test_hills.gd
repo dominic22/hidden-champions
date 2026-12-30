@@ -1,10 +1,12 @@
 extends SceneTree
-## Headless test: the round-5 terrain system, proven synthetically — the
-## east walk over a profiled hill keeps the floor and tracks the
-## profile, the cliff flank honestly is not a floor from below, the
-## dressing seam falls back to the flat 500 with no TerrainProfile node
-## while hills answer their own geometry, and the same walk twice is
-## frame-exact.
+## Headless test: the round-5 terrain system, proven synthetically and in
+## the level — the east walk over a profiled hill keeps the floor and
+## tracks the profile, the cliff flank honestly is not a floor from
+## below, the dressing seam falls back to the flat 500 with no
+## TerrainProfile node while hills answer their own geometry, the same
+## walk twice is frame-exact, and the level's west MeadowMound is walked
+## east over its span (Record5 swept on the rise, the profile table
+## pinned).
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_hills.gd
 
@@ -48,6 +50,20 @@ const PLATEAU_X := 990.0
 const PLATEAU_STAND_Y := 444.0  # 460 top minus the 16 px capsule half
 const CREST_LINE_X := 968.0  # the cliff's top edge — nothing crosses it from below
 const SLIDE_DROP := Vector2(955.0, 440.0)  # above the flank's mid-face
+# The level scene's west MeadowMound (round-5's audited one-west-undulation,
+# raised by round-6 task 5): span 1445–1615, crest 476 at 1530, additive
+# over the flat Ground rect, inside the only genuinely free west run —
+# Brambles1's patch band ends at 1430 and MeadowHop2's west edge is 1630,
+# so both hop walk-unders keep their 40 px gaps and every pinned west
+# corridor is clear. The walk starts at the mound's west foot: a ground
+# walk from the plan's written 1400 would start inside Brambles1's band
+# and take the knockback before the first step.
+const MOUND_WEST_FOOT := 1445.0
+const MOUND_CREST_X := 1530.0
+const MOUND_EAST_FOOT := 1615.0
+const MOUND_WALK_END := 1620.0
+const MOUND_CREST_STAND_Y := 460.0  # crest top 476 minus the capsule half
+const MOUND_HOP_BAND := 6.0  # the descent's micro-detach rides this close
 
 var _failures := 0
 
@@ -248,6 +264,60 @@ func _run() -> void:
 		)
 	)
 
+	# --- The level scene: the west MeadowMound, placed — round-5's task 8,
+	# executed as round-6 task 5. The synthetic world makes way for the
+	# level so exactly one player body walks it.
+	for node in [strip_west, strip_east, hill1, hill2, player]:
+		root.remove_child(node)
+		node.queue_free()
+	var level: Node2D = load("res://scenes/levels/level_01.tscn").instantiate()
+	root.add_child(level)
+	await physics_frame
+	await physics_frame
+	var mound: HillTerrain = level.get_node("MeadowMound") as HillTerrain
+	var lumi: CharacterBody2D = level.get_node("Spawn/Player")
+	var gs: Node = root.get_node("GameState")
+
+	# (e) The east walk over the mound. The west foot, the up-face and
+	# the flats hold the floor every frame; past the crest the run-speed
+	# descent rides Godot's 1 px floor snap only under ~14.6 degrees and
+	# the profile's smoothstep peaks at ~23 degrees, so the descent
+	# micro-detaches — the build-reality down-face rule the synthetic
+	# hill's gentle east face already records — and the honest read is
+	# the hop band: every airborne frame stays within MOUND_HOP_BAND of
+	# the profile's stand line (a hop, never a fall) and each hop lands
+	# back on the face. The crest reads the stand height, the east foot
+	# is back on the flat, and held input never stalls.
+	var walk: Dictionary = await _walk_mound(mound, lumi)
+	var crest_y := float(walk.crest_y)
+	var foot_y := float(walk.foot_y)
+	_check(
+		(
+			walk.west_floor_ok
+			and walk.descent_ok
+			and walk.monotonic
+			and absf(crest_y - MOUND_CREST_STAND_Y) <= 3.0
+			and absf(foot_y - (FLAT_TOP - 16.0)) <= 3.0
+			and float(walk.x) >= MOUND_WALK_END
+		),
+		(
+			"(e) the east walk over the MeadowMound keeps the mound (crest %.1f, foot %.1f, max hop %.1f px)"
+			% [crest_y, foot_y, float(walk.max_gap)]
+		)
+	)
+
+	# (f) Record5, floating over the mound's east face, is swept by the
+	# walk — the clearance audit's pickup-circle read.
+	_check(gs.records == 1, "(f) Record5 is collected over the rise (records=%d)" % gs.records)
+
+	# (g) The level's TerrainProfile table pinned — the crest row exact,
+	# and the flat east of the mound.
+	var table: TerrainProfile = level.get_node("TerrainProfile") as TerrainProfile
+	_check(
+		table.ground_top_at(MOUND_CREST_X) == 476.0 and table.ground_top_at(1650.0) == FLAT_TOP,
+		"(g) the profile table pins the mound (1530 → 476, 1650 → 500)"
+	)
+
 	if _failures == 0:
 		print("HILLS PASS")
 		quit(0)
@@ -280,6 +350,58 @@ func _walk_profile(player: CharacterBody2D) -> Dictionary:
 				reads[landmark] = player.position.y
 	Input.action_release("move_right")
 	return {"trace": trace, "floor_ok": floor_ok, "reads": reads, "x": player.position.x}
+
+
+func _walk_mound(mound: HillTerrain, lumi: CharacterBody2D) -> Dictionary:
+	# One eastward walk over the level's MeadowMound, from rest at the
+	# west foot to past the east foot. Reads the walk's every frame:
+	# whether the floor held west of the crest, whether the descent's
+	# airborne frames stayed inside the hop band of the profile's stand
+	# line, whether x never went backwards, the stand height at the
+	# crest and the east foot, and the largest hop gap seen.
+	lumi.global_position = Vector2(MOUND_WEST_FOOT, FLAT_TOP - 16.0)
+	lumi.velocity = Vector2.ZERO
+	Input.action_release("move_right")
+	for i in range(10):
+		await physics_frame
+	Input.action_press("move_right")
+	var west_floor_ok := true
+	var descent_ok := true
+	var monotonic := true
+	var max_gap := 0.0
+	var crest_y := -1.0
+	var foot_y := -1.0
+	var last_x := lumi.global_position.x
+	var guard := 0
+	while lumi.global_position.x < MOUND_WALK_END and guard < 240:
+		await physics_frame
+		guard += 1
+		var pos := lumi.global_position
+		if pos.x < last_x:
+			monotonic = false
+		last_x = pos.x
+		if crest_y < 0.0 and pos.x >= MOUND_CREST_X:
+			crest_y = pos.y
+		if foot_y < 0.0 and pos.x >= MOUND_EAST_FOOT:
+			foot_y = pos.y
+		if pos.x <= MOUND_CREST_X:
+			if not lumi.is_on_floor():
+				west_floor_ok = false
+		elif not lumi.is_on_floor():
+			var gap := absf(pos.y + 16.0 - mound.ground_top_at(pos.x))
+			max_gap = maxf(max_gap, gap)
+			if gap > MOUND_HOP_BAND:
+				descent_ok = false
+	Input.action_release("move_right")
+	return {
+		"west_floor_ok": west_floor_ok,
+		"descent_ok": descent_ok,
+		"monotonic": monotonic,
+		"crest_y": crest_y,
+		"foot_y": foot_y,
+		"max_gap": max_gap,
+		"x": lumi.global_position.x,
+	}
 
 
 func _settle(player: CharacterBody2D, pos: Vector2) -> void:

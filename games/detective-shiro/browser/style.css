@@ -1,0 +1,89 @@
+@font-face {
+  font-family: Kalam;
+  src: url(./art/kalam.woff2) format('woff2');
+}
+* { box-sizing: border-box }
+body { margin: 0; overflow: hidden; background: #48352f; color: #422e29; font: 22px/1.35 Kalam, cursive; user-select: none }
+canvas { width: 100vw; height: 100dvh; display: block; touch-action: none; cursor: crosshair }
+button { font: inherit; color: inherit; border: 0; padding: 0; cursor: pointer; background: none }
+button:focus-visible { outline: 3px solid #ffbf4b; outline-offset: 4px }
+#loading { position: fixed; inset: 45% 0 auto; color: #fff2c7; text-align: center; font-size: 32px }
+nav { position: fixed; top: max(16px, env(safe-area-inset-top)); right: 18px; text-align: center }
+nav button:not([hidden]) { display: block; margin: 0 auto 10px; transition: transform .18s; filter: drop-shadow(0 3px 3px #32130b75) }
+#outside { background: #ffedbc; border: 2px solid #604539; border-radius: 6px; padding: .25em .5em; font-size: 18px }
+nav button:hover { transform: scale(1.1) rotate(4deg) }
+nav img { display: block; width: clamp(52px, 7vw, 78px); transform: rotate(6deg) }
+kbd { display: inline-block; padding: 4px 7px; border: 1.7px solid #624336; background: #fff3d5; font: bold 14px/1 sans-serif; border-radius: 6px; box-shadow: 0 2px #624336 }
+#open kbd { position: absolute; bottom: 0; right: 0 }
+#zoom { background: #fae6bb; width: 43px; height: 43px; border-radius: 50%; border: 2px solid #563623 }
+#zoom svg { width: 28px; margin: 6px }
+#prompt, #dialogue, dialog { position: fixed; background: #fff1cf; border: 2px solid #57412f; box-shadow: 0 4px 9px #260f164d }
+#prompt { padding: 7px 12px; border-radius: 4px; transform: translate(-50%,-100%) rotate(-3deg); background: #ffedab }
+#prompt::after { content: ''; position: absolute; width: 12px; height: 12px; background: inherit; border: solid #57412f; border-width: 0 2px 2px 0; left: 43%; bottom: -8px; transform: rotate(45deg) }
+#dialogue { bottom: 4%; left: 50%; width: min(90vw, 870px); text-align: left; padding: 30px 60px 22px 30px; font-size: clamp(18px, 2.4vw, 25px); transform: translateX(-50%); border-radius: 9px 17px }
+#dialogue strong { position: absolute; top: -22px; left: 20px; padding: 5px 23px; background: #ffdc8b; transform: rotate(-3deg); border: 2px solid; border-radius: 5px }
+#dialogue kbd { position: absolute; bottom: 18px; right: 20px }
+#dialogue::before, #prompt::before, #statements::before { position: absolute; content: ''; top: -7px; right: 8%; width: 68px; height: 17px; transform: rotate(5deg); background: repeating-linear-gradient(45deg,#94bdc9e3 0 4px,#bcd7dbe3 4px 9px) }
+#prompt::before { width: 43%; height: 11px; right: 34%; background: #e9a89ae6 }
+dialog { color: inherit; padding: 0; border: 7px solid #65422d; border-radius: 20px; width: min(94vw, 145vh, 1000px); max-width: 95vw; max-height: 93dvh; transform: rotate(-1deg); box-shadow: 0 18px 45px #2512178c }
+dialog::backdrop { background: #2414237a }
+.spread { display: grid; grid-template-columns: 1fr 1fr; font-size: clamp(16px, min(2.1vw, 3vh), 21px) }
+section { position: relative; padding: 1.5em; background: repeating-linear-gradient(#fff3da 0 1.54em, #ece1ca 1.54em 1.6em) }
+section + section { box-shadow: -12px 0 15px #67472138, inset 12px 0 16px #67472125; background: radial-gradient(#fff8e5, #f4dfbd) }
+h2 { display: inline-block; margin: 0; font-weight: normal; border-bottom: 3px solid #d35d45; transform: rotate(-2deg) }
+section + section h2 { border-color: #699bac }
+h3 { font-size: 1.1em; margin-bottom: .25em }
+#date { float: right; margin-top: .4em }
+#notes p { margin: .65em 0 }
+#notes small { display: block; color: #8e5134 }
+#hint, #case-list p { margin: .2em 0; color: #803a2a }
+#case-list button, #old-town { color: #235868; border-bottom: 1px dashed; padding: .3em 0 }
+#case-list button:hover, #old-town:hover, .exit:hover { color: #bc4631 }
+.exit { position: absolute; right: 12px; top: 12px; font-size: 1.8em; width: 44px; height: 44px }
+#puzzle { width: min(94vw, 630px); padding: 1em 1.3em; text-align: center; font-size: clamp(16px, 2.45vh, 21px); background: radial-gradient(#fffaed, #f7e6c8); transform: none }
+#puzzle h2 { margin: 0 32px }
+#puzzle p { margin: .65em 0 }
+#statements { position: relative; text-align: left; background: #ffeaac; padding: .55em .5em .55em 1.8em; margin: .8em auto; box-shadow: 0 2px 4px #59381b30; transform: rotate(-1deg) }
+#portraits, #actions:not([hidden]), #jugs { display: flex; justify-content: center; gap: .5em }
+#puzzle button:not(.exit) { padding: .4em .7em; min-height: 40px; border-radius: 6px; border: 1px solid #946f4f; background: #fff9e8; box-shadow: 0 2px #946f4f }
+#puzzle button:not(.exit):enabled:hover, #puzzle #done { background: #ffdf91 }
+#puzzle button:disabled { cursor: default; opacity: .5; box-shadow: none }
+#puzzle #portraits button { position: relative; width: 23%; padding: .25em 0 }
+#puzzle #portraits button:disabled { opacity: 1; background: #dfe7d6; border-color: #557565 }
+#portraits img { display: block; height: clamp(62px, 13vh, 124px); margin: auto }
+#portraits span:not(:empty) { position: absolute; top: -.25em; left: -.15em; width: 1.55em; line-height: 1.55; background: #a23e2d; color: white; border-radius: 50% }
+#jugs { align-items: end; margin: 1em 0; gap: 10% }
+#jugs > div { width: 40%; display: grid; grid-template-columns: 1fr 1fr; gap: .4em }
+#puzzle #jugs button { padding: .3em }
+#jugs [data-action="pour"] { grid-column: 1 / -1; grid-row: 3 }
+.glass { grid-column: 1 / -1; width: 72%; margin: 0 auto .25em; height: calc(var(--size) * clamp(20px, 3.7vh, 36px)); display: grid; place-items: center; border: 3px solid #41646a; border-radius: 4px 4px 20px 20px; background: repeating-linear-gradient(to top, #35607470 0 2px, transparent 2px calc(100% / var(--size))), linear-gradient(to top, #74bfd0 var(--level), #e8f3ee var(--level)) }
+.glass strong { background: #fff9e5df; border-radius: 4px; padding: 0 .3em }
+#feedback { color: #863722 }
+#feedback:empty { display: none }
+.map { position: relative; aspect-ratio: 1.66; margin: 2em 0 .25em; background: linear-gradient(160deg,#d2db98 36%,#f0cb8b 79%); border-radius: 63% 36% 25% 47%; box-shadow: 0 .5em #a78b6c, 0 .85em #cee0df }
+.map img { position: absolute; width: 26%; filter: saturate(.75) }
+.map .old { top: -5%; left: 16%; width: 20% }
+.map .shop { top: 50%; left: 16% }
+.map .temple { top: 3%; left: 53% }
+.map .tower { top: -12%; left: 78%; width: 16% }
+.map .tree { top: 26%; left: 36% }
+.map .school { top: 51%; right: 0 }
+.map .water { top: 60%; left: 56%; width: 16% }
+#pin { position: absolute; transform: translate(-50%,-65%); font-size: 1.8em; color: #ffda46; -webkit-text-stroke: 1.5px #782b16; text-shadow: 0 0 7px #fff }
+#where { text-align: center; margin: 1.35em 0 .1em }
+#old-town { display: block; margin: auto }
+.keys { font-size: .9em; background: #ffe395; margin: .5em 0 0; padding: .55em .9em; transform: rotate(2deg); box-shadow: 1px 3px 4px #45200d33 }
+@media (max-width: 680px) {
+  .spread { display: block }
+  section { display: flow-root; padding: 1em }
+  #puzzle { padding: .9em .65em }
+  #puzzle .exit { right: 2px; top: 2px }
+  #jugs > div { width: 46% }
+  #jugs { gap: 5% }
+  #close { position: fixed; background: #ffdc8b; border-radius: 50% }
+  #date { margin-right: 50px }
+  #dialogue { padding: 24px 14px 14px }
+  #dialogue kbd { display: none }
+  nav { right: 9px }
+}
+@media (pointer: coarse) { kbd { display: none } }

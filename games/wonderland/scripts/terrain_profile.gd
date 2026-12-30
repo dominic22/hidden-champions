@@ -8,10 +8,16 @@ extends Node2D
 ## The static `ground_top` is the dressing seam: the level profile's
 ## answer when a TerrainProfile is in the tree, the flat base (500)
 ## otherwise, so synthetic scenes without a profile node keep working.
+## Round 6's pits: `gaps` (world-x pairs) marks the mouths — inside one,
+## `ground_top_at` clamps to the gap's west edge (nothing grows or sits
+## over a hole), and the static `is_gap_at` seam answers the dressing
+## scripts' one-line skip guard, false everywhere when no profile is in
+## the tree.
 
 const FLAT_TOP := 500.0  # the flat base every level ground shares
 
 @export var points: PackedVector2Array
+@export var gaps: Array[Vector2] = []
 
 # The dressing seam's lookup — the first profile node to enter the tree.
 static var _active: TerrainProfile
@@ -32,10 +38,34 @@ func _exit_tree() -> void:
 		_active = null
 
 
+func is_gap(x: float) -> bool:
+	# True when world x sits inside one of this profile's gap pairs.
+	for gap in gaps:
+		if x >= gap.x and x <= gap.y:
+			return true
+	return false
+
+
 func ground_top_at(x: float) -> float:
 	# The profile's top y at world x — smoothstep between the bracketing
-	# rows, flat past either end.
+	# rows, flat past either end. Inside a gap the answer clamps to the
+	# west edge's top: a mouth has no surface of its own, and the west
+	# edge is the approach a walker or dressing last stood on.
+	if is_gap(x):
+		for gap in gaps:
+			if x >= gap.x and x <= gap.y:
+				return sample(_sorted, gap.x)
 	return sample(_sorted, x)
+
+
+static func is_gap_at(x: float) -> bool:
+	# The dressing scripts' gap seam (round-6 decision 1): the active
+	# profile's answer when a TerrainProfile is in the tree, false
+	# otherwise — synthetic scenes carry no gaps, so their grass, trees
+	# and flora plant everything.
+	if _active == null:
+		return false
+	return _active.is_gap(x)
 
 
 static func ground_top(x: float) -> float:

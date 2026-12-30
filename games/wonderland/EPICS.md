@@ -280,7 +280,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_bounce_flower.gd` PASS (7 ok, incl. the
     walk-past guard, the gate-clearance placement rule, fireball routing),
     run 3×; `test_player_movement` stays 5 ok.
-- [ ] **Round-5 swaying grab-vines** · owner: senior game developer · status: todo
+- [x] **Round-5 swaying grab-vines** · owner: senior game developer · status: done
   - Scope: new `scripts/grab_vine.gd` + `scenes/props/grab_vine.tscn` — the
     phase-locked swaying handhold (absolute-phase sine, the moving-platform
     pattern): hang, ride the sway, release with the handle's analytic velocity
@@ -289,7 +289,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_grab_vine.gd` PASS (7 ok — the sway ride,
     momentum release, the dangling-ghost guards), run 3×;
     `test_lumi_anim` grows to 13 ok (E3 below).
-- [ ] **Round-5 west meadow mound** · owner: senior game developer · status: todo
+- [x] **Round-5 west meadow mound** · owner: senior game developer · status: done
   - Scope: the ONE west addition the clearance audit allows — `MeadowMound`
     (span 1445–1615, crest 476 at 1530) over the flat `Ground` rect, clear of
     both MeadowHop walk-unders and every pinned west corridor; the
@@ -297,7 +297,7 @@ Maps to README "Vertical slice".
   - Acceptance: `test_hills` grows to 7 ok (the mound walk-over, the Record5
     pickup over the rise, the profile table pinned); `test_level_flow`
     +1 placement pin.
-- [ ] **Round-5 east extension — zones 10–12 + Wonder Gate relocation** · owner: senior game developer · status: todo
+- [x] **Round-5 east extension — zones 10–12 + Wonder Gate relocation** · owner: senior game developer · status: in-progress
   - Scope: three zones east of the gauntlet (6000…7620) — the Rolling Meadow
     (zone 10), the Canopy Climb (zone 11, the optional record route), the
     Long Chute (zone 12) — plus Checkpoint7/8/9 and Records10/11/12; the
@@ -305,12 +305,14 @@ Maps to README "Vertical slice".
     with it and round-3's on-the-ledge gauntlet finale is superseded — the
     chute run is the new finale, recorded in the design doc the way round 3
     recorded the Perch's removal.
-  - Acceptance: new `tests/test_hill_country.gd` PASS (8 ok — the gauntlet
+  - Acceptance: new `tests/test_hill_country.gd` PASS (12 ok — the gauntlet
     exit, the chutes, both flowers, the vine catch, the record sweeps, the
-    on-the-flat completion); `test_gauntlet` (d) genuinely rewrites (the
-    sprint EXITS east, no completion); `test_completion` /
-    `test_completion_trigger` / `test_level_flow` re-pin at the new bounds.
-- [ ] **Round-6 pits & gaps** · owner: senior game developer · status: todo
+    Gap A walk-off, the spitter band, the flyer trace, the corridor audit;
+    the (m) run-out finale joins at the gate-move task); `test_gauntlet` (d)
+    genuinely rewrites (the sprint EXITS east, no completion);
+    `test_completion` / `test_completion_trigger` / `test_level_flow` re-pin
+    at the new bounds.
+- [x] **Round-6 pits & gaps** · owner: senior game developer · status: done
   - Scope: the ground gains real fall-down holes — `TerrainProfile` grows gap
     rows that end a ground strip, `hill_terrain.gd` splits the one continuous
     polygon into span-separated shapes, and the terrain paint grows pit-wall
@@ -322,7 +324,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_pits.gd` PASS (the gap edge walk-off, the
     fall's heart + lantern respawn, the bridge crossing, no pinned corridor
     broken), run 3×; `test_hills` / `test_traversal` stay green.
-- [ ] **Round-6 one-way leaf ledges** · owner: senior game developer · status: todo
+- [ ] **Round-6 one-way leaf ledges** · owner: senior game developer · status: done
   - Scope: jump-through from below, land from above — new
     `scenes/platforms/leaf_ledge.tscn` (StaticBody2D, `one_way_collision`,
     the grove platforms' painterly style with a leaf-lip edge) for vertical
@@ -333,7 +335,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_one_way.gd` PASS (pass-through from below,
     stand on top, drop-through via Down+Jump, side pass-through), run 3×;
     `test_player_movement` stays 5 ok.
-- [ ] **Round-6 hopper critter** · owner: senior game developer · status: todo
+- [ ] **Round-6 hopper critter** · owner: senior game developer · status: done
   - Scope: the second ground critter — a phase-locked hop-pause-hops cycle
     (absolute-phase, the moving-platform pattern; no per-frame randomness),
     readable wind-up squash before each hop; both kill verbs preserved
@@ -342,7 +344,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_hopper.gd` PASS (the hop cycle's
     determinism, stomp kill with bounce, fireball kill, contact damage,
     no pinned corridor broken), run 3×.
-- [ ] **Round-6 flyer critter** · owner: senior game developer · status: todo
+- [ ] **Round-6 flyer critter** · owner: senior game developer · status: done
   - Scope: the vertical-lane threat — a critter on a phase-locked sine flight
     path (the absolute-phase idiom, deterministic bounds and period, never
     overlapping a pinned settle zone or the jump bands the gates rely on);
@@ -351,7 +353,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_flyer.gd` PASS (the flight path's
     determinism, stomp kill at the dip, fireball kill, contact damage),
     run 3×.
-- [ ] **Round-6 spitter plant** · owner: senior game developer · status: todo
+- [ ] **Round-6 spitter plant** · owner: senior game developer · status: done
   - Scope: the stationary threat — a bulb plant that lobs spore shots, only
     while the player is inside its trigger band (proximity-gated, no
     countdown clock; the wind-up squash → lob → settle cycle is
@@ -361,7 +363,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_spitter.gd` PASS (the trigger band gate, the
     wind-up telegraph, the lob arc, shot contact damage, stomp kill,
     fireball kill), run 3×.
-- [ ] **Round-6 cracked walls — Strength's punch** · owner: senior game developer · status: todo
+- [ ] **Round-6 cracked walls — Strength's punch** · owner: senior game developer · status: done
   - Scope: the README's unbuilt Strength promise — new
     `scenes/props/cracked_wall.tscn` (StaticBody2D blocking optional side
     routes and record nooks, never the main path), breaks only while
@@ -371,7 +373,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_cracked_wall.gd` PASS (blocks without
     Strength, breaks with Strength, the break costs no heart, no pinned
     corridor broken), run 3×; `test_strength_puzzle` stays green.
-- [ ] **Round-6 dew drops** · owner: senior game developer · status: todo
+- [ ] **Round-6 dew drops** · owner: senior game developer · status: in-progress
   - Scope: the moment-to-moment pickup — small dew-drop sparkles
     (`scenes/collectibles/dew_drop.tscn`) in trails and jump arcs along the
     level's flow, the genre's coin-analog; each collect plays the
@@ -686,8 +688,9 @@ gamefeel ethos, layered onto the shipped systems. Complements the README
     the painted path active via the `LumiSprite != null` assertion, and
     (g)'s delivered-frame conditionals pass for the painted fall/push;
     the state checks alone pass in either visual mode; 13 ok with round
-    5's grab check — the round-entry tree already runs 12: round 4's
-    task-4 checks plus the user's painted fall/push/run-strip checks);
+    5's grab check — the tree runs 13: round 4's task-4 checks, the
+    user's painted fall/push/run-strip checks, and round 5's grab-hang
+    check);
     Reviewer check — chunky, expressive, squash & stretch everywhere.
 - [ ] **Dust & sparkle feedback** · owner: senior motion designer · status: review
   - Scope: landing dust puffs, pickup sparkles, wonder-pickup burst.
@@ -742,7 +745,7 @@ soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
     tasks; flips when all four cues exist (the Brambling task).
   - Acceptance: full suite green; smoke clean; Reviewer check — the cues read
     softly, never shrill.
-- [x] **Round-5 traversal cues** · owner: senior acoustic designer · status: review
+- [x] **Round-5 traversal cues** · owner: senior acoustic designer · status: done
   - Scope: the round's traversal sounds — the chute hiss is ONE new stream
     (`play_slide` via the existing `_build_whoosh` builder), fired once on
     boarding; the bounce reuses `play_boing`, the vine grab reuses

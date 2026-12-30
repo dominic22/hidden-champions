@@ -11,6 +11,11 @@ extends StaticBody2D
 ## stretches that behave as chute roads. The painterly slope paint is
 ## terrain_visual's: `_ready` appends the visual child (the design's
 ## task-4 wiring — no scene-file edits; synthetic scenes get it for free).
+## Round 6 carves pits: `gaps` (local x pairs, node-anchored like
+## chute_spans) splits the one body into one closed polygon per
+## sub-span — the gap between sub-spans is open all the way down (a
+## concave polygon collides on its segments only, and no segment crosses
+## the mouth), so a fall is the existing KILL_Y flow.
 
 const PROFILE := preload("res://scripts/terrain_profile.gd")
 const VISUAL := preload("res://scripts/terrain_visual.gd")
@@ -18,6 +23,7 @@ const SAMPLE_STEP := 8.0  # collision sampling density along the profile
 
 @export var profile: PackedVector2Array
 @export var chute_spans: Array[Vector2] = []
+@export var gaps: Array[Vector2] = []
 @export var base_depth := 60.0
 
 var _sorted := PackedVector2Array()
@@ -41,6 +47,53 @@ func is_chute(world_x: float) -> bool:
 	return false
 
 
+func is_gap(world_x: float) -> bool:
+	# True when world x sits inside one of the node-anchored gap pairs —
+	# the same seam shape as is_chute, asked by the paint (which ends a
+	# sub-span's ribbon at the lip) and by the tests.
+	var local_x := world_x - global_position.x
+	for span in gaps:
+		if local_x >= span.x and local_x <= span.y:
+			return true
+	return false
+
+
+func _sub_spans() -> Array[Vector2]:
+	# The profile span cut at the gaps: west/east pairs of the sub-spans,
+	# west→east. Gaps are clipped to the profile span, overlapping gaps
+	# merge, and a gap clear of the span is ignored — a degenerate gap
+	# (zero width after clipping) cannot exist because it would leave a
+	# zero-width sub-span that samples into a line.
+	var west := _sorted[0].x
+	var east := _sorted[_sorted.size() - 1].x
+	var cuts: Array[Vector2] = []
+	for gap in gaps:
+		var a := maxf(gap.x, west)
+		var b := minf(gap.y, east)
+		if b - a <= 0.001:
+			continue
+		# Merge into any overlapping/abutting cut — touching gaps are one
+		# hole, never a sliver sub-span between them.
+		var merged := false
+		for i in range(cuts.size()):
+			if a <= cuts[i].y + 0.001 and b >= cuts[i].x - 0.001:
+				cuts[i] = Vector2(minf(cuts[i].x, a), maxf(cuts[i].y, b))
+				merged = true
+				break
+		if not merged:
+			cuts.append(Vector2(a, b))
+	cuts.sort()
+	var spans: Array[Vector2] = []
+	var cursor := west
+	for cut in cuts:
+		if cut.x - cursor > 0.001:
+			spans.append(Vector2(cursor, cut.x))
+		cursor = cut.y
+	if east - cursor > 0.001:
+		spans.append(Vector2(cursor, east))
+	return spans
+
+
 func ground_top_at(world_x: float) -> float:
 	# The hill's own top y at world x — its local profile sampled and
 	# mapped back to world space. A hill never consults a
@@ -51,59 +104,62 @@ func ground_top_at(world_x: float) -> float:
 	return global_position.y + PROFILE.sample(_sorted, world_x - global_position.x)
 
 
-func top_samples(step := 6.0) -> PackedVector2Array:
-	# The paint seam (round-5 design §3.1): the profile resampled
-	# west→east into local (x, top_y) pairs every `step` px — the same
-	# smoothstep sampler the collision body uses, so paint ≡ collision
-	# by construction. The slope mode's only input from this node.
-	var out := PackedVector2Array()
+func top_spans(step := 6.0) -> Array:
+	# The paint seam (round-6 decision 1): the profile resampled west→east
+	# into local (x, top_y) pairs every `step` px — one run per sub-span,
+	# the same smoothstep sampler the collision body uses, so paint ≡
+	# collision by construction. The slope mode loops one ribbon per run:
+	# nothing is ever painted across a gap mouth. With no gaps the answer
+	# is the single continuous run top_samples answered.
+	var runs: Array = []
 	if _sorted.size() < 2:
-		return out
-	var west := _sorted[0].x
-	var east := _sorted[_sorted.size() - 1].x
-	if east <= west:
-		return out
-	var steps := maxi(2, ceili((east - west) / step))
-	for i in range(steps + 1):
-		var x := west + (east - west) * float(i) / float(steps)
-		out.append(Vector2(x, PROFILE.sample(_sorted, x)))
-	return out
+		return runs
+	for span in _sub_spans():
+		var run := PackedVector2Array()
+		var steps := maxi(2, ceili((span.y - span.x) / step))
+		for i in range(steps + 1):
+			var x := span.x + (span.y - span.x) * float(i) / float(steps)
+			run.append(Vector2(x, PROFILE.sample(_sorted, x)))
+		runs.append(run)
+	return runs
 
 
 func _build_body() -> void:
-	# One continuous concave polygon: the sampled top from the west foot
-	# to the east foot, then straight down to `base_depth` under the
-	# lowest top and back — a closed outline whose side walls bury
-	# themselves in whatever ground lies below.
+	# One closed concave polygon per sub-span (round-6 decision 1): the
+	# sampled top from the sub-span's west end to its east end, then
+	# straight down to `base_depth` under that sub-span's lowest top and
+	# back — each side wall at a gap is the pit's 90° face, and the only
+	# horizontal segment anywhere is the buried base under its own
+	# sub-span, never across a mouth. The gap between sub-spans is open
+	# to KILL_Y: a concave polygon collides on its segments only, and no
+	# segment enters the mouth. With no gaps this is exactly the former
+	# one continuous body.
 	if _sorted.size() < 2:
 		return
-	var west := _sorted[0].x
-	var east := _sorted[_sorted.size() - 1].x
-	if east <= west:
-		return
-	var steps := maxi(1, ceili((east - west) / SAMPLE_STEP))
-	var outline := PackedVector2Array()
-	var lowest := -INF
-	for i in range(steps + 1):
-		var x := west + (east - west) * float(i) / float(steps)
-		var y := PROFILE.sample(_sorted, x)
-		lowest = maxf(lowest, y)
-		outline.append(Vector2(x, y))
-	var bottom := lowest + base_depth
-	outline.append(Vector2(east, bottom))
-	outline.append(Vector2(west, bottom))
-	# ConcavePolygonShape2D.segments is explicit point PAIRS — every two
-	# entries are one segment — so emit the closed outline as chained
-	# pairs (the last pair closes back onto the first top sample).
-	var segments := PackedVector2Array()
-	for i in range(outline.size()):
-		segments.append(outline[i])
-		segments.append(outline[(i + 1) % outline.size()])
-	var shape := ConcavePolygonShape2D.new()
-	shape.segments = segments
-	var collider := CollisionShape2D.new()
-	collider.shape = shape
-	add_child(collider)
+	for span in _sub_spans():
+		var steps := maxi(1, ceili((span.y - span.x) / SAMPLE_STEP))
+		var outline := PackedVector2Array()
+		var lowest := -INF
+		for i in range(steps + 1):
+			var x := span.x + (span.y - span.x) * float(i) / float(steps)
+			var y := PROFILE.sample(_sorted, x)
+			lowest = maxf(lowest, y)
+			outline.append(Vector2(x, y))
+		var bottom := lowest + base_depth
+		outline.append(Vector2(span.y, bottom))
+		outline.append(Vector2(span.x, bottom))
+		# ConcavePolygonShape2D.segments is explicit point PAIRS — every two
+		# entries are one segment — so emit the closed outline as chained
+		# pairs (the last pair closes back onto the first top sample).
+		var segments := PackedVector2Array()
+		for i in range(outline.size()):
+			segments.append(outline[i])
+			segments.append(outline[(i + 1) % outline.size()])
+		var shape := ConcavePolygonShape2D.new()
+		shape.segments = segments
+		var collider := CollisionShape2D.new()
+		collider.shape = shape
+		add_child(collider)
 
 
 func _host_visual() -> void:

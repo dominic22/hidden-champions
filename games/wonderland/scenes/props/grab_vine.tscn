@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/grab_vine.gd" id="1_vine"]
+
+[sub_resource type="CircleShape2D" id="Circle_grab"]
+radius = 16.0
+
+[node name="GrabVine" type="Node2D"]
+script = ExtResource("1_vine")
+
+[node name="GrabHandle" type="AnimatableBody2D" parent="."]
+
+[node name="Grab" type="Area2D" parent="GrabHandle"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GrabHandle/Grab"]
+shape = SubResource("Circle_grab")

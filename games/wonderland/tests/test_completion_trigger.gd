@@ -33,8 +33,10 @@ func _run() -> void:
 	var apex_bottom: float = GROUND_TOP - apex_rise
 	_check(band_top < apex_bottom - 50.0, "(a) the trigger band is taller than the max jump")
 
-	# (b) Running east through the gate completes the level exactly once.
-	player.global_position = Vector2(5770.0, GROUND_TOP - 16.0)
+	# (b) Running east through the gate completes the level exactly once —
+	# the round-6 corridor teleport: the gate stands at the Hollow's
+	# mouth (8340, band 8320–8360), the corridor flat carrying the sprint.
+	player.global_position = Vector2(8280.0, GROUND_TOP - 16.0)
 	player.velocity = Vector2.ZERO
 	await physics_frame
 	await physics_frame
@@ -65,9 +67,11 @@ func _run() -> void:
 	Input.action_release("jump")
 	Input.action_release("shoot")
 
-	# (d) The east fall edge stays unreachable — no overrun, no respawn.
+	# (d) The east fall edge stays unreachable — no overrun, no respawn:
+	# the settled body sits east of the corridor teleport and west of
+	# the void past the flat's 8400 end (the bound 8390).
 	_check(
-		player.global_position.x < 5990.0 and player.global_position.x > 5770.0,
+		player.global_position.x < 8390.0 and player.global_position.x > 8280.0,
 		"(d) the east edge is unreachable past the gate"
 	)
 

@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test: level 01's placements match docs/level-01-design.md — nine
+## Headless test: level 01's placements match docs/level-01-design.md — thirteen
 ## records, the wonder flowers, and the puzzle assemblies in their zones.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60 -s res://tests/test_level_flow.gd
 
@@ -50,7 +50,31 @@ func _run() -> void:
 		"BrambleField": Vector2(5705, 490),
 		"Crumble9": Vector2(5830, 388),
 		"Record9": Vector2(5820, 343),
-		"WonderGate": Vector2(5900, 400),
+		"WonderGate": Vector2(8340, 400),
+		"MeadowMound": Vector2(1445, 500),
+		"EastGround2": Vector2(5900, 500),
+		"MeadowPlateau": Vector2(6450, 500),
+		"BounceFlower1": Vector2(6395, 492),
+		"Record10": Vector2(6520, 385),
+		"Checkpoint7": Vector2(6000, 470),
+		"Checkpoint8": Vector2(6650, 470),
+		"BounceFlower2": Vector2(6720, 492),
+		"CanopyPlateau1": Vector2(6760, 500),
+		"Vine1": Vector2(6935, 280),
+		"CanopyPlateau2": Vector2(6970, 500),
+		"Record11": Vector2(7020, 392),
+		"ChuteRidge": Vector2(7180, 500),
+		"Checkpoint9": Vector2(7110, 470),
+		"Record12": Vector2(7445, 460),
+		"EastGround3": Vector2(7620, 500),
+		"Checkpoint10": Vector2(7645, 470),
+		"Spitter1": Vector2(7890, 488),
+		"LeafLedge1": Vector2(8025, 461),
+		"Record13": Vector2(8035, 415),
+		"Checkpoint11": Vector2(8125, 470),
+		"StoneShelf": Vector2(8190, 450),
+		"CrackedWall1": Vector2(8190, 400),
+		"StrengthFlower13": Vector2(8255, 464),
 	}
 	for node_name in placements:
 		var node := level.get_node_or_null(NodePath(node_name))
@@ -83,6 +107,18 @@ func _run() -> void:
 		"GauntletElevator oscillates from its design doc anchor"
 	)
 
+	# The hollow's flyer is underway from its first physics frame too —
+	# the lane's absolute phase starts at the load. Pin its captured
+	# origin exactly, and the moving position within a frame of drift.
+	var flyer: AnimatableBody2D = level.get_node("Flyer1")
+	_check(
+		(
+			flyer.origin.distance_to(Vector2(8015, 405)) < 0.5
+			and flyer.global_position.distance_to(flyer.origin) < 3.0
+		),
+		"Flyer1 rides its lane from its design doc origin"
+	)
+
 	# The patrolling critters cannot take exact placement pins — they walk
 	# a pixel a frame off their spawns. Pin their first-tick positions:
 	# within a whisker of the spawn x, exactly on the resting line.
@@ -103,12 +139,22 @@ func _run() -> void:
 			"%s patrols from its design doc spawn" % critter_name
 		)
 
-	# Nine records in the level.
+	# The hopper cannot take an exact placement pin either — its cycle
+	# starts from the spawn frame. Pin its first-tick position: within
+	# a whisker of the spawn x, exactly on the resting line (the pause
+	# phase holds the body at its spawn).
+	var hopper: CharacterBody2D = level.get_node("Hopper1")
+	_check(
+		absf(hopper.position.x - 7712.0) <= 3.0 and absf(hopper.position.y - 488.0) <= 1.0,
+		"Hopper1 starts its cycle from its design doc spawn"
+	)
+
+	# Thirteen records in the level.
 	var records := 0
 	for child in level.get_children():
 		if child is Area2D and child.name.begins_with("Record"):
 			records += 1
-	_check(records == 9, "nine sketchbook pages are placed")
+	_check(records == 13, "thirteen sketchbook pages are placed")
 
 	# Painted hill bands, once delivered, must match the parallax mirror widths.
 	if ResourceLoader.exists("res://assets/backdrop/hills_far.png"):

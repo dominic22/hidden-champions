@@ -1,0 +1,20 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/cracked_wall.gd" id="1_crack"]
+
+[sub_resource type="RectangleShape2D" id="Rect_wall"]
+size = Vector2(20, 80)
+
+[sub_resource type="RectangleShape2D" id="Rect_touch"]
+size = Vector2(34, 94)
+
+[node name="CrackedWall" type="StaticBody2D"]
+script = ExtResource("1_crack")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Rect_wall")
+
+[node name="Touch" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Touch"]
+shape = SubResource("Rect_touch")

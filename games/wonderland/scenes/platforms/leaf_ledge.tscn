@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/leaf_ledge.gd" id="1_leaf"]
+
+[sub_resource type="RectangleShape2D" id="Rect_ledge"]
+size = Vector2(140, 12)
+
+[sub_resource type="RectangleShape2D" id="Rect_clear"]
+size = Vector2(140, 12)
+
+[node name="LeafLedge" type="StaticBody2D"]
+script = ExtResource("1_leaf")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+one_way_collision = true
+shape = SubResource("Rect_ledge")
+
+[node name="Clear" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Clear"]
+shape = SubResource("Rect_clear")

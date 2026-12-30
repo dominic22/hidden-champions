@@ -1,12 +1,16 @@
 extends Node2D
 ## Lumi's animation state machine + visual. States: idle / run / jump / fall /
-## land / push / crouch / slide — the transient jump and land beats come from
-## the player's jumped/landed signal seams; the rest is polled from the parent
-## body, with round 4's crouch/slide polling its is_crouched/is_sliding.
+## land / push / crouch / slide / grab — the transient jump and land beats
+## come from the player's jumped/landed signal seams; the rest is polled from
+## the parent body, with round 4's crouch/slide polling its
+## is_crouched/is_sliding and round 5's grab polling is_grabbing at the head
+## of the priority chain (a grabbed Lumi hangs off the floor, so the airborne
+## branch would swallow the pose).
 ##
 ## Visual modes: painted PNG frames from assets/lumi/ when they exist.
 ## Each state loads its own file; fall and push fall back to jump and run,
-## round 4's crouch and slide to land and run, until those frames land.
+## round 4's crouch and slide to land and run, round 5's grab to jump, until
+## those frames land.
 ## Walking cycles run.png plus any run_1..run_3 frames that are present.
 ## The code-drawn chibi stays only when no frame is present. The player
 ## script still drives this node's scale for facing flip + squash &
@@ -26,6 +30,7 @@ const FRAME_PATHS := {
 	&"push": "res://assets/lumi/push.png",
 	&"crouch": "res://assets/lumi/crouch.png",
 	&"slide": "res://assets/lumi/slide.png",
+	&"grab": "res://assets/lumi/grab.png",
 }
 const RUN_CYCLE_PATHS := [
 	"res://assets/lumi/run.png",
@@ -36,12 +41,13 @@ const RUN_CYCLE_PATHS := [
 # Fallbacks for not-yet-painted states — the loader fills a state from
 # its remap only while the state's own file is missing: fall→jump and
 # push→run (round 3's deliveries made those real), round 4's crouch→land
-# and slide→run until those frames land.
+# and slide→run, and round 5's grab→jump until those frames land.
 const FRAME_REMAP := {
 	&"fall": &"jump",
 	&"push": &"run",
 	&"crouch": &"land",
 	&"slide": &"run",
+	&"grab": &"jump",
 }
 
 var state: StringName = &"idle"
@@ -91,7 +97,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	if _land_timer > 0.0:
+	if _player.is_grabbing:
+		# Round 5's grab pose at the head of the priority chain — a
+		# grabbed Lumi hangs off the floor, so the airborne branch
+		# below would swallow the pose. A stale land beat is consumed
+		# here too: its timer would otherwise freeze through the hang
+		# and fire mid-air after the release.
+		_land_timer = 0.0
+		state = &"grab"
+	elif _land_timer > 0.0:
 		_land_timer -= delta
 		state = &"land"
 	elif not _player.is_on_floor():
@@ -165,6 +179,7 @@ func _draw() -> void:
 	var tuck := 0.0
 	var lean := 0.0
 	var head_drop := 0.0
+	var hands_up := false
 	match state:
 		&"idle":
 			bob = sin(_time * 2.0) * 0.8
@@ -202,6 +217,15 @@ func _draw() -> void:
 			tuck = -1.5
 			lean = 6.0
 			head_drop = 1.5
+		&"grab":
+			# The hands-up hang: the body dangles off the handle — a
+			# pendulum swaying phase-locked to this node's own clock
+			# (the swing itself rides the vine's sway; the pose reads
+			# alive in either read), the cloak trailing the swing and
+			# the boots swaying under it.
+			leg_phase = sin(_time * 6.0) * 0.35
+			hem_sway = -leg_phase * 3.5
+			hem_lift = -1.5
 	var feet_y := 11.0 + tuck
 	# Boots: planted in idle, alternating in run, tucked up in jump.
 	draw_rect(Rect2(-7.0 + leg_phase * 1.5, feet_y - leg_phase * 2.5, 5.0, 5.0), Palette.BOOT_BROWN)
@@ -227,3 +251,11 @@ func _draw() -> void:
 	draw_circle(head + Vector2(3.8, -4.3), 3.0, Palette.BERET_YELLOW)
 	draw_circle(head + Vector2(1.4, -8.3), 1.0, Palette.SAGE_GREEN)
 	draw_circle(head + Vector2(2.6, -9.3), 0.8, Palette.SAGE_GREEN)
+	if hands_up:
+		# The raised arms reach past the beret toward the handle —
+		# drawn last so they read over the head's silhouette, little
+		# cream hands at the top.
+		draw_line(head + Vector2(-4.5, -3.0), head + Vector2(-3.8, -9.5), Palette.TUNIC_CREAM, 2.0)
+		draw_line(head + Vector2(4.5, -3.0), head + Vector2(3.8, -9.5), Palette.TUNIC_CREAM, 2.0)
+		draw_circle(head + Vector2(-3.8, -9.5), 1.1, Palette.TUNIC_CREAM)
+		draw_circle(head + Vector2(3.8, -9.5), 1.1, Palette.TUNIC_CREAM)
