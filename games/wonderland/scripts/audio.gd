@@ -29,6 +29,7 @@ var _critter_player: AudioStreamPlayer
 var _boing_player: AudioStreamPlayer
 var _slide_player: AudioStreamPlayer
 var _fall_wind_player: AudioStreamPlayer
+var _dew_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -96,6 +97,9 @@ func _ready() -> void:
 	_fall_wind_player = AudioStreamPlayer.new()
 	_fall_wind_player.stream = _build_whoosh(0.35, 0.3)
 	add_child(_fall_wind_player)
+	_dew_player = AudioStreamPlayer.new()
+	_dew_player.stream = _build_chime(880.0, 0.1, 0.35)
+	add_child(_dew_player)
 
 
 func play_pickup() -> void:
@@ -168,6 +172,12 @@ func play_slide() -> void:
 
 func play_fall_wind() -> void:
 	_fall_wind_player.play()
+
+
+func play_dew() -> void:
+	# The dew-drop chime — the world-sings flourish family, a soft high
+	# A5 ring (its own player, the pickup wiring).
+	_dew_player.play()
 
 
 func _build_whoosh(duration: float, volume: float) -> AudioStreamWAV:

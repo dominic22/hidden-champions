@@ -371,7 +371,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_cracked_wall.gd` PASS (blocks without
     Strength, breaks with Strength, the break costs no heart, no pinned
     corridor broken), run 3×; `test_strength_puzzle` stays green.
-- [ ] **Round-6 dew drops** · owner: senior game developer · status: todo
+- [ ] **Round-6 dew drops** · owner: senior game developer · status: in-progress
   - Scope: the moment-to-moment pickup — small dew-drop sparkles
     (`scenes/collectibles/dew_drop.tscn`) in trails and jump arcs along the
     level's flow, the genre's coin-analog; each collect plays the
@@ -743,7 +743,7 @@ soundtrack loop + ambient layer". Mood ref: `visuals/09-night-lofi.png`.
     tasks; flips when all four cues exist (the Brambling task).
   - Acceptance: full suite green; smoke clean; Reviewer check — the cues read
     softly, never shrill.
-- [x] **Round-5 traversal cues** · owner: senior acoustic designer · status: review
+- [x] **Round-5 traversal cues** · owner: senior acoustic designer · status: done
   - Scope: the round's traversal sounds — the chute hiss is ONE new stream
     (`play_slide` via the existing `_build_whoosh` builder), fired once on
     boarding; the bounce reuses `play_boing`, the vine grab reuses

@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/levels/level_01.tscn" id="1_level"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="2_hud"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/hearts_row.gd" id="6_hearts_row"]
 [ext_resource type="Script" path="res://scripts/wonder_icon.gd" id="7_wonder_icon"]
 [ext_resource type="Script" path="res://scripts/hint_card.gd" id="8_hint_card"]
+[ext_resource type="Script" path="res://scripts/dew_pill.gd" id="9_dew_pill"]
 
 [sub_resource type="StyleBoxFlat" id="Style_hud"]
 content_margin_left = 44.0
@@ -84,6 +85,15 @@ offset_right = 128.0
 offset_bottom = 110.0
 mouse_filter = 2
 script = ExtResource("6_hearts_row")
+pill_style = SubResource("Style_hud")
+
+[node name="DewPill" type="Control" parent="HUD"]
+offset_left = 24.0
+offset_top = 118.0
+offset_right = 112.0
+offset_bottom = 156.0
+mouse_filter = 2
+script = ExtResource("9_dew_pill")
 pill_style = SubResource("Style_hud")
 
 [node name="WonderBadge" type="Control" parent="HUD"]

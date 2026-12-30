@@ -2,6 +2,7 @@ extends Node
 ## Global game state. Autoloaded as GameState.
 
 signal record_collected
+signal dew_collected
 signal wonder_started(wonder: StringName)
 signal wonder_ended
 signal level_completed
@@ -14,6 +15,10 @@ var records := 0
 # Total records placed in the level; scripts/level.gd counts them from the
 # scene's Record* children at _ready — the scene is the single source.
 var records_total := 0
+# Round 6's dew tally — pure flourish: hearts are never restored by dew
+# (records stay the completion collectible), the counter survives death
+# the way records do, and picked drops stay gone until restart.
+var dew_drops := 0
 var active_wonder: StringName = &""
 var hearts := MAX_HEARTS
 var is_completed := false
@@ -23,6 +28,12 @@ var run_time := 0.0
 func collect_record() -> void:
 	records += 1
 	record_collected.emit()
+
+
+func collect_dew() -> void:
+	# The dew beat — named exactly collect_dew (the round's typo-guard).
+	dew_drops += 1
+	dew_collected.emit()
 
 
 func complete_level() -> void:
@@ -73,6 +84,7 @@ func reset_run() -> void:
 	# Restart (E5): back to a clean run before the scene reloads. Hearts
 	# restore here too — a restart never inherits a dead run's empty bar.
 	records = 0
+	dew_drops = 0
 	is_completed = false
 	run_time = 0.0
 	restore_hearts()
