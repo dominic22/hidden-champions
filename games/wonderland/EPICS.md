@@ -333,7 +333,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_one_way.gd` PASS (pass-through from below,
     stand on top, drop-through via Down+Jump, side pass-through), run 3×;
     `test_player_movement` stays 5 ok.
-- [ ] **Round-6 hopper critter** · owner: senior game developer · status: todo
+- [ ] **Round-6 hopper critter** · owner: senior game developer · status: in-progress
   - Scope: the second ground critter — a phase-locked hop-pause-hops cycle
     (absolute-phase, the moving-platform pattern; no per-frame randomness),
     readable wind-up squash before each hop; both kill verbs preserved
