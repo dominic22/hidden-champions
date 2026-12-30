@@ -1,13 +1,16 @@
 // Coordinates are projected pixels. Sprites stand on (x, y); only their feet block movement.
 export const land = [
-  [-1770, -170, 1320, 230], // shopping street
+  [-2300, -170, 1320, 230], // shopping street
   [580, -320, 1320, 230],  // plaza
   [850, -725, 2040, -520], // hill
   [1660, -235, 2130, 230], // school
+  [-2590, -1110, -432, -550], // Old Town
 ]
 export const stairs = [1090, -520, 1290, -320]
+export const westSteps = [-2120, -550, -1880, -170]
+export const skywalk = [-432, -710, 850, -588]
 export const bridge = [1320, -40, 1660, 40]
-const floor = [...land, stairs, bridge]
+const floor = [...land, stairs, westSteps, bridge, skywalk]
 export const bridgeHeight = (x, y) => y < -300 || x <= bridge[0] || x >= bridge[2] ? 0 :
   82 * Math.sin(Math.PI * (x - bridge[0]) / (bridge[2] - bridge[0]))
 
@@ -18,32 +21,72 @@ function place(art, x, y, width, depth = 0, solidWidth = width * .8) {
   props.push(prop)
   return prop
 }
-function site(id, verb, prop, x = prop.x, y = prop.y + 64) {
-  sites.push({ id, verb, prop, x, y })
+function site(id, verb, prop, x = prop.x, y = prop.y + 64, line) {
+  sites.push({ id, verb, prop, x, y, line })
 }
 
-place('tea-shop', -1490, -105, 498, 125)
-place('general-store', -996, -102, 540, 125)
-export const bakery = place('bakery', -456, -96, 558, 130)
+function building(art, x, y, width, depth, title, accent, object, line, doorX = x, solidWidth) {
+  const prop = place(art, x, y, width, depth, solidWidth)
+  const tabletop = object.startsWith('prop-')
+  const item = { art: object, x: 200, y: 0, width: tabletop ? 74 : 124, depth: 54, solidWidth: 112, tabletop }
+  const exit = { art: 'exit', x: 0, y: 222, width: 178 }
+  const room = {
+    title, accent, art,
+    props: [item, { art: 'hydrangea-pot', x: 395, y: -86, width: 110, depth: 65, solidWidth: 64 }],
+    sites: [
+      { id: 'inspect', verb: 'Look', prop: item, x: 120, y: 40, line },
+      { id: 'exit', verb: 'Leave', prop: exit, x: 0, y: 200 },
+    ],
+  }
+  sites.push({ id: art, verb: 'Enter', prop, x: doorX, y: y + 52, room })
+}
+
+building('tea-shop', -1490, -105, 498, 125, 'Cloud Tea House', '#566e47', 'barrel',
+  'A crate of mountain tea. The label says “Grown at 900 metres.” We must be the first customers above the farm.')
+building('general-store', -996, -102, 540, 125, 'General Store', '#435478', 'crate',
+  'A shipment of umbrellas. Someone has crossed out “rain” and written “emergency landing”.')
+building('bakery', -456, -96, 558, 130, 'Yumi’s Bakery', '#a95832', 'bread-crate',
+  'The dough has risen right out of its bowl. Ms. Yumi’s recipe says, “Allow extra room on windy days.”', -530)
 place('barrel', -1230, -72, 82, 40)
 place('bread-crate', -603, -32, 120, 48)
 place('lantern-flower', -677, -214, 41).sortY = -95
 place('lantern-festival', -1128, -234, 41).sortY = -101
-site('bakery', 'Talk', place('yumi', -440, -35, 72, 22), -360, -10)
+site('yumi', 'Talk', place('yumi', -440, -35, 72, 22), -360, -10)
 site('west', 'Rest', place('stone-bench', -872, 153, 176, 42), -872, 68)
 site('edge', 'Look', place('stone-lantern', -102, -132, 72, 45))
 site('east', 'Rest', place('stone-bench', 262, -107, 179, 48))
 site('aoi', 'Talk', place('aoi', 168, -25, 56, 20), 91, 10)
-place('treehouse', 653, -162, 646, 115, 205)
-site('board', 'Read', place('notice-board', 478, -42, 192, 44))
-site('fountain', 'Look', place('fountain', 922, -19, 268, 100))
+building('treehouse', 653, -162, 646, 115, 'Shiro’s Detective Agency', '#496458', 'prop-magnifying-glass',
+  'My first magnifying glass! I used it to solve the Case of the Missing Lens. It was in my pocket.', 690, 205)
+site('board', 'Solve', place('notice-board', 478, -42, 192, 44))
+site('fountain', 'Solve', place('fountain', 922, -19, 268, 100))
 site('cat', 'Look', place('judge', 777, 80, 54, 20))
 place('torii', 1055, -563, 311)
-place('shrine', 1388, -672, 488, 80)
-place('clock-tower', 1843, -642, 323, 115)
+building('shrine', 1388, -672, 488, 80, 'Star Shrine', '#a73e2d', 'stone-lantern',
+  'There’s a star-shaped hollow under the lantern. The stone is still warm.', 1320)
+building('clock-tower', 1843, -642, 323, 115, 'Clock Tower', '#395968', 'prop-notebook',
+  'The keeper’s log has a column for winding the clock at noon. The last tick mark is seven years old.')
 site('hoshi', 'Talk', place('hoshi', 1477, -570, 65, 20), 1390, -560)
 site('tokita', 'Talk', place('tokita', 1751, -562, 78, 20), 1660, -560)
-site('school', 'Look', place('school', 1895, -112, 535, 150))
+building('school', 1895, -112, 535, 150, 'School Hill Classroom', '#407270', 'notice-board',
+  'Today’s geography homework: draw the town on a map. I’m going to need a taller piece of paper.', 1840)
+
+building('machiya', -2290, -980, 404, 140, 'The Post House', '#9b3931', 'prop-notebook',
+  'Every letter has the same new address: Soramachi, first cloud on the left.')
+building('tofu-shop', -1670, -985, 478, 135, 'Old Town Tofu', '#40537c', 'barrel',
+  'The tofu maker collects morning mist in these tubs. It tastes faintly of stars.')
+site('gardener', 'Talk', place('shopkeeper', -1310, -804, 83, 28), -1210, -775,
+  'The wind chimes went quiet just before we lifted off. Follow the lantern bridge east if you want to ask the keeper.')
+site('garden', 'Rest', place('stone-bench', -895, -775, 190, 48))
+site('wishes', 'Read', place('notice-board', -640, -979, 182, 49), -640, -910,
+  'One wish is pinned upside down: “Please let the sky come a little closer.” Signed with a paw print.')
+place('torii', -995, -936, 358)
+for (const x of [-2450, -2180, -1370, -735, -500]) {
+  place('hydrangea-pot', x, -940, 106, 38, 54)
+  place('stone-lantern', x, -560, 72)
+}
+for (const x of [-2180, -1820]) place('stone-lantern', x, -122, 90, 45)
+for (let x = -358; x < 850; x += 172) place('lantern-festival', x, -744, 39)
 for (const x of [-1700, -1290, -711, -244, 371, 592, 1972]) {
   place('hydrangea-pot', x, -64, 96, 36, 50)
 }
@@ -52,30 +95,67 @@ for (const x of [-1630, -950, -330, 356, 1052, 1810, 2040]) {
   place('hydrangea-pot', x - 65, 243, 104)
 }
 for (const [from, to, y] of [
-  [-1770, 1320, 230], [1660, 2130, 230], [-217, 560, -155],
+  [-2300, 1320, 230], [1660, 2130, 230], [-217, 560, -155],
   [850, 1090, -520], [1290, 2040, -520],
+  [-2590, westSteps[0], -550], [westSteps[2], -432, -550],
+  [skywalk[0], skywalk[2], skywalk[1]], [skywalk[0], skywalk[2], skywalk[3]],
 ]) {
   const count = Math.round((to - from) / 222)
   const w = (to - from) / count
   for (let i = 0; i < count; i++) place('rope-rail', from + w * (i + .5), y, w * 1.23)
 }
 
+export const state = {
+  player: { x: 0, y: 28, art: 'shiro-idle', face: 1, stride: 0, moving: false, jump: 0 },
+  minutes: 6 * 60 + 58, clues: new Map(), solved: false, inside: null,
+}
+export const activeSites = () => state.inside?.room.sites ?? sites
+export const location = () => {
+  if (state.inside) return state.inside.room.title
+  const { x, y } = state.player
+  if (y < -320) return x < -432 ? 'Old Town' : x < 850 ? 'Lantern Bridge' : 'Shrine Hill'
+  return x > 1660 ? 'School' : x > 1320 ? 'Great Bridge' : x > 580 ? 'Fountain Plaza' :
+    x < -205 ? 'Shopping Street' : 'Sky Edge'
+}
+
 export function walkable(x, y) {
-  if (!floor.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b)) return false
-  // Keep feet inside the railings and away from exposed ledges.
-  if (y > 184 || x < -1735 || x > 2100 || (x < 580 && y < -135)) return false
-  if (y < -320 && y >= -550 && (x < stairs[0] || x > stairs[2])) return false
-  return !props.some(p => p.depth && p.art !== 'judge' &&
+  const room = state.inside?.room
+  if (room) {
+    if (Math.abs(x) > 420 || y < -120 || y > 200) return false
+  } else {
+    if (!floor.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b)) return false
+    // Leave room for the railings except at stair landings.
+    if (y > 184 || x < -2560 || x > 2100) return false
+    if (x < 580 && y >= -572 && y < -135 &&
+        (x < westSteps[0] + 40 || x > westSteps[2] - 40)) return false
+    if (x >= 580 && y < -320 && y >= -550 &&
+        (x < stairs[0] + 32 || x > stairs[2] - 32)) return false
+    if (x > skywalk[0] && x < skywalk[2] && y < -550 &&
+        (y < skywalk[1] + 25 || y > skywalk[3] - 25)) return false
+  }
+  return !(room?.props ?? props).some(p => p.depth && p.art !== 'judge' &&
     Math.abs(x - p.x) < p.solidWidth / 2 + 14 && y < p.y + 9 && y > p.y - p.depth)
 }
 
 // A small shared walk grid lets a tap route around the fountain or across the bridge.
-const grid = new Map()
 const key = (x, y) => y * 10000 + x
-for (let y = -720; y <= 180; y += 20) {
-  for (let x = -1720; x <= 2100; x += 20) {
-    if (walkable(x, y)) grid.set(key(x, y), { x, y })
+function gridFor(left, top, right, bottom) {
+  const grid = new Map()
+  for (let y = top; y <= bottom; y += 20) {
+    for (let x = left; x <= right; x += 20) {
+      if (walkable(x, y)) grid.set(key(x, y), { x, y })
+    }
   }
+  return grid
+}
+const outside = gridFor(-2560, -1100, 2100, 180)
+let grid = outside
+
+export function changeRoom(door) {
+  const spawn = door ? { x: 0, y: 68 } : state.inside
+  state.inside = door
+  grid = door ? gridFor(-420, -120, 420, 200) : outside
+  Object.assign(state.player, { x: spawn.x, y: spawn.y, face: 1, moving: false, art: 'shiro-idle' })
 }
 export const distance = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.45)
 export function route(start, goal) {
@@ -99,10 +179,6 @@ export function route(start, goal) {
   return path.reverse()
 }
 
-export const state = {
-  player: { x: 0, y: 28, art: 'shiro-idle', face: 1, stride: 0, moving: false },
-  minutes: 6 * 60 + 58, clues: new Map(), solved: false,
-}
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 export const clock = () => {
   const minutes = Math.floor(state.minutes)
@@ -117,34 +193,33 @@ export const available = s => s.id === 'bakery' || visible(s.prop)
 
 export function investigate(id) {
   const { clues } = state
-  function note(text) {
-    if (!clues.has(id)) clues.set(id, { text, time: clock() })
+  function note(key, text) {
+    if (!clues.has(key)) clues.set(key, { text, time: clock() })
   }
   switch (id) {
     case 'edge':
-      note('A cloud went under the railing.')
+      note('edge', 'A cloud went under the railing.')
       return ['Shiro', 'That cloud just went UNDER my shoes. Yesterday there was a bus stop down there.']
+    case 'yumi':
     case 'bakery':
       if (!bakeryOpen()) return ['Bakery', 'Open from seven to six. The sign says, “Our prices are staying right where they are.”']
-      note('Bread on time. Bus stop missing.')
+      note('bakery', 'Bread on time. Bus stop missing.')
       return ['Ms. Yumi', 'The bus stop? Oh, we left it down below. The bread still rose at seven, though. Would you like a roll?']
     case 'aoi':
-      if (state.solved) return ['Aoi', 'I put the little star in your notebook. Don’t use it as a bookmark. It’s still warm.']
+      if (state.solved) return ['Aoi', 'I put the star in your notebook. Have you seen the other cases? The notice board and fountain are just past that bench.']
       if (!clues.has('edge')) return ['Aoi', 'Shiro, look over the railing by that stone lantern. Where did our bus stop go?']
       if (!clues.has('bakery')) return ['Aoi', 'Ms. Yumi takes that bus. She’s outside the bakery from seven to six. We can wait on the bench.']
       state.solved = true
-      return ['Aoi', 'So the ground didn’t disappear. We went up! Look what fell out of the cloud… a tiny star. Our first case, solved!']
+      return ['Aoi', 'So the ground didn’t disappear. We went up! Look what fell out of the cloud… a tiny star. Case closed!']
     case 'east':
+    case 'garden':
     case 'west': {
       const next = [7, 12, 15, 18, 21, 30].find(h => h > hour())
       state.minutes = Math.floor(state.minutes / 1440) * 1440 + next * 60
       return ['Shiro', `${clock()}. I was keeping watch. With my eyes shut.`]
     }
-    case 'board': return ['Town notice', 'Lost: one bus stop. Found: extra sky. Please direct all enquiries to the clock tower, up the plaza steps.']
-    case 'fountain': return ['Shiro', 'I count six coins and a tiny wet paw print. Judge always comes here for lunch at noon.']
     case 'cat': return ['Judge', '… Mrrp.']
     case 'hoshi': return ['Mrs. Hoshi', 'Stars get homesick too, you know. Especially the ones that land in little towns.']
     case 'tokita': return ['Mr. Tokita', 'Missing ground? Hmph. I keep the time. Nobody asked me to keep the ground.']
-    case 'school': return ['Shiro', 'We’re a mile above the clouds and they STILL want a note for being late.']
   }
 }

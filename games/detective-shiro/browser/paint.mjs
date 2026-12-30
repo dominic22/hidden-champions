@@ -1,9 +1,12 @@
-import { bridge, bridgeHeight, hour, land, props, stairs, state, visible } from './world.mjs'
+import { bridge, bridgeHeight, hour, land, props, skywalk, stairs, state, visible, westSteps } from './world.mjs'
+import { paintRoom, towerClock } from './interior.mjs'
 
 const art = {}
 const extras = ['sky', 'sea', 'bush', 'cloud', 'cliff', 'fall', 'paving', 'stone-bridge',
-  'shiro-idle', 'shiro-side', 'shiro-back', 'shiro-front', 'shiro-run', 'shiro-inspect', 'shiro-think']
+  'shiro-idle', 'shiro-steps', 'shiro-run', 'shiro-inspect', 'shiro-think', 'crate', 'noren-bread', 'shop-awning',
+  'prop-magnifying-glass', 'prop-notebook']
 const street = document.createElement('canvas')
+const interior = document.createElement('canvas')
 const deck = document.createElement('canvas')
 const canvas = document.querySelector('#town')
 const ctx = canvas.getContext('2d', { alpha: false })
@@ -13,7 +16,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 const noise = i => Math.sin(7852.7 * i) * .5 + .5
 const height = p => p.width * art[p.art].height / art[p.art].width
 const sorted = [...props, player]
-const people = new Set(['yumi', 'aoi', 'tokita', 'hoshi', 'judge'])
+const people = new Set(['yumi', 'aoi', 'tokita', 'hoshi', 'judge', 'shopkeeper'])
 
 export async function prepare() {
   await Promise.all([...new Set([...extras, ...props.map(p => p.art)])].map(async name => {
@@ -36,7 +39,14 @@ window.addEventListener('resize', resize)
 
 function zoom(level = camera.level) {
   const normal = Math.min(innerHeight / 760, innerWidth / 600)
-  return [normal, normal * .56, Math.min(innerWidth / 4460, innerHeight / 2100)][level]
+  if (state.inside) return Math.min(innerHeight / 732, innerWidth / 760)
+  return [normal, normal * .56, Math.min(innerWidth / 5150, innerHeight / 2490)][level]
+}
+export function switchScene() {
+  if (state.inside) paintRoom(interior, state.inside.room, art)
+  camera.x = state.inside ? 0 : player.x
+  camera.y = state.inside ? -80 : player.y - 120
+  camera.scale = zoom()
 }
 export function project(x, y) {
   return { x: innerWidth / 2 + (x - camera.x) * camera.scale,
@@ -47,6 +57,8 @@ export function unproject(x, y) {
     y: (y - innerHeight / 2) / camera.scale + camera.y }
 }
 export function hit(p, point) {
+  if (p.art === 'exit') return Math.abs(point.x) < 110 && point.y > 158 && point.y < 270
+  if (p.tabletop) return Math.abs(point.x - p.x) < 72 && point.y <= p.y && point.y > p.y - 170
   return Math.abs(point.x - p.x) < Math.max(34, p.width / 2) &&
     point.y <= p.y + 12 && point.y >= p.y - height(p)
 }
@@ -71,11 +83,11 @@ function bushes(c, x, y, w, count) {
 
 // Bake the painted surfaces once. The same rectangles define collision in world.mjs.
 function paintStreet() {
-  street.width = 4250
-  street.height = 1850
+  street.width = 5040
+  street.height = 2240
   const c = street.getContext('2d')
-  c.translate(1900, 950)
-  for (const [l, t, r, b] of [land[2], land[0], land[3]]) {
+  c.translate(2750, 1320)
+  for (const [l, t, r, b] of [land[2], land[4], land[0], land[3]]) {
     const count = Math.ceil((r - l) / 345)
     const w = (r - l) / count
     for (let i = 0; i < count; i++) {
@@ -89,20 +101,31 @@ function paintStreet() {
     bushes(c, l, t, r - l, count * 5)
   }
   bushes(c, 611, -310, 443, 8)
+  for (const x of [-2510, -2060, -1230, -793, -511]) {
+    c.drawImage(art.bush, x - 124, -1300, 248, 287)
+  }
   c.save()
   c.beginPath()
   for (const [l, t, r, b] of land) c.rect(l, t, r - l, b - t)
   c.clip()
   c.fillStyle = c.createPattern(art.paving, 'repeat')
   c.scale(.61, .58)
-  c.fillRect(-3000, -1300, 6600, 1800)
+  c.fillRect(-4300, -2000, 7900, 2500)
   c.scale(1 / .61, 1 / .58)
   const light = c.createLinearGradient(0, -176, 0, 255)
   light.addColorStop(0, '#592d2566')
   light.addColorStop(.5, '#ffba5b22')
   light.addColorStop(1, '#25182d99')
   c.fillStyle = light
-  c.fillRect(-1800, -750, 4000, 1000)
+  c.fillRect(-2600, -1120, 4800, 1400)
+  c.fillStyle = '#9d713844'
+  c.fillRect(-2600, -1120, 2180, 590)
+  for (const x of [-2220, -1680, -1010, -616]) glow(c, x, -968, 370, 139, '#281c2ebd')
+  for (let i = 0; i < 165; i++) {
+    const x = -2520 + noise(17 * i) * 2040
+    const y = -940 + noise(i * 25) * 216
+    glow(c, x, y, 78, 21, '#3031233f')
+  }
   // Shade from the eaves, foliage and foreground rail, with sunlit gaps.
   c.fillStyle = '#281b3566'
   for (const x of [-1680, -1220, -680, 690, 1880]) {
@@ -119,8 +142,8 @@ function paintStreet() {
     glow(c, x, y, 18 + noise(i) * 55, 14, '#26163342')
   }
   for (let i = 0; i < 1500; i++) {
-    const x = noise(i * 2) * 4000 - 1800
-    const y = noise(i * 7) * 1020 - 760
+    const x = noise(i * 2) * 4800 - 2600
+    const y = noise(i * 7) * 1400 - 1120
     c.fillStyle = ['#ffda80', '#8f592f', '#896637', '#fff2bc'][i % 4]
     c.beginPath()
     c.ellipse(x, y, 1 + noise(i) * 5, 1.6, noise(i * 5) * 2 - 1, 0, 7)
@@ -128,14 +151,32 @@ function paintStreet() {
   }
   c.restore()
   for (const x of [850, 1290]) bushes(c, x, -335, x === 850 ? 209 : 685, 8)
-  const [l, t, r, b] = stairs
-  for (let y = t; y < b; y += 20) {
-    c.drawImage(art.paving, (y + 520) * 3, 0, 410, 63, l, y, r - l, 20)
-    c.fillStyle = '#452d2c99'
-    c.fillRect(l, y + 10, r - l, 10)
-    c.fillStyle = '#ffe6b4aa'
-    c.fillRect(l, y + 8, r - l, 2)
+  for (const [l, t, r, b] of [stairs, westSteps]) {
+    for (let y = t; y < b; y += 20) {
+      c.drawImage(art.paving, (y - t) * 3, 0, 410, 63, l, y, r - l, 20)
+      c.fillStyle = '#452d2c99'
+      c.fillRect(l, y + 10, r - l, 10)
+      c.fillStyle = '#ffe6b4aa'
+      c.fillRect(l, y + 8, r - l, 2)
+    }
   }
+  const [left, top, right, bottom] = skywalk
+  c.fillStyle = '#462420'
+  c.fillRect(left, top, right - left, bottom - top + 16)
+  for (let x = left; x < right; x += 27) {
+    c.fillStyle = `hsl(27 41% ${41 + noise(x) * 15}%)`
+    c.fillRect(x, top, 25, bottom - top)
+    c.fillStyle = '#f7c17c'
+    c.fillRect(x, top, 2, bottom - top)
+  }
+  for (let x = -358; x < 850; x += 172) {
+    c.fillStyle = '#44271c'
+    c.fillRect(x - 6, top - 151, 12, 157)
+    c.fillRect(x - 84, top - 151, 174, 8)
+  }
+  bushes(c, -2560, -550, 400, 8)
+  bushes(c, -1800, -547, 1260, 18)
+  bushes(c, -2280, 237, 485, 10)
   for (let i = 0; i < 8; i++) {
     bushes(c, -1750 + i * 390, 260, 194, 4)
   }
@@ -198,25 +239,42 @@ function sprite(p, time) {
   const actor = hero || people.has(p.art)
   const image = art[p.art]
   const h = hero ? (p.art === 'shiro-inspect' ? 113 : 167) : height(p)
-  const w = hero ? h * image.width / image.height : p.width
+  const w = hero && p.moving ? 110 : hero ? h * image.width / image.height : p.width
   const y = p.y - (hero ? bridgeHeight(p.x, p.y) : 0)
+  // Lift the sprite only; the shadow, collision point and camera stay on the ground.
+  const lift = hero ? 4 * p.jump * (1 - p.jump) : 0
   ctx.save()
   ctx.translate(p.x, y)
   if (p.art !== 'rope-rail' && !p.art.startsWith('lantern-')) {
-    const radius = hero ? 45 : w * .64
+    const radius = hero ? 45 - lift * 13 : w * .64
     glow(ctx, -radius * .2, -5, radius * 1.25, Math.min(52, radius * .34), '#281721cd')
     glow(ctx, -radius * .85, 5, radius * 1.48, Math.min(40, radius * .32), '#39223c8a')
   }
   if (!hero && player.y < p.y && player.y > p.y - h &&
       Math.abs(player.x - p.x) < w * .46 && h > 115) ctx.globalAlpha = .42
+  if (lift) {
+    ctx.translate(0, -96 * lift)
+    ctx.scale(p.face, 1)
+    ctx.rotate((.5 - p.jump) * .24)
+    ctx.drawImage(art['shiro-run'], -55, -152, 110, 159)
+    ctx.restore()
+    return
+  }
+  if (hero && p.moving) {
+    // 16 frames per stride: right (mirrored for left), front, back, running profile.
+    const frame = Math.floor(p.stride * 16) % 16
+    ctx.scale(p.face, 1)
+    ctx.drawImage(art['shiro-steps'], frame * 240, p.row * 400, 240, 400, -55, -173, 110, 183)
+    ctx.restore()
+    return
+  }
   if (actor) {
-    const walk = hero && p.moving
-    ctx.translate(0, 4 - (walk ? Math.abs(Math.sin(p.stride)) * 9 : 0))
+    ctx.translate(0, 4)
     if (hero) ctx.scale(p.face, 1)
-    ctx.rotate(walk ? Math.sin(p.stride) * .05 : Math.sin(time * 2 + p.x) * .008)
+    ctx.rotate(Math.sin(time * 2 + p.x) * .008)
     ctx.scale(1, 1 + Math.sin(time * 3 + p.x) * .008)
   }
-  ctx.drawImage(image, -w / 2, -h, w, h)
+  ctx.drawImage(image, -w / 2, -h - (p.tabletop ? 72 : 0), w, h)
   if (p.art === 'fountain') {
     ctx.fillStyle = '#f0ffffbb'
     for (let i = 0; i < 52; i++) {
@@ -255,17 +313,30 @@ export function draw(time, dt, target) {
   const overview = camera.level === 2
   const ease = 1 - Math.exp(-dt * 7)
   const lift = bridgeHeight(player.x, player.y)
-  camera.x += ((overview ? 162 : player.x) - camera.x) * ease
-  camera.y += ((overview ? -200 : player.y - lift - 120) - camera.y) * ease
+  const room = state.inside?.room
+  const pan = Math.max(0, 508 - innerWidth / (2 * camera.scale))
+  const focusX = room ? clamp(player.x, -pan, pan) : overview ? -230 : player.x
+  const focusY = room ? -80 : overview ? -421 : player.y - lift - 120
+  camera.x += (focusX - camera.x) * ease
+  camera.y += (focusY - camera.y) * ease
   camera.scale += (zoom() - camera.scale) * ease
   ctx.setTransform(canvas.width / innerWidth, 0, 0, canvas.height / innerHeight, 0, 0)
-  sky(time)
+  if (room) {
+    ctx.fillStyle = '#251b21'
+    ctx.fillRect(0, 0, innerWidth, innerHeight)
+  } else sky(time)
   ctx.save()
   ctx.translate(innerWidth / 2, innerHeight / 2)
   ctx.scale(camera.scale, camera.scale)
   ctx.translate(-camera.x, -camera.y)
-  ctx.drawImage(street, -1900, -950)
-  falls(time)
+  if (room) {
+    ctx.drawImage(interior, -520, -440)
+    if (room.art === 'clock-tower') towerClock(ctx, state.minutes)
+  }
+  else {
+    ctx.drawImage(street, -2750, -1320)
+    falls(time)
+  }
   if (target) {
     ctx.strokeStyle = '#fff5c4'
     ctx.lineWidth = 3
@@ -273,10 +344,15 @@ export function draw(time, dt, target) {
     ctx.ellipse(target.x, target.y - bridgeHeight(target.x, target.y), 20, 9, 0, 0, 7)
     ctx.stroke()
   }
-  sorted.sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y))
-  for (const p of sorted) {
+  const objects = room ? [...room.props, player] : sorted
+  objects.sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y))
+  for (const p of objects) {
     if (p !== player && Math.abs(camera.x - p.x) > innerWidth / camera.scale / 2 + p.width) continue
     if (visible(p)) sprite(p, time)
+  }
+  if (room) {
+    ctx.restore()
+    return
   }
   ctx.drawImage(art['stone-bridge'], bridge[0] - 36, -92, 412, 265)
   for (let i = 0; i < 14; i++) {
@@ -284,8 +360,8 @@ export function draw(time, dt, target) {
     ctx.drawImage(art.cloud, x, 290 + 170 * noise(i), 720, 520)
   }
   for (let i = 1; i < 120; i++) {
-    const x = (noise(i * 7) * 4230 + time * (27 + i % 20)) % 4230 - 1850
-    const y = (noise(i) * 1250 + time * 31) % 1250 - 950
+    const x = (noise(i * 7) * 4850 + time * (27 + i % 20)) % 4850 - 2630
+    const y = (noise(i) * 1550 + time * 31) % 1550 - 1250
     ctx.fillStyle = i % 3 ? '#ffebadc9' : '#ffc3b9'
     ctx.beginPath()
     ctx.ellipse(x + Math.sin(time + i) * 27, y, 2 + i % 4, 1.8, time + i, 0, 7)
