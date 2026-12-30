@@ -61,6 +61,9 @@ var _aboard_chute := false
 var _grab_handle: GrabVine = null
 var _chute_floor: HillTerrain
 var _chute_speed := 0.0
+var _on_leaf_ledge := false
+var _leaf_floor: LeafLedge = null
+var _leaf_drop_frame := false
 var _coyote_timer := 0.0
 var _jump_buffer_timer := 0.0
 var _airborne := false
@@ -181,7 +184,15 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, deceleration * delta)
 
 		if is_on_floor():
-			_coyote_timer = coyote_time
+			if _leaf_drop_frame:
+				# The chord's next frame still reads the ledge's floor —
+				# the deferred disarm applies after that frame's physics —
+				# and this stale read must not re-open the coyote window
+				# the drop just closed: the air below a drop-through is
+				# entered by choice, never lost by accident.
+				_leaf_drop_frame = false
+			else:
+				_coyote_timer = coyote_time
 			if _airborne:
 				_airborne = false
 				landed.emit()
@@ -219,6 +230,18 @@ func _physics_process(delta: float) -> void:
 			jumped.emit()
 			_punch_squash(0.25)
 			Audio.play_jump()
+		elif is_crouched and _on_leaf_ledge and _leaf_floor != null:
+			# The leaf-ledge chord: Down held + jump pressed while standing
+			# on a one-way ledge drops through it — the ledge disarms and
+			# she falls. The jump is consumed here (no delayed surprise
+			# once the ground returns, the round-4 precedent) and the
+			# coyote window closes with it: the air below a drop-through
+			# is entered by choice, not lost by accident — coyote exists
+			# for walk-offs, never for deliberate drops.
+			_leaf_floor.drop_through()
+			_jump_buffer_timer = 0.0
+			_coyote_timer = 0.0
+			_leaf_drop_frame = true
 		elif is_crouched:
 			# A buffered jump stands first; a blocked stand consumes the
 			# input — no crouch-jump with the small capsule, and no delayed
@@ -240,6 +263,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_chute_aboard()
+	_update_leaf_ledge()
 	_push_rigid_bodies(delta)
 	_shoot_fireball(delta)
 
@@ -286,6 +310,28 @@ func _update_chute_aboard() -> void:
 		_chute_speed = velocity.dot(_downhill_tangent())
 		Audio.play_slide()
 	_aboard_chute = aboard
+
+
+func _update_leaf_ledge() -> void:
+	# The leaf seam: on a one-way ledge only while the floor itself is
+	# one — the chute pattern, floor contacts only (walls and ceilings
+	# never count, and a ledge whose shape disarmed stops answering
+	# while the fall passes through it). It reflects the frame that
+	# just ended, so the buffered-jump block reads it one physics tick
+	# later — deterministic, no clock.
+	if is_on_floor():
+		_leaf_floor = null
+		for i in range(get_slide_collision_count()):
+			var col := get_slide_collision(i)
+			if col.get_normal().y > -0.5:
+				continue
+			var ledge := col.get_collider() as LeafLedge
+			if ledge != null:
+				_leaf_floor = ledge
+				break
+	else:
+		_leaf_floor = null
+	_on_leaf_ledge = _leaf_floor != null
 
 
 func _downhill_tangent() -> Vector2:
@@ -454,6 +500,9 @@ func revive() -> void:
 	_aboard_chute = false
 	_chute_floor = null
 	_chute_speed = 0.0
+	_leaf_floor = null
+	_on_leaf_ledge = false
+	_leaf_drop_frame = false
 	_invuln_timer = 0.0
 	_visual.modulate.a = 1.0
 

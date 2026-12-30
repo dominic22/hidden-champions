@@ -322,7 +322,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_pits.gd` PASS (the gap edge walk-off, the
     fall's heart + lantern respawn, the bridge crossing, no pinned corridor
     broken), run 3×; `test_hills` / `test_traversal` stay green.
-- [ ] **Round-6 one-way leaf ledges** · owner: senior game developer · status: todo
+- [ ] **Round-6 one-way leaf ledges** · owner: senior game developer · status: in-progress
   - Scope: jump-through from below, land from above — new
     `scenes/platforms/leaf_ledge.tscn` (StaticBody2D, `one_way_collision`,
     the grove platforms' painterly style with a leaf-lip edge) for vertical
