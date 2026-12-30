@@ -351,7 +351,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_flyer.gd` PASS (the flight path's
     determinism, stomp kill at the dip, fireball kill, contact damage),
     run 3×.
-- [ ] **Round-6 spitter plant** · owner: senior game developer · status: todo
+- [ ] **Round-6 spitter plant** · owner: senior game developer · status: in-progress
   - Scope: the stationary threat — a bulb plant that lobs spore shots, only
     while the player is inside its trigger band (proximity-gated, no
     countdown clock; the wind-up squash → lob → settle cycle is
