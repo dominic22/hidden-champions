@@ -60,7 +60,7 @@ func _run() -> void:
 		time_label.text == "Time: %.1fs" % frozen and frozen > 0.0,
 		"(b) the run time is shown: " + time_label.text
 	)
-	_check(records_label.text == "Pages: 2/12", "(b) the pages show: " + records_label.text)
+	_check(records_label.text == "Pages: 2/13", "(b) the pages show: " + records_label.text)
 
 	# (c) The clock stays frozen after completion.
 	for i in range(60):
@@ -83,7 +83,7 @@ func _run() -> void:
 		gs.records == 0 and not gs.is_completed and gs.run_time < 0.5,
 		"(d) the run state resets (clock restarted from zero)"
 	)
-	_check(gs.records_total == 12, "(d) the fresh scene re-counts the records total")
+	_check(gs.records_total == 13, "(d) the fresh scene re-counts the records total")
 	_check(gs.hearts == 3, "(d) the restart restores the hearts")
 	var fresh_overlay: CanvasLayer = fresh.get_node("CompletionOverlay")
 	_check(not fresh_overlay.visible, "(d) the overlay hides again")

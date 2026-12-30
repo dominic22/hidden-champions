@@ -20,6 +20,13 @@ extends SceneTree
 ## walkable up-face, on-floor throughout to the crest's standing read),
 ## the rest-boarding big slide sampled past 400 on the lower face,
 ## Record12 swept mid-ride, and the run-out sprint east onto the flat.
+## The Sunken Hollow (i)–(l): the Gap A walk-off falls (the east lip's
+## westward walk — the west lip's eastward walk would graze Hopper1's
+## hurt circle at its east bound), the spitter's band runs in-band and
+## never out (the lob traced against its closed form), the flyer's lane
+## pins its origin and a 120-frame analytic trace, and the corridor
+## audit holds every hazard, critter and flower west of 8270 with the
+## shelf/wall pocket sealed without Strength.
 ## Teleports place the walker — the live gate still stands at 5900, and
 ## the walk starts east of its band so the run never completes under
 ## test; the zone-12 run-out sprint carries no completion read for the
@@ -128,6 +135,56 @@ const LONG_FOOT_X := 7470.0
 const MIN_LONG_SPEED := 400.0
 const RUNOUT_END_X := 7540.0  # the round-5 gate band's x — the sprint covers it, the run stays incomplete
 const RUNOUT_STAND_Y := 484.0  # the run-out flat's 500 top minus the capsule half
+# --- The Sunken Hollow (zone 13): (i)–(l) — the level's east build
+# reads, the teleport idiom again. (i) The Gap A walk-off: the west
+# lip's eastward walk would graze Hopper1's hurt circle at its east
+# bound (its reach spans to 7750 and every west-lip stand puts the
+# capsule's west edge under it), so the read walks WEST off the EAST
+# lip — the same mouth, the hopper-safe side, the synthetic (a)'s
+# mirror.
+const HOLLOW_WALK_START := Vector2(7835.0, 484.0)  # the east lip's stand, west half over the mouth
+const HOLLOW_STAND_Y := 484.0
+const HOLLOW_MOUTH_WEST := 7760.0
+const HOLLOW_LIP_X := 7830.0  # Gap A's east lip — the floor's western edge
+# (j) The spitter's band: Spitter1 (7890, 488), band 7780–8000. The
+# plan's 7820 stands inside Gap A's mouth (unstandable) — the nearest
+# standable in-band flat is 7855, 35 west of the plant; the westward
+# lob arcs 24 px over the capsule's head and falls into the mouth (no
+# floor pops it there — the 3 s lifetime frees it over the void). The
+# out-of-band stand is the plan's 8150, 260 east of the plant and clear
+# of Checkpoint11's trigger circle (28.6 px against its r-18 reach).
+const BAND_REST := Vector2(7855.0, 484.0)
+const OUT_OF_BAND := Vector2(8150.0, 484.0)
+const SPORE_TRACE_FRAMES := 31  # fire → apex → past the lip's fall line
+const SPORE_TRACE_DRIFT := 0.01
+const PLANT_IDLE_WINDOW := 45  # > the 30-frame windup — a cycle start is unmissable
+# (k) The flyer's lane: the origin pin + the 120-frame trace, the
+# samples riding (j)'s waits so the two beats share one window.
+const FLYER_ORIGIN := Vector2(8015.0, 405.0)
+const FLYER_TRACE_FRAMES := 120
+const FLYER_TRACE_DRIFT := 0.01
+# (l) The corridor audit: every standing hazard, critter and flower's
+# east reach stays west of 8270 — the completion corridor the task-17
+# gate move clears (StrengthFlower13's 8267 passes by 3 px) — and the
+# shelf/wall pocket is sealed without Strength: the shelf's best jump
+# (apex 67.5 over the 424 stand line) keeps the capsule's bottom 12.5
+# px under the wall's 360 top, the west face blocking x at 8180.
+const CORRIDOR_EDGE := 8270.0
+const SHELF_REST := Vector2(8155.0, 424.0)  # the shelf's west half, clear of both edges
+const WALL_FACE := 8180.0
+const POCKET_CLEAR_LINE := 344.0  # the wall's 360 top minus the capsule half — the pass line
+# The audit's script table — the east-reach formula is per family (the
+# hurt circles' geometry), so the audit classifies every standing
+# hazard, critter and flower by script. load() at runtime, never
+# preload: these scripts reference the autoloads (Audio/GameState), and
+# a preload compiles at test-parse time — before the autoloads register
+# (the critter suites' established rule).
+var BRAMBLING_SCRIPT: Script
+var HOPPER_SCRIPT: Script
+var FLYER_SCRIPT: Script
+var SPITTER_SCRIPT: Script
+var SPORE_SCRIPT: Script
+var FLOWER_SCRIPT: Script
 
 var _failures := 0
 
@@ -137,6 +194,14 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# The script table loads at runtime — the autoloads are registered by
+	# now, so the critter/flower scripts compile clean.
+	BRAMBLING_SCRIPT = load("res://scripts/brambling.gd")
+	HOPPER_SCRIPT = load("res://scripts/hopper.gd")
+	FLYER_SCRIPT = load("res://scripts/flyer.gd")
+	SPITTER_SCRIPT = load("res://scripts/spitter_plant.gd")
+	SPORE_SCRIPT = load("res://scripts/spore_shot.gd")
+	FLOWER_SCRIPT = load("res://scripts/wonder_flower.gd")
 	var level: Node2D = load("res://scenes/levels/level_01.tscn").instantiate()
 	root.add_child(level)
 	await physics_frame
@@ -342,6 +407,176 @@ func _run() -> void:
 				gs.records,
 				lumi.global_position.x
 			]
+		)
+	)
+
+	# (i) The Sunken Hollow's Gap A walk-off: the east lip's westward
+	# walk sheds the walker into the mouth — the mirror of the synthetic
+	# (a), read on the level's real pit. The west lip's eastward walk
+	# would graze Hopper1's hurt circle at its east bound (its reach
+	# spans to 7750 and every west-lip stand puts the capsule's west
+	# edge under it), so the read takes the east lip — the same mouth,
+	# the hopper-safe side.
+	lumi.global_position = HOLLOW_WALK_START
+	lumi.velocity = Vector2.ZERO
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	Input.action_release("jump")
+	for i in range(10):
+		await physics_frame
+		if lumi.is_on_floor():
+			break
+	Input.action_press("move_left")
+	var hollow_monotone := true
+	var hollow_last_x := lumi.global_position.x
+	var hollow_off_frames := 0
+	var hollow_fall_x := 0.0
+	var guard := 0
+	while guard < 60:
+		await physics_frame
+		guard += 1
+		if lumi.global_position.x >= hollow_last_x:
+			hollow_monotone = false
+		hollow_last_x = lumi.global_position.x
+		if not lumi.is_on_floor():
+			hollow_off_frames += 1
+			if hollow_off_frames == 1:
+				hollow_fall_x = lumi.global_position.x
+			if hollow_off_frames >= 3:
+				break
+		else:
+			hollow_off_frames = 0
+	Input.action_release("move_left")
+	var hollow_y_past := false
+	for i in range(4):
+		await physics_frame
+		if lumi.global_position.y > HOLLOW_STAND_Y + 1.0:
+			hollow_y_past = true
+			break
+	_check(
+		(
+			hollow_monotone
+			and hollow_off_frames >= 3
+			and hollow_fall_x > HOLLOW_MOUTH_WEST
+			and hollow_fall_x < HOLLOW_LIP_X
+			and hollow_y_past
+		),
+		"(i) the Gap A walk-off falls into the mouth (left floor at x %.1f)" % hollow_fall_x
+	)
+
+	# (j)+(k) The hollow's hazards in one merged pass — (j) the
+	# spitter's band, (k) the flyer's lane — because (k)'s 120-frame
+	# trace rides (j)'s waits: the in-band windup, the lob's traced
+	# arc, and the out-of-band idle window all sample the flyer's
+	# closed form alongside their own reads, so the two beats share
+	# one window, not two. The in-band stand (i)'s own 7835 already
+	# started the windup — the player never left the band between the
+	# two sections — so the lob lands inside the wait's guard.
+	var plant: Node2D = level.get_node("Spitter1")
+	var flyer: Node2D = level.get_node("Flyer1")
+	var hollow := await _hollow_hazards(lumi, plant, flyer)
+	_check(
+		(
+			hollow.lob_seen
+			and hollow.lob_drift <= SPORE_TRACE_DRIFT
+			and hollow.idle_ok
+			and not plant.is_winding_up()
+		),
+		(
+			"(j) the spitter cycles in-band and never out-of-band (lob traced over %d frames, drift %.2f px)"
+			% [SPORE_TRACE_FRAMES, float(hollow.lob_drift)]
+		)
+	)
+	_check(
+		(
+			flyer.origin.distance_to(FLYER_ORIGIN) <= 0.01
+			and hollow.fly_frames >= FLYER_TRACE_FRAMES
+			and hollow.fly_drift <= FLYER_TRACE_DRIFT
+			and hollow.fly_bounds_ok
+		),
+		(
+			"(k) the flyer's lane pins origin and a %d-frame trace (drift %.2f px, bounds held)"
+			% [FLYER_TRACE_FRAMES, float(hollow.fly_drift)]
+		)
+	)
+
+	# (l) The corridor audit + the pocket seal: every standing hazard,
+	# critter and flower's east reach stays west of 8270 — the
+	# completion corridor the task-17 gate move clears
+	# (StrengthFlower13's 8267 passes by 3 px) — and the shelf/wall
+	# pocket is sealed without Strength: the shelf's best jump keeps
+	# the capsule's bottom 12.5 px under the wall's 360 top, the west
+	# face blocking x at 8180.
+	var audit_ok := true
+	var worst_east := 0.0
+	for hazard in get_nodes_in_group("hazard"):
+		# The hazard group's members are all bramble patches — the
+		# patch's own width is its reach.
+		var edge: float = hazard.global_position.x + hazard.patch_width * 0.5
+		worst_east = maxf(worst_east, edge)
+		if edge >= CORRIDOR_EDGE:
+			audit_ok = false
+	for critter in get_nodes_in_group("critter"):
+		# The east reach is the hurt circle's edge at the patrol's
+		# bound — per family, classified by script.
+		var edge := 0.0
+		var script: Script = critter.get_script()
+		if script == BRAMBLING_SCRIPT:
+			edge = critter.global_position.x + critter.patrol_half + 16.0
+		elif script == HOPPER_SCRIPT:
+			edge = critter.global_position.x + critter.hop_half + 16.0
+		elif script == FLYER_SCRIPT:
+			edge = critter.origin.x + critter.amplitude.x + 16.0
+		elif script == SPITTER_SCRIPT:
+			edge = critter.global_position.x + 16.0
+		else:
+			audit_ok = false  # an unclassified critter fails the audit loudly
+		worst_east = maxf(worst_east, edge)
+		if edge >= CORRIDOR_EDGE:
+			audit_ok = false
+	for child in level.get_children():
+		if child.get_script() == FLOWER_SCRIPT:
+			# The wonder flower's pickup circle is r-12.
+			var edge: float = child.global_position.x + 12.0
+			worst_east = maxf(worst_east, edge)
+			if edge >= CORRIDOR_EDGE:
+				audit_ok = false
+	# The pocket seal: the shelf's west-half jump, blocked at the face.
+	lumi.global_position = SHELF_REST
+	lumi.velocity = Vector2.ZERO
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	Input.action_release("jump")
+	for i in range(10):
+		await physics_frame
+		if lumi.is_on_floor():
+			break
+	Input.action_press("jump")
+	Input.action_press("move_right")
+	var pocket_min_y := lumi.global_position.y
+	var pocket_max_x := lumi.global_position.x
+	guard = 0
+	while guard < 40:
+		await physics_frame
+		guard += 1
+		pocket_min_y = minf(pocket_min_y, lumi.global_position.y)
+		pocket_max_x = maxf(pocket_max_x, lumi.global_position.x)
+		if guard > 1 and lumi.velocity.y >= 0.0:
+			break
+	Input.action_release("jump")
+	Input.action_release("move_right")
+	_check(
+		(
+			audit_ok
+			and worst_east < CORRIDOR_EDGE
+			and pocket_min_y > POCKET_CLEAR_LINE
+			and pocket_max_x < WALL_FACE
+		),
+		(
+			"(l) the corridor holds west of 8270 (worst east reach %.1f) and the shelf jump seals the pocket (apex %.1f, blocked x %.1f)"
+			% [worst_east, pocket_min_y, pocket_max_x]
 		)
 	)
 
@@ -628,6 +863,119 @@ func _chute_run(ridge: HillTerrain, lumi: CharacterBody2D) -> Dictionary:
 		"aboard_ok": aboard_ok,
 		"lower_speed": lower_speed,
 	}
+
+
+func _find_spore(plant: Node2D) -> Area2D:
+	# The in-flight lob: a transient node the spitter added to its own
+	# parent (the level) — projectiles carry no group (the fireball's
+	# precedent), so the read is the script match.
+	for child in plant.get_parent().get_children():
+		if child.get_script() == SPORE_SCRIPT:
+			return child
+	return null
+
+
+func _hollow_hazards(lumi: CharacterBody2D, plant: Node2D, flyer: Node2D) -> Dictionary:
+	# The merged (j)+(k) pass. (j) In band: the windup began at (i)'s
+	# stand (the player never left the band), the lob appears in the
+	# tree within the guard, and its first 31 frames trace the closed
+	# form (the spore's own headless seam — an assigned, never
+	# integrated, position reads zero drift). Out of band: the plant
+	# never winds up through the window's tail (the settle after the
+	# lob is not a cycle start; the re-arm finds the player 260 px east
+	# and stays idle). (k) Every frame of the pass samples the flyer's
+	# lane against its closed form, accumulating to the 120-frame
+	# trace.
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	Input.action_release("jump")
+	lumi.global_position = BAND_REST
+	lumi.velocity = Vector2.ZERO
+	for i in range(10):
+		await physics_frame
+		if lumi.is_on_floor():
+			break
+	var fly_frames := 0
+	var fly_drift := 0.0
+	var fly_bounds_ok := true
+	# In band: wait for the lob.
+	var lob_seen := false
+	var lob: Area2D = null
+	var guard := 0
+	while guard < 60:
+		await physics_frame
+		guard += 1
+		fly_drift = maxf(fly_drift, _flyer_sample(flyer))
+		fly_frames += 1
+		if not _flyer_in_bounds(flyer):
+			fly_bounds_ok = false
+		var spore := _find_spore(plant)
+		if spore != null:
+			lob_seen = true
+			lob = spore
+			break
+	# The lob's arc: the traced window.
+	var lob_drift := 0.0
+	if lob_seen:
+		for i in range(SPORE_TRACE_FRAMES):
+			await physics_frame
+			fly_drift = maxf(fly_drift, _flyer_sample(flyer))
+			fly_frames += 1
+			if not _flyer_in_bounds(flyer):
+				fly_bounds_ok = false
+			lob_drift = maxf(
+				lob_drift, lob.global_position.distance_to(lob.shot_position(lob.shot_time()))
+			)
+	# Out of band: the idle window, the trace completing alongside.
+	lumi.global_position = OUT_OF_BAND
+	lumi.velocity = Vector2.ZERO
+	for i in range(10):
+		await physics_frame
+		if lumi.is_on_floor():
+			break
+	var idle_ok := true
+	var idle_frames := 0
+	guard = 0
+	while (fly_frames < FLYER_TRACE_FRAMES or idle_frames < PLANT_IDLE_WINDOW) and guard < 120:
+		await physics_frame
+		guard += 1
+		fly_drift = maxf(fly_drift, _flyer_sample(flyer))
+		fly_frames += 1
+		idle_frames += 1
+		if not _flyer_in_bounds(flyer):
+			fly_bounds_ok = false
+		if plant.is_winding_up():
+			idle_ok = false
+	return {
+		"lob_seen": lob_seen,
+		"lob_drift": lob_drift,
+		"idle_ok": idle_ok,
+		"fly_frames": fly_frames,
+		"fly_drift": fly_drift,
+		"fly_bounds_ok": fly_bounds_ok,
+	}
+
+
+func _flyer_sample(flyer: Node2D) -> float:
+	# The lane's closed form against the body's position — the same
+	# frame's flight_time feeds both, so an assigned (never integrated)
+	# lane reads zero drift.
+	return flyer.global_position.distance_to(flyer.lane_position(flyer.flight_time()))
+
+
+func _flyer_in_bounds(flyer: Node2D) -> bool:
+	# The lane's analytic bounds: the position never leaves the origin
+	# ± amplitude box — the sine's range, the amplitude exports' reach.
+	var pos := flyer.global_position
+	var origin: Vector2 = flyer.origin
+	var amplitude: Vector2 = flyer.amplitude
+	return (
+		pos.x >= origin.x - amplitude.x - 0.01
+		and pos.x <= origin.x + amplitude.x + 0.01
+		and pos.y >= origin.y - amplitude.y - 0.01
+		and pos.y <= origin.y + amplitude.y + 0.01
+	)
 
 
 func _check(ok: bool, msg: String) -> void:

@@ -9,6 +9,11 @@ extends SceneTree
 ## that clips the west lip falls clean into the gap (no mouth surface
 ## can catch the fall — the sub-span polygons' only horizontal segment
 ## is the buried base), and the same walk-off twice is frame-exact.
+## The level section (f)–(i) pins the Sunken Hollow's real numbers in
+## scenes/levels/level_01.tscn: the Gap A fall costs one heart and
+## returns to the Checkpoint10 marker, the 0-hearts pit death runs the
+## death cinematic, the Gap B bridge crossing rides the leaf ledge to
+## the east flat, and the gap audit clears every pinned corridor.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_pits.gd
 
@@ -49,8 +54,44 @@ const JUMP_FROM := 425.0
 # before y can honestly read "past the lip" (the center starts 16
 # above the top).
 const FALL_GUARD := 30
+# --- The level section (f)–(i): the Sunken Hollow's world numbers
+# (the design doc's zone-13 table) — the real Gap A mouth, the bridge
+# flat, the leaf ledge, the Checkpoint10 marker, and the flyer's clear
+# window. The falls teleport deep into the mouth (nothing solid lives
+# below the sub-spans' buried bases), so the KILL_Y crossing reads in
+# ~31 frames instead of a full drop from the lip.
+const LEVEL_GAP_A_WEST := 7760.0
+const LEVEL_GAP_A_MID := 7795.0
+const DEEP_DROP_Y := 1005.0
+const CHECKPOINT_TOUCH := Vector2(7645.0, 484.0)
+const CHECKPOINT_MARKER := Vector2(7611.0, 484.0)
+# The heart spend for the death fall: Brambles1's tangle (1400, 490)
+# hugs the meadow ground, so the stand line inside the patch is 484.
+const BRAMBLE_SPEND := Vector2(1400.0, 484.0)
+const BRIDGE_SETTLE := Vector2(7930.0, 484.0)
+const LEDGE_TOP := 455.0
+const LEDGE_WEST := 7990.0
+const LEDGE_EAST := 8060.0
+# The dismount lands east of the gap's east lip (8080) with margin —
+# the stone shelf's west face stands at 8135, and the walk-off's drift
+# carries the capsule under its overhang, never into the face.
+const EAST_FLAT_LAND_X := 8100.0
+const EAST_FLAT_STAND_Y := 484.0
+# A mid-crossing read past this line is a genuine fall — every stand in
+# the crossing rests at 484 or above (the capsule bottom never dips
+# under the ground's top), so 520 is 20 px of honest clearance.
+const CROSSING_FALL_Y := 520.0
+# The flyer's clear window: y at or under 380 is the lane's west-high
+# stretch, 1.67 s before the dip re-enters the walker's head band (y
+# 415) — the crossing leaves the lane's reach in ~0.85 s, half the
+# window, so the whole crossing rides the clear stretch.
+const FLYER_CLEAR_Y := 380.0
+# The completion corridor the (i) audit must find gap-free.
+const COMPLETION_WEST := 8270.0
+const COMPLETION_EAST := 8400.0
 
 var _failures := 0
+var _died := 0
 
 
 func _initialize() -> void:
@@ -287,6 +328,203 @@ func _run() -> void:
 		)
 	)
 
+	# --- The level section (f)–(i): the synthetic shapes above prove
+	# the system; the real level proves the world. The synthetic scene
+	# comes down first (its player would be a second player-group body
+	# in the hazard polls), then level_01 loads with its own — the
+	# teleports beyond the live gate are the round-3 precedent.
+	strip_west.queue_free()
+	strip_east.queue_free()
+	hill.queue_free()
+	player.queue_free()
+	await physics_frame
+
+	var level: Node2D = load("res://scenes/levels/level_01.tscn").instantiate()
+	root.add_child(level)
+	await physics_frame
+	await physics_frame
+
+	var gs: Node = root.get_node("GameState")
+	gs.player_died.connect(_on_player_died)
+	var lumi: CharacterBody2D = level.get_node("Spawn/Player")
+
+	# (f) The real Gap A: touch Checkpoint10 (teleported onto its
+	# trigger circle), then drop into the mouth — the fall costs one
+	# heart and returns Lumi to the lantern's marker, not the spawn.
+	await _settle(lumi, CHECKPOINT_TOUCH)
+	await physics_frame
+	await physics_frame
+	var lantern: Area2D = level.get_node("Checkpoint10")
+	var lit: bool = lantern.is_lit
+	lumi.global_position = Vector2(LEVEL_GAP_A_MID, DEEP_DROP_Y)
+	lumi.velocity = Vector2.ZERO
+	var fell_alive := false
+	guard = 0
+	while guard < 120:
+		await physics_frame
+		guard += 1
+		if gs.hearts == 2 and not lumi.is_dead:
+			fell_alive = true
+			break
+	await physics_frame
+	_check(
+		(
+			lit
+			and fell_alive
+			and not lumi.is_dead
+			and lumi.global_position.distance_to(CHECKPOINT_MARKER) < 1.0
+		),
+		(
+			"(f) the Gap A fall costs one heart and respawns at the Checkpoint10 marker (hearts %d, at %s)"
+			% [gs.hearts, str(lumi.global_position)]
+		)
+	)
+
+	# (g) The 0-hearts pit death: spend one heart on the meadow's
+	# bramble patch, then fall into Gap A with one left — the existing
+	# death cinematic fires (fade out, move, hearts restored, fade in,
+	# revive at the lantern's marker), the same code path as the
+	# edge-fall death, never yet pinned east of the gauntlet.
+	lumi.global_position = BRAMBLE_SPEND
+	lumi.velocity = Vector2.ZERO
+	var spent := false
+	guard = 0
+	while guard < 90:
+		await physics_frame
+		guard += 1
+		if gs.hearts == 1:
+			spent = true
+			break
+	lumi.global_position = Vector2(LEVEL_GAP_A_MID, DEEP_DROP_Y)
+	lumi.velocity = Vector2.ZERO
+	var died := false
+	guard = 0
+	while guard < 150:
+		await physics_frame
+		guard += 1
+		if _died >= 1:
+			died = true
+			break
+	var revived := false
+	guard = 0
+	while guard < 240:
+		await physics_frame
+		guard += 1
+		if (
+			not lumi.is_dead
+			and gs.hearts == 3
+			and lumi.global_position.distance_to(CHECKPOINT_MARKER) < 1.0
+		):
+			revived = true
+			break
+	_check(
+		spent and died and revived and _died == 1,
+		(
+			"(g) the 0-hearts pit death runs the death cinematic (revived at %s, hearts %d)"
+			% [str(lumi.global_position), gs.hearts]
+		)
+	)
+
+	# (h) The Gap B bridge crossing: settle on the flat between the
+	# gaps, wait out the flyer's lane for the clear window (the (g)
+	# death re-phased it from zero, so the wait is frame-exact), then
+	# jump east onto the leaf ledge — the one-way bridge over the mouth
+	# — and walk off its east end down onto the east flat: on the ledge
+	# at its stand line, off it onto the flat, never into the pit, never
+	# touched (the spitter's lobs arc over the flat's stand into the
+	# mouth below, the flyer rides its clear stretch).
+	await _settle(lumi, BRIDGE_SETTLE)
+	var flyer: Node2D = level.get_node("Flyer1")
+	guard = 0
+	while guard < 260:
+		await physics_frame
+		guard += 1
+		if flyer.global_position.y <= FLYER_CLEAR_Y:
+			break
+	Input.action_press("jump")
+	Input.action_press("move_right")
+	var ledge_floor := false
+	var ledge_y := 0.0
+	var ledge_x := 0.0
+	guard = 0
+	while guard < 70:
+		await physics_frame
+		guard += 1
+		if lumi.global_position.y > CROSSING_FALL_Y:
+			break
+		if lumi.is_on_floor() and lumi.global_position.y < LEDGE_TOP - 8.0:
+			ledge_floor = true
+			ledge_y = lumi.global_position.y
+			ledge_x = lumi.global_position.x
+			break
+	Input.action_release("jump")
+	var east_floor := false
+	var east_x := 0.0
+	var east_y := 0.0
+	guard = 0
+	while guard < 90:
+		await physics_frame
+		guard += 1
+		if lumi.is_on_floor() and lumi.global_position.y > LEDGE_TOP - 8.0:
+			east_floor = true
+			east_x = lumi.global_position.x
+			east_y = lumi.global_position.y
+			break
+	Input.action_release("move_right")
+	_check(
+		(
+			ledge_floor
+			and absf(ledge_y - (LEDGE_TOP - 16.0)) <= 3.0
+			and ledge_x >= LEDGE_WEST
+			and ledge_x <= LEDGE_EAST
+			and east_floor
+			and absf(east_y - EAST_FLAT_STAND_Y) <= 3.0
+			and east_x >= EAST_FLAT_LAND_X
+			and gs.hearts == 3
+			and not lumi.is_dead
+		),
+		(
+			"(h) the Gap B bridge crossing rides the ledge (stand x %.1f, y %.1f) and dismounts onto the east flat (x %.1f) with all hearts"
+			% [ledge_x, ledge_y, east_x]
+		)
+	)
+
+	# (i) The gap audit: the level's TerrainProfile carries exactly the
+	# hollow's pair, every west edge at 7760 or east (no gap in any
+	# pinned corridor — they all live west of the hollow), none
+	# touching the completion corridor, and EastGround3's own gap
+	# declarations agree with the profile — the collision and the
+	# dressing seam can never disagree.
+	var profile: TerrainProfile = level.get_node("TerrainProfile")
+	var level_gaps: Array[Vector2] = profile.gaps
+	var wests_ok := true
+	var corridor_ok := true
+	for i in range(level_gaps.size()):
+		if level_gaps[i].x < LEVEL_GAP_A_WEST:
+			wests_ok = false
+		if level_gaps[i].x < COMPLETION_EAST and level_gaps[i].y > COMPLETION_WEST:
+			corridor_ok = false
+	var east3: StaticBody2D = level.get_node("EastGround3")
+	var hill_gaps: Array[Vector2] = east3.gaps
+	var hills_match := hill_gaps.size() == level_gaps.size()
+	for i in range(hill_gaps.size()):
+		var world_gap := Vector2(
+			east3.global_position.x + hill_gaps[i].x, east3.global_position.x + hill_gaps[i].y
+		)
+		if i >= level_gaps.size() or not world_gap.is_equal_approx(level_gaps[i]):
+			hills_match = false
+	_check(
+		(
+			level_gaps.size() == 2
+			and wests_ok
+			and corridor_ok
+			and hills_match
+			and profile.is_gap(LEVEL_GAP_A_MID)
+			and not profile.is_gap(8300.0)
+		),
+		"(i) the level's gaps are the hollow's pair alone — wests at or past 7760, the completion corridor clear, the hill agrees"
+	)
+
 	if _failures == 0:
 		print("PITS PASS")
 		quit(0)
@@ -377,8 +615,11 @@ func _walk_off(player: CharacterBody2D, action: StringName) -> Dictionary:
 
 func _settle(player: CharacterBody2D, pos: Vector2) -> void:
 	# Reposition, zero out, release every held action, and wait for the
-	# floor — every start here is a ground start.
-	player.position = pos
+	# floor — every start here is a ground start. global_position: the
+	# level's player is the Spawn marker's child (the marker sits at
+	# (150, 484), so a local write would land 150 east and 484 south of
+	# the intent — the teleport idiom every level suite uses).
+	player.global_position = pos
 	player.velocity = Vector2.ZERO
 	Input.action_release("move_left")
 	Input.action_release("move_right")
@@ -397,3 +638,7 @@ func _check(ok: bool, msg: String) -> void:
 		_failures += 1
 		push_error("FAILED - " + msg)
 		print("FAILED - " + msg)
+
+
+func _on_player_died() -> void:
+	_died += 1

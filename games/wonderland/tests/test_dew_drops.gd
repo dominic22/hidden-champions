@@ -175,7 +175,12 @@ func _run() -> void:
 	# (f) Death keeps the tally and never regrows the picked drop: a
 	# kill runs the level's own revive flow (fade → respawn → full
 	# hearts → revive) — the counter stands, the picked drop stays
-	# gone, the high unpicked drop stays put.
+	# gone, the high unpicked drop stays put. The regrowth read is the
+	# scoped before/after group count, not a global constant: the live
+	# level carries its own placed trails (the zone-13 dew, the west
+	# trails), all far from this kill and none of the death flow's
+	# business — what must hold is that the count did not GROW across
+	# the death.
 	var level: Node2D = main.get_node("Level01")
 	var dew_a := _place_on(level, main_player.global_position + Vector2(0.0, -5.0))
 	dew_a.name = "DewA"
@@ -183,6 +188,7 @@ func _run() -> void:
 	dew_b.name = "DewB"
 	var dew_a_picked: bool = await _await_pickup(dew_a, 30)
 	var tally_death: int = _gs.dew_drops
+	var dew_group_before: int = get_nodes_in_group("dew").size()
 	_gs.lose_heart()
 	_gs.lose_heart()
 	_gs.lose_heart()
@@ -192,6 +198,7 @@ func _run() -> void:
 		if not main_player.is_dead and _gs.hearts == 3:
 			revived = true
 			break
+	var dew_group_after: int = get_nodes_in_group("dew").size()
 	_check(
 		(
 			dew_a_picked
@@ -200,11 +207,11 @@ func _run() -> void:
 			and _gs.dew_drops == 1
 			and level.get_node_or_null("DewA") == null
 			and level.get_node_or_null("DewB") != null
-			and get_nodes_in_group("dew").size() == 1
+			and dew_group_after == dew_group_before
 		),
 		(
-			"(f) death keeps the tally and never regrows the picked drop (tally %d, revived %s, dew group %d)"
-			% [_gs.dew_drops, revived, get_nodes_in_group("dew").size()]
+			"(f) death keeps the tally and never regrows the picked drop (tally %d, revived %s, dew group %d before / %d after)"
+			% [_gs.dew_drops, revived, dew_group_before, dew_group_after]
 		)
 	)
 	# The death signal locks every player by design (the game runs one);

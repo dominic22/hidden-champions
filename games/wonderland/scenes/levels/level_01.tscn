@@ -30,6 +30,12 @@
 [ext_resource type="Script" path="res://scripts/terrain_profile.gd" id="28_profile"]
 [ext_resource type="PackedScene" path="res://scenes/props/bounce_flower.tscn" id="29_bounce"]
 [ext_resource type="PackedScene" path="res://scenes/props/grab_vine.tscn" id="30_vine"]
+[ext_resource type="PackedScene" path="res://scenes/platforms/leaf_ledge.tscn" id="31_ledge"]
+[ext_resource type="PackedScene" path="res://scenes/critters/hopper.tscn" id="32_hopper"]
+[ext_resource type="PackedScene" path="res://scenes/critters/flyer.tscn" id="33_flyer"]
+[ext_resource type="PackedScene" path="res://scenes/hazards/spitter_plant.tscn" id="34_spitter"]
+[ext_resource type="PackedScene" path="res://scenes/props/cracked_wall.tscn" id="35_wall"]
+[ext_resource type="Script" path="res://scripts/dew_trail.gd" id="36_dew"]
 
 [sub_resource type="RectangleShape2D" id="Rect_ground"]
 size = Vector2(3200, 120)
@@ -51,6 +57,9 @@ size = Vector2(140, 30)
 
 [sub_resource type="RectangleShape2D" id="Rect_perch"]
 size = Vector2(140, 20)
+
+[sub_resource type="RectangleShape2D" id="Rect_shelf"]
+size = Vector2(110, 20)
 
 [node name="Level" type="Node2D" unique_id=321638074]
 script = ExtResource("1_level")
@@ -152,9 +161,17 @@ profile = PackedVector2Array(0, 0, 110, -70, 130, -70, 290, 0)
 chute_spans = Array[Vector2]([Vector2(130, 290)])
 base_depth = 60.0
 
+[node name="EastGround3" type="StaticBody2D" parent="."]
+position = Vector2(7620, 500)
+script = ExtResource("27_hill")
+profile = PackedVector2Array(0, 0, 140, 0, 210, 0, 330, 0, 460, 0, 780, 0)
+gaps = Array[Vector2]([Vector2(140, 210), Vector2(330, 460)])
+base_depth = 60.0
+
 [node name="TerrainProfile" type="Node2D" parent="."]
 script = ExtResource("28_profile")
-points = PackedVector2Array(-100, 500, 1445, 500, 1530, 476, 1615, 500, 3100, 500, 5900, 500, 6040, 500, 6180, 472, 6320, 506, 6400, 506, 6640, 500, 7080, 500, 7180, 500, 7290, 430, 7310, 430, 7470, 500, 7620, 500)
+points = PackedVector2Array(-100, 500, 1445, 500, 1530, 476, 1615, 500, 3100, 500, 5900, 500, 6040, 500, 6180, 472, 6320, 506, 6400, 506, 6640, 500, 7080, 500, 7180, 500, 7290, 430, 7310, 430, 7470, 500, 7620, 500, 7760, 500, 7830, 500, 7950, 500, 8080, 500, 8400, 500)
+gaps = Array[Vector2]([Vector2(7760, 7830), Vector2(7950, 8080)])
 
 [node name="AmbientTrees" type="Node2D" parent="."]
 position = Vector2(0, 500)
@@ -436,3 +453,72 @@ position = Vector2(7110, 470)
 
 [node name="Record12" parent="." instance=ExtResource("4_vinyl")]
 position = Vector2(7445, 460)
+
+[node name="Checkpoint10" parent="." instance=ExtResource("16_checkpoint")]
+position = Vector2(7645, 470)
+
+[node name="Hopper1" parent="." instance=ExtResource("32_hopper")]
+position = Vector2(7712, 488)
+hop_half = 22.0
+
+[node name="DewTrailGapA" type="Node2D" parent="."]
+position = Vector2(7760, 462)
+script = ExtResource("36_dew")
+drop_count = 4
+end = Vector2(70, 0)
+arc = true
+apex_lift = 22.0
+
+[node name="Spitter1" parent="." instance=ExtResource("34_spitter")]
+position = Vector2(7890, 488)
+trigger_band = 110.0
+
+[node name="LeafLedge1" parent="." instance=ExtResource("31_ledge")]
+position = Vector2(8025, 461)
+size = Vector2(70, 12)
+
+[node name="Flyer1" parent="." instance=ExtResource("33_flyer")]
+position = Vector2(8015, 405)
+amplitude = Vector2(55, 30)
+period = 4.2
+
+[node name="Record13" parent="." instance=ExtResource("4_vinyl")]
+position = Vector2(8035, 415)
+
+[node name="DewTrailLedge" type="Node2D" parent="."]
+position = Vector2(7995, 433)
+script = ExtResource("36_dew")
+drop_count = 4
+end = Vector2(60, 0)
+
+[node name="Checkpoint11" parent="." instance=ExtResource("16_checkpoint")]
+position = Vector2(8125, 470)
+
+[node name="StoneShelf" type="StaticBody2D" parent="."]
+position = Vector2(8190, 450)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StoneShelf"]
+shape = SubResource("Rect_shelf")
+
+[node name="TerrainVisual" type="Node2D" parent="StoneShelf"]
+script = ExtResource("2_terrain")
+size = Vector2(110, 20)
+
+[node name="CrackedWall1" parent="." instance=ExtResource("35_wall")]
+position = Vector2(8190, 400)
+size = Vector2(20, 80)
+
+[node name="DewHoard13a" type="Node2D" parent="."]
+position = Vector2(8203, 428)
+script = ExtResource("36_dew")
+drop_count = 3
+end = Vector2(42, 0)
+
+[node name="DewHoard13b" type="Node2D" parent="."]
+position = Vector2(8203, 410)
+script = ExtResource("36_dew")
+drop_count = 3
+end = Vector2(42, 0)
+
+[node name="StrengthFlower13" parent="." instance=ExtResource("5_wonder")]
+position = Vector2(8255, 464)

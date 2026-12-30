@@ -305,12 +305,14 @@ Maps to README "Vertical slice".
     with it and round-3's on-the-ledge gauntlet finale is superseded — the
     chute run is the new finale, recorded in the design doc the way round 3
     recorded the Perch's removal.
-  - Acceptance: new `tests/test_hill_country.gd` PASS (8 ok — the gauntlet
+  - Acceptance: new `tests/test_hill_country.gd` PASS (12 ok — the gauntlet
     exit, the chutes, both flowers, the vine catch, the record sweeps, the
-    on-the-flat completion); `test_gauntlet` (d) genuinely rewrites (the
-    sprint EXITS east, no completion); `test_completion` /
-    `test_completion_trigger` / `test_level_flow` re-pin at the new bounds.
-- [x] **Round-6 pits & gaps** · owner: senior game developer · status: in-progress
+    Gap A walk-off, the spitter band, the flyer trace, the corridor audit;
+    the (m) run-out finale joins at the gate-move task); `test_gauntlet` (d)
+    genuinely rewrites (the sprint EXITS east, no completion);
+    `test_completion` / `test_completion_trigger` / `test_level_flow` re-pin
+    at the new bounds.
+- [x] **Round-6 pits & gaps** · owner: senior game developer · status: done
   - Scope: the ground gains real fall-down holes — `TerrainProfile` grows gap
     rows that end a ground strip, `hill_terrain.gd` splits the one continuous
     polygon into span-separated shapes, and the terrain paint grows pit-wall
@@ -322,7 +324,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_pits.gd` PASS (the gap edge walk-off, the
     fall's heart + lantern respawn, the bridge crossing, no pinned corridor
     broken), run 3×; `test_hills` / `test_traversal` stay green.
-- [ ] **Round-6 one-way leaf ledges** · owner: senior game developer · status: in-progress
+- [ ] **Round-6 one-way leaf ledges** · owner: senior game developer · status: done
   - Scope: jump-through from below, land from above — new
     `scenes/platforms/leaf_ledge.tscn` (StaticBody2D, `one_way_collision`,
     the grove platforms' painterly style with a leaf-lip edge) for vertical
@@ -333,7 +335,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_one_way.gd` PASS (pass-through from below,
     stand on top, drop-through via Down+Jump, side pass-through), run 3×;
     `test_player_movement` stays 5 ok.
-- [ ] **Round-6 hopper critter** · owner: senior game developer · status: in-progress
+- [ ] **Round-6 hopper critter** · owner: senior game developer · status: done
   - Scope: the second ground critter — a phase-locked hop-pause-hops cycle
     (absolute-phase, the moving-platform pattern; no per-frame randomness),
     readable wind-up squash before each hop; both kill verbs preserved
@@ -342,7 +344,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_hopper.gd` PASS (the hop cycle's
     determinism, stomp kill with bounce, fireball kill, contact damage,
     no pinned corridor broken), run 3×.
-- [ ] **Round-6 flyer critter** · owner: senior game developer · status: in-progress
+- [ ] **Round-6 flyer critter** · owner: senior game developer · status: done
   - Scope: the vertical-lane threat — a critter on a phase-locked sine flight
     path (the absolute-phase idiom, deterministic bounds and period, never
     overlapping a pinned settle zone or the jump bands the gates rely on);
@@ -351,7 +353,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_flyer.gd` PASS (the flight path's
     determinism, stomp kill at the dip, fireball kill, contact damage),
     run 3×.
-- [ ] **Round-6 spitter plant** · owner: senior game developer · status: in-progress
+- [ ] **Round-6 spitter plant** · owner: senior game developer · status: done
   - Scope: the stationary threat — a bulb plant that lobs spore shots, only
     while the player is inside its trigger band (proximity-gated, no
     countdown clock; the wind-up squash → lob → settle cycle is
@@ -361,7 +363,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_spitter.gd` PASS (the trigger band gate, the
     wind-up telegraph, the lob arc, shot contact damage, stomp kill,
     fireball kill), run 3×.
-- [ ] **Round-6 cracked walls — Strength's punch** · owner: senior game developer · status: in-progress
+- [ ] **Round-6 cracked walls — Strength's punch** · owner: senior game developer · status: done
   - Scope: the README's unbuilt Strength promise — new
     `scenes/props/cracked_wall.tscn` (StaticBody2D blocking optional side
     routes and record nooks, never the main path), breaks only while
