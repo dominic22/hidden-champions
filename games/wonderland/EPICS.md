@@ -361,7 +361,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_spitter.gd` PASS (the trigger band gate, the
     wind-up telegraph, the lob arc, shot contact damage, stomp kill,
     fireball kill), run 3×.
-- [ ] **Round-6 cracked walls — Strength's punch** · owner: senior game developer · status: todo
+- [ ] **Round-6 cracked walls — Strength's punch** · owner: senior game developer · status: in-progress
   - Scope: the README's unbuilt Strength promise — new
     `scenes/props/cracked_wall.tscn` (StaticBody2D blocking optional side
     routes and record nooks, never the main path), breaks only while
