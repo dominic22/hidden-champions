@@ -9,6 +9,11 @@ extends Node2D
 ## plus a real profile — is painted as one continuous ribbon, the same
 ## strip, earth and lip language bent along the profile, with moss
 ## cascades on steep flanks and the slick chute read along the fall line.
+## Round 6 carves pits: a hill with `gaps` paints ONE ribbon per
+## sub-span (never across a gap mouth — paint ≡ collision), the grass
+## drape hanging over the gap lips (the overhang idiom), and the 90°
+## lip faces get the saturated flank treatment plus EARTH_SHADOW depth
+## strata below them (plan-gate Q7, resolved in-language).
 ## Every flat user answers the gate null and keeps this script's exact
 ## established look.
 
@@ -36,6 +41,8 @@ const CREST_RAMP_FULL := 16.0  # convex crowns, staying on past it
 const CURV_CREST := 0.006  # convex (skyline-tuft) curvature threshold
 const CURV_VALLEY := -0.006  # concave (sheltered-tuft) threshold
 const VALLEY_CURV_MAX := 0.012  # the valley shade pool's full-strength dip
+const PIT_STRATA := 4  # EARTH_SHADOW depth strata below a gap lip
+const PIT_WALL_STONE_H := 14.0  # the first wall stone's depth below the lip
 const RUN_STEP := RUN_LEN - RUN_OVERLAP  # run cadence along the surface
 const RUN_HALF := RUN_LEN * 0.5
 const ROW_H := 64.0  # texture slice height (the strip + one earth row)
@@ -72,7 +79,9 @@ class RibbonSample:
 
 ## The hill as one continuous surface — both paint modes render from
 ## this one model, so the painted strip and the code fallback read as
-## twins on the same hill (design §2.2).
+## twins on the same hill (design §2.2). Round 6 splits a gapped hill
+## into one ribbon per sub-span; each answers its own feet, bury line
+## and lip flags (design round-6 decision 1).
 class SlopeRibbon:
 	var samples: Array[RibbonSample] = []
 	var anchor_x := 0.0  # the parent's world x
@@ -81,6 +90,8 @@ class SlopeRibbon:
 	var bottom := 0.0  # lowest top + base_depth — the bury line
 	var total := 0.0  # the ribbon's arc length
 	var phase := 0.0  # the west foot's world-x phase
+	var west_lip := false  # a gap abuts the west end — the 90° pit face
+	var east_lip := false  # a gap abuts the east end — the 90° pit face
 
 
 @export var size := Vector2(200.0, 40.0)
@@ -212,79 +223,92 @@ func _slope_parent() -> Node2D:
 
 
 func _draw_slope() -> void:
-	# The slope paint (design §3): the ribbon first, then either paint
-	# mode from the same model — rotated strip runs when the user's PNGs
-	# are in, the code-drawn ribbon otherwise. Fully static, no redraws.
-	var ribbon := _build_ribbon(_slope)
-	if ribbon == null:
+	# The slope paint (design §3 + round-6 decision 1): one ribbon per
+	# sub-span first, then either paint mode from the same model —
+	# rotated strip runs when the user's PNGs are in, the code-drawn
+	# ribbon otherwise. A hill without gaps answers exactly one ribbon,
+	# the round-5 look unchanged. Fully static, no redraws.
+	var ribbons := _build_ribbons(_slope)
+	if ribbons.is_empty():
 		return
-	if _ensure_textures():
-		_draw_slope_painted(ribbon)
-	else:
-		_draw_slope_code(ribbon)
-
-
-func _build_ribbon(parent: Node2D) -> SlopeRibbon:
-	# The parent's own profile resampled every SLOPE_STEP px — the same
-	# smoothstep sampler the collision body uses, so paint ≡ collision
-	# by construction — then tangent, normal, angle, fall line,
-	# curvature and arc length per station (design §2.2).
-	var tops := parent.call("top_samples", SLOPE_STEP) as PackedVector2Array
-	if tops == null or tops.size() < 2:
-		return null
-	var ribbon := SlopeRibbon.new()
-	ribbon.west = tops[0].x
-	ribbon.east = tops[tops.size() - 1].x
-	if ribbon.east <= ribbon.west:
-		return null
-	ribbon.anchor_x = parent.global_position.x
-	ribbon.phase = (ribbon.anchor_x + ribbon.west) * PHASE_X
-	var samples: Array[RibbonSample] = []
-	for i in range(tops.size()):
-		var s := RibbonSample.new()
-		s.pos = tops[i]
-		s.world_x = ribbon.anchor_x + tops[i].x
-		samples.append(s)
-	var last_i := samples.size() - 1
-	for i in range(samples.size()):
-		# Clamped one-sided tangents at the feet, so a chute face's ends
-		# never flatten — the same edge handling the mockup's ribbon uses.
-		var a: RibbonSample = samples[maxi(0, i - 1)]
-		var b: RibbonSample = samples[mini(last_i, i + 1)]
-		var s: RibbonSample = samples[i]
-		var t := b.pos - a.pos
-		t = t.normalized() if t.length() > 0.000001 else Vector2.RIGHT
-		s.tangent = t
-		s.normal = Vector2(t.y, -t.x)
-		s.angle = atan2(t.y, t.x)
-		s.steep = rad_to_deg(absf(s.angle))
-		if t.y > 0.000001:
-			s.fall = t
-		elif t.y < -0.000001:
-			s.fall = -t
+	var painted := _ensure_textures()
+	for ribbon in ribbons:
+		if painted:
+			_draw_slope_painted(ribbon)
 		else:
-			s.fall = Vector2.DOWN
-		s.chute = bool(parent.call("is_chute", s.world_x))
-	for i in range(samples.size()):
-		# Curvature: the angle change across ±2 stations (+ crest, - valley).
-		var a0: RibbonSample = samples[maxi(0, i - 2)]
-		var a2: RibbonSample = samples[mini(last_i, i + 2)]
-		samples[i].curv = a2.angle - a0.angle
-	var acc := 0.0
-	samples[0].arc = 0.0
-	for i in range(1, samples.size()):
-		acc += samples[i].pos.distance_to(samples[i - 1].pos)
-		samples[i].arc = acc
-	ribbon.total = acc
-	var lowest := -INF
-	for s in samples:
-		lowest = maxf(lowest, s.pos.y)
-	var base_depth := 60.0
-	if "base_depth" in parent:
-		base_depth = float(parent.get("base_depth"))
-	ribbon.bottom = lowest + base_depth
-	ribbon.samples = samples
-	return ribbon
+			_draw_slope_code(ribbon)
+
+
+func _build_ribbons(parent: Node2D) -> Array[SlopeRibbon]:
+	# One ribbon per sub-span: the parent's top_spans seam answers each
+	# sub-span's sample run, and each run becomes its own ribbon — the
+	# same per-station model as round 5 (tangent, normal, fall line,
+	# curvature, arc length), but per sub-span, so no ribbon is ever
+	# built across a gap mouth: paint ≡ collision by construction. An
+	# end with a gap just outside it (the parent's is_gap) is a lip —
+	# the pit-wall treatment's flag; a foot keeps the drape.
+	var ribbons: Array[SlopeRibbon] = []
+	var runs: Array = parent.call("top_spans", SLOPE_STEP)
+	for run in runs:
+		var tops := run as PackedVector2Array
+		if tops == null or tops.size() < 2:
+			continue
+		var ribbon := SlopeRibbon.new()
+		ribbon.west = tops[0].x
+		ribbon.east = tops[tops.size() - 1].x
+		if ribbon.east <= ribbon.west:
+			continue
+		ribbon.anchor_x = parent.global_position.x
+		ribbon.phase = (ribbon.anchor_x + ribbon.west) * PHASE_X
+		var samples: Array[RibbonSample] = []
+		for i in range(tops.size()):
+			var s := RibbonSample.new()
+			s.pos = tops[i]
+			s.world_x = ribbon.anchor_x + tops[i].x
+			samples.append(s)
+		var last_i := samples.size() - 1
+		for i in range(samples.size()):
+			# Clamped one-sided tangents at the feet, so a chute face's ends
+			# never flatten — the same edge handling the mockup's ribbon uses.
+			var a: RibbonSample = samples[maxi(0, i - 1)]
+			var b: RibbonSample = samples[mini(last_i, i + 1)]
+			var s: RibbonSample = samples[i]
+			var t := b.pos - a.pos
+			t = t.normalized() if t.length() > 0.000001 else Vector2.RIGHT
+			s.tangent = t
+			s.normal = Vector2(t.y, -t.x)
+			s.angle = atan2(t.y, t.x)
+			s.steep = rad_to_deg(absf(s.angle))
+			if t.y > 0.000001:
+				s.fall = t
+			elif t.y < -0.000001:
+				s.fall = -t
+			else:
+				s.fall = Vector2.DOWN
+			s.chute = bool(parent.call("is_chute", s.world_x))
+		for i in range(samples.size()):
+			# Curvature: the angle change across ±2 stations (+ crest, - valley).
+			var a0: RibbonSample = samples[maxi(0, i - 2)]
+			var a2: RibbonSample = samples[mini(last_i, i + 2)]
+			samples[i].curv = a2.angle - a0.angle
+		var acc := 0.0
+		samples[0].arc = 0.0
+		for i in range(1, samples.size()):
+			acc += samples[i].pos.distance_to(samples[i - 1].pos)
+			samples[i].arc = acc
+		ribbon.total = acc
+		var lowest := -INF
+		for s in samples:
+			lowest = maxf(lowest, s.pos.y)
+		var base_depth := 60.0
+		if "base_depth" in parent:
+			base_depth = float(parent.get("base_depth"))
+		ribbon.bottom = lowest + base_depth
+		ribbon.samples = samples
+		ribbon.west_lip = bool(parent.call("is_gap", ribbon.anchor_x + ribbon.west - 0.5))
+		ribbon.east_lip = bool(parent.call("is_gap", ribbon.anchor_x + ribbon.east + 0.5))
+		ribbons.append(ribbon)
+	return ribbons
 
 
 func _arc_point(ribbon: SlopeRibbon, a: float) -> RibbonSample:
@@ -339,12 +363,35 @@ func _run_slots(ribbon: SlopeRibbon) -> Array[RibbonSample]:
 	# covers c ± RUN_HALF): keep adding runs while a run's start sits
 	# before the needed coverage end, so the last run overshoots past
 	# the foot extension and drapes over the flat neighbour's strip.
+	# The grass strip walk: at a gap lip the FOOT_EXTEND drape hangs
+	# over the mouth deliberately — the grass-overhang idiom (round-6
+	# decision 1). The earth walk is _earth_runs, which stops at lips.
 	var slots: Array[RibbonSample] = []
 	var c := -FOOT_EXTEND + RUN_HALF
 	while c - RUN_HALF < ribbon.total + FOOT_EXTEND:
 		slots.append(_arc_point(ribbon, c))
 		c += RUN_STEP
 	return slots
+
+
+func _earth_runs(ribbon: SlopeRibbon) -> Array:
+	# The earth rows' run walk: the same RUN_STEP cadence, but a gap lip
+	# is a hard stop — each run's slice crops to the mouth's edge so no
+	# earth curtains over the pit (the open mouth is the point of a
+	# gap). A foot keeps the FOOT_EXTEND over-bury exactly as round 5.
+	# Answers [sample, left_crop, right_crop] triples, the crops in
+	# run-local px along the tangent.
+	var out: Array = []
+	var west_limit := 0.0 if ribbon.west_lip else -FOOT_EXTEND
+	var east_limit := ribbon.total if ribbon.east_lip else ribbon.total + FOOT_EXTEND
+	var c := west_limit + RUN_HALF
+	while c - RUN_HALF < east_limit:
+		var left := maxf(0.0, west_limit - (c - RUN_HALF)) if ribbon.west_lip else 0.0
+		var right := maxf(0.0, (c + RUN_HALF) - east_limit) if ribbon.east_lip else 0.0
+		if RUN_LEN - left - right > 0.5:
+			out.append([_arc_point(ribbon, c), left, right])
+		c += RUN_STEP
+	return out
 
 
 func _lip_eff(s: RibbonSample) -> float:
@@ -377,21 +424,27 @@ func _draw_slope_painted(ribbon: SlopeRibbon) -> void:
 	# exactly as the flat strip overhangs a platform edge. No engine-
 	# drawn stones or tufts here: the baked tile pebbles and blades
 	# carry them; the garnish alone rides on top.
-	for run in _run_slots(ribbon):
+	for triple in _earth_runs(ribbon):
 		# Earth rows step ROW_STEP down the normal, the first tucked +2
 		# above the profile under the strip's buried bottom, over-buried
-		# one row past the body bottom — never a bare tile edge.
+		# one row past the body bottom — never a bare tile edge. At a
+		# gap lip the slice crops flush to the mouth (round-6 decision 1):
+		# the earth ends at the pit wall, never curtains the opening.
+		var run: RibbonSample = triple[0]
+		var left_crop: float = triple[1]
+		var right_crop: float = triple[2]
+		var slice_w := RUN_LEN - left_crop - right_crop
 		var rows := ceili((ribbon.bottom - run.pos.y + 2.0 + ROW_TUCK) / ROW_STEP)
 		for r in range(rows):
 			var off := 2.0 - ROW_STEP * float(r)
 			draw_set_transform(run.pos + run.normal * off, run.angle, Vector2.ONE)
 			draw_texture_rect_region(
 				_earth,
-				Rect2(-RUN_HALF, 0.0, RUN_LEN, ROW_H),
+				Rect2(-RUN_HALF + left_crop, 0.0, slice_w, ROW_H),
 				Rect2(
-					posmod(run.world_x * 0.7, SRC_WRAP_X),
+					posmod(run.world_x * 0.7, SRC_WRAP_X) + left_crop,
 					posmod(float(r) * ROW_H, EARTH_TILE_H),
-					RUN_LEN,
+					slice_w,
 					ROW_H
 				)
 			)
@@ -403,6 +456,7 @@ func _draw_slope_painted(ribbon: SlopeRibbon) -> void:
 			Rect2(posmod(run.world_x * 0.7 + 211.0, SRC_WRAP_X), 0.0, RUN_LEN, ROW_H)
 		)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_pit_walls(ribbon, true)
 	_draw_slope_garnish(ribbon, true)
 
 
@@ -430,6 +484,10 @@ func _draw_slope_code(ribbon: SlopeRibbon) -> void:
 		poly.append(Vector2(ribbon.east, ribbon.bottom))
 		poly.append(Vector2(ribbon.west, ribbon.bottom))
 		draw_colored_polygon(poly, Color(EARTH_DEEP, float(wash[1])))
+
+	# 2b · the 90° faces a gap carves: the saturated flank treatment plus
+	# EARTH_SHADOW depth strata below the lips (round-6 decision 1).
+	_draw_pit_walls(ribbon, false)
 
 	# 3 · moss: today's round patches below the flank band; chute faces
 	# are worn smooth and skip them.
@@ -507,6 +565,88 @@ func _draw_slope_code(ribbon: SlopeRibbon) -> void:
 			Color(EARTH_SHADOW, alpha),
 			2.0
 		)
+
+
+func _draw_pit_walls(ribbon: SlopeRibbon, painted: bool) -> void:
+	# The pit walls (round-6 decision 1, plan-gate Q7): a sub-span's end
+	# that faces a gap is a 90° earth face from the lip down to the bury
+	# line. It gets the established flank treatment saturated — the moss
+	# cascades and worn flank stones of the steep faces at full strength,
+	# running straight down the fall line — plus EARTH_SHADOW depth
+	# strata stepping down below the lip, each deeper band darker: the
+	# pit reads as carved depth, within the same terrain language. Every
+	# phase is position-locked to the wall's world x — no randomness.
+	if not ribbon.west_lip and not ribbon.east_lip:
+		return
+	var k_a := 0.7 if painted else 1.0
+	var cascade_a := 0.22 if painted else 0.30
+	var ends: Array = []
+	if ribbon.west_lip:
+		ends.append([true, ribbon.samples[0]])
+	if ribbon.east_lip:
+		ends.append([false, ribbon.samples[ribbon.samples.size() - 1]])
+	for end in ends:
+		var is_west: bool = end[0]
+		var s: RibbonSample = end[1]
+		var wall_x := s.pos.x
+		var depth := ribbon.bottom - s.pos.y
+		if depth <= 2.0:
+			continue
+		var into := 1.0 if is_west else -1.0  # the direction into the sub-span
+		# Depth strata: EARTH_SHADOW bands hugging the wall face, each
+		# step deeper and darker, reaching a hash-varied depth into the
+		# wall — the visible geology of the cut.
+		for j in range(PIT_STRATA):
+			var y0 := s.pos.y + depth * float(j) / PIT_STRATA
+			var reach := 7.0 + _hash(s.world_x + float(j) * 3.3) * 13.0
+			var a := (0.16 + 0.30 * float(j + 1) / PIT_STRATA) * k_a
+			draw_rect(
+				Rect2(
+					Vector2(wall_x + (0.0 if is_west else -reach), y0),
+					Vector2(reach, depth / PIT_STRATA)
+				),
+				Color(EARTH_SHADOW, a)
+			)
+		# The saturated flank treatment: moss cascades at the flank
+		# cadence straight down the fall line, outer SAGE_GREEN always,
+		# the SAGE_DEEP core code-mode only — the same pair the steep
+		# faces wear, unscaled.
+		var y := s.pos.y + 6.0
+		var k := 0
+		while y < ribbon.bottom - 4.0:
+			var cascade_len := 12.0 + _hash(s.world_x * 5.7 + float(k) * 2.1) * 30.0
+			var cascade_w := 5.0 + _hash(s.world_x * 8.1 + float(k) * 4.7) * 4.0
+			var anchor := Vector2(wall_x + into * 3.0, y)
+			_cascade(
+				anchor,
+				PI * 0.5,
+				Vector2(cascade_len * 0.5, cascade_w * 0.5),
+				Vector2(0.45 / 0.5, 0.0),
+				Color(Palette.SAGE_GREEN, cascade_a)
+			)
+			if not painted:
+				_cascade(
+					anchor,
+					PI * 0.5,
+					Vector2(cascade_len * 0.28, cascade_w * 0.25),
+					Vector2(0.32 / 0.28, 0.0),  # the core at 0.32·len
+					Color(Palette.SAGE_DEEP, 0.25)
+				)
+			y += CASCADE_SPACING
+			k += 1
+		# Worn flank stones embedded in the face, grounded by their
+		# shadow crescents like the flank's own.
+		y = s.pos.y + PIT_WALL_STONE_H + _hash(s.world_x * 1.9) * 10.0
+		k = 0
+		while y < ribbon.bottom - 6.0:
+			var off := 3.0 + _hash(s.world_x * 1.9 + float(k) * 7.7) * 9.0
+			_stone(
+				Vector2(wall_x + into * off, y),
+				2.0 + _hash(s.world_x * 4.4 + float(k) * 3.1) * 1.5,
+				true
+			)
+			y += FLANK_STONE_SPACING
+			k += 1
 
 
 func _draw_slope_garnish(ribbon: SlopeRibbon, painted: bool) -> void:

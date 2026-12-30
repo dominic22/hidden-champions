@@ -6,6 +6,9 @@ extends Node2D
 ## sun-side crown) with golden glints, and a slow canopy sway. The
 ## treeline breaks the painted horizon. Every detail is phase-locked to
 ## the tree's world position — no randomness, stable in headless runs.
+## Round 6: a tree whose base x falls inside a TerrainProfile gap is
+## skipped — nothing grows out of a pit mouth (is_gap_at is flat-false
+## with no profile node, so synthetic scenes plant everything).
 
 const PAINTED := preload("res://scripts/painted_prop.gd")
 const PAINT_PATH := "res://assets/props/tree.png"
@@ -29,6 +32,8 @@ func _draw() -> void:
 	var count := int((end_x - start_x) / tree_spacing)
 	for i in range(count):
 		var base_x := start_x + float(i) * tree_spacing + sin(i * 7.7) * 90.0
+		if TerrainProfile.is_gap_at(base_x + global_position.x):
+			continue
 		var phase := base_x * 0.021
 		var scale := 0.85 + _hash(phase * 1.3) * 0.45
 		var sway := sin(_time * 0.6 + phase) * 2.0

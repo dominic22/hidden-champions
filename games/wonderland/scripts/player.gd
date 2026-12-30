@@ -424,9 +424,12 @@ func fall_out() -> void:
 	# Falling out of the world costs one heart. A fall is not a hit — it
 	# bypasses the i-frame guard — and carries no knockback; the level
 	# teleports the player to the respawn point (or runs the death flow).
+	# The fall is a designed event (round 6): the wind rush plays the
+	# moment the drop is taken — silent headless, no audio pins.
 	if is_dead or GameState.is_completed:
 		return
 	GameState.lose_heart()
+	Audio.play_fall_wind()
 
 
 func _start_death() -> void:

@@ -28,6 +28,7 @@ var _checkpoint_player: AudioStreamPlayer
 var _critter_player: AudioStreamPlayer
 var _boing_player: AudioStreamPlayer
 var _slide_player: AudioStreamPlayer
+var _fall_wind_player: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -92,6 +93,9 @@ func _ready() -> void:
 	_slide_player = AudioStreamPlayer.new()
 	_slide_player.stream = _build_whoosh(0.4, 0.35)
 	add_child(_slide_player)
+	_fall_wind_player = AudioStreamPlayer.new()
+	_fall_wind_player.stream = _build_whoosh(0.35, 0.3)
+	add_child(_fall_wind_player)
 
 
 func play_pickup() -> void:
@@ -160,6 +164,10 @@ func play_boing() -> void:
 
 func play_slide() -> void:
 	_slide_player.play()
+
+
+func play_fall_wind() -> void:
+	_fall_wind_player.play()
 
 
 func _build_whoosh(duration: float, volume: float) -> AudioStreamWAV:

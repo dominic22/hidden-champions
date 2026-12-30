@@ -310,7 +310,7 @@ Maps to README "Vertical slice".
     on-the-flat completion); `test_gauntlet` (d) genuinely rewrites (the
     sprint EXITS east, no completion); `test_completion` /
     `test_completion_trigger` / `test_level_flow` re-pin at the new bounds.
-- [ ] **Round-6 pits & gaps** · owner: senior game developer · status: todo
+- [x] **Round-6 pits & gaps** · owner: senior game developer · status: in-progress
   - Scope: the ground gains real fall-down holes — `TerrainProfile` grows gap
     rows that end a ground strip, `hill_terrain.gd` splits the one continuous
     polygon into span-separated shapes, and the terrain paint grows pit-wall

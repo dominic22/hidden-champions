@@ -3,7 +3,10 @@ extends Node2D
 ## stone clusters and bush clumps along the walk, roughly every 90px —
 ## offset from the grass tufts' 140px rhythm so the floor never reads
 ## striped. Size cascades and position-locked phases; no collision —
-## ground dressing drawn behind the gameplay.
+## ground dressing drawn behind the gameplay. Round 6: a clump whose
+## base x falls inside a TerrainProfile gap is skipped — no flora sits
+## over a pit mouth (is_gap_at is flat-false with no profile node, so
+## synthetic scenes plant everything).
 
 @export var start_x := -100.0
 @export var end_x := 6000.0
@@ -21,6 +24,8 @@ func _draw() -> void:
 	var count := int((end_x - start_x) / clump_spacing)
 	for i in range(count):
 		var base_x := start_x + float(i) * clump_spacing + sin(i * 5.3) * 28.0
+		if TerrainProfile.is_gap_at(base_x + global_position.x):
+			continue
 		var phase := base_x * 0.037
 		var kind := int(_hash(phase * 2.7) * 3.0)
 		if kind == 0:
