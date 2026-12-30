@@ -25,6 +25,21 @@ function site(id, verb, prop, x = prop.x, y = prop.y + 64, line) {
   sites.push({ id, verb, prop, x, y, line })
 }
 
+// Each stop is [x, y, seconds to linger]. The last leg returns to the first stop.
+const walkers = []
+function walker(id, art, width, speed, stops, line) {
+  const [x, y, wait] = stops[0]
+  const prop = place(art, x, y, width, 20)
+  prop.patrol = { stops, speed, next: 1, wait, stride: 0, moving: false }
+  const actor = {
+    id, verb: art === 'judge' ? 'Look' : 'Talk', prop, line,
+    get x() { return prop.x },
+    get y() { return prop.y },
+  }
+  walkers.push(actor)
+  sites.push(actor)
+}
+
 function building(art, x, y, width, depth, title, accent, object, line, doorX = x, solidWidth) {
   const prop = place(art, x, y, width, depth, solidWidth)
   const tabletop = object.startsWith('prop-')
@@ -51,23 +66,33 @@ place('barrel', -1230, -72, 82, 40)
 place('bread-crate', -603, -32, 120, 48)
 place('lantern-flower', -677, -214, 41).sortY = -95
 place('lantern-festival', -1128, -234, 41).sortY = -101
-site('yumi', 'Talk', place('yumi', -440, -35, 72, 22), -360, -10)
+walker('yumi', 'yumi', 72, 61, [
+  [-440, -35, 3], [-310, 12, 2], [-495, 66, 0], [-607, 24, 4],
+])
 site('west', 'Rest', place('stone-bench', -872, 153, 176, 42), -872, 68)
 site('edge', 'Look', place('stone-lantern', -102, -132, 72, 45))
 site('east', 'Rest', place('stone-bench', 262, -107, 179, 48))
-site('aoi', 'Talk', place('aoi', 168, -25, 56, 20), 91, 10)
+walker('aoi', 'aoi', 56, 84, [
+  [168, -25, 1], [295, -32, 2], [407, 52, 3], [250, 112, 0], [122, 61, 2],
+])
 building('treehouse', 653, -162, 646, 115, 'Shiro’s Detective Agency', '#496458', 'prop-magnifying-glass',
   'My first magnifying glass! I used it to solve the Case of the Missing Lens. It was in my pocket.', 690, 205)
 site('board', 'Solve', place('notice-board', 478, -42, 192, 44))
 site('fountain', 'Solve', place('fountain', 922, -19, 268, 100))
-site('cat', 'Look', place('judge', 777, 80, 54, 20))
+walker('cat', 'judge', 54, 113, [
+  [777, 80, 2], [930, 40, 1], [1094, 78, 3], [896, 148, 0],
+])
 place('torii', 1055, -563, 311)
 building('shrine', 1388, -672, 488, 80, 'Star Shrine', '#a73e2d', 'stone-lantern',
   'There’s a star-shaped hollow under the lantern. The stone is still warm.', 1320)
 building('clock-tower', 1843, -642, 323, 115, 'Clock Tower', '#395968', 'prop-notebook',
   'The keeper’s log has a column for winding the clock at noon. The last tick mark is seven years old.')
-site('hoshi', 'Talk', place('hoshi', 1477, -570, 65, 20), 1390, -560)
-site('tokita', 'Talk', place('tokita', 1751, -562, 78, 20), 1660, -560)
+walker('hoshi', 'hoshi', 65, 48, [
+  [1477, -570, 4], [1320, -615, 2], [1150, -585, 4], [1340, -561, 0],
+])
+walker('tokita', 'tokita', 78, 57, [
+  [1751, -562, 2], [1930, -590, 4], [1810, -610, 1], [1610, -586, 3],
+])
 building('school', 1895, -112, 535, 150, 'School Hill Classroom', '#407270', 'notice-board',
   'Today’s geography homework: draw the town on a map. I’m going to need a taller piece of paper.', 1840)
 
@@ -75,11 +100,19 @@ building('machiya', -2290, -980, 404, 140, 'The Post House', '#9b3931', 'prop-no
   'Every letter has the same new address: Soramachi, first cloud on the left.')
 building('tofu-shop', -1670, -985, 478, 135, 'Old Town Tofu', '#40537c', 'barrel',
   'The tofu maker collects morning mist in these tubs. It tastes faintly of stars.')
-site('gardener', 'Talk', place('shopkeeper', -1310, -804, 83, 28), -1210, -775,
-  'The wind chimes went quiet just before we lifted off. Follow the lantern bridge east if you want to ask the keeper.')
+walker('gardener', 'shopkeeper', 83, 66, [
+  [-1310, -804, 3], [-1380, -886, 3], [-1610, -913, 2], [-1490, -740, 0], [-1180, -715, 4],
+], 'The wind chimes went quiet just before we lifted off. Follow the lantern bridge east if you want to ask the keeper.')
 site('garden', 'Rest', place('stone-bench', -895, -775, 190, 48))
 site('wishes', 'Read', place('notice-board', -640, -979, 182, 49), -640, -910,
   'One wish is pinned upside down: “Please let the sky come a little closer.” Signed with a paw print.')
+// Leave a clear spot to the right of each pile for Shiro to kneel.
+export const leaves = [
+  { art: 'leaves', x: -200, y: 60 },
+  { art: 'leaves', x: 1100, y: 120 },
+  { art: 'leaves', x: -1740, y: -720 },
+]
+for (const pile of leaves) site('leaves', 'Burn', pile, pile.x + 100, pile.y - 20)
 place('torii', -995, -936, 358)
 for (const x of [-2450, -2180, -1370, -735, -500]) {
   place('hydrangea-pot', x, -940, 106, 38, 54)
@@ -106,8 +139,8 @@ for (const [from, to, y] of [
 }
 
 export const state = {
-  player: { x: 0, y: 28, art: 'shiro-idle', face: 1, stride: 0, moving: false, jump: 0 },
-  minutes: 6 * 60 + 58, clues: new Map(), solved: false, inside: null,
+  player: { x: 0, y: 28, art: 'shiro-idle', face: 1, aimX: 1, aimY: 0, stride: 0, moving: false, jump: 0 },
+  minutes: 6 * 60 + 58, clues: new Map(), solved: false, inside: null, burn: null,
 }
 export const activeSites = () => state.inside?.room.sites ?? sites
 export const location = () => {
@@ -133,7 +166,8 @@ export function walkable(x, y) {
     if (x > skywalk[0] && x < skywalk[2] && y < -550 &&
         (y < skywalk[1] + 25 || y > skywalk[3] - 25)) return false
   }
-  return !(room?.props ?? props).some(p => p.depth && p.art !== 'judge' &&
+  // Only fixed scenery belongs in the walk grid. Walkers yield to Shiro.
+  return !(room?.props ?? props).some(p => p.depth && !p.patrol &&
     Math.abs(x - p.x) < p.solidWidth / 2 + 14 && y < p.y + 9 && y > p.y - p.depth)
 }
 
@@ -155,7 +189,7 @@ export function changeRoom(door) {
   const spawn = door ? { x: 0, y: 68 } : state.inside
   state.inside = door
   grid = door ? gridFor(-420, -120, 420, 200) : outside
-  Object.assign(state.player, { x: spawn.x, y: spawn.y, face: 1, moving: false, art: 'shiro-idle' })
+  Object.assign(state.player, { x: spawn.x, y: spawn.y, face: 1, aimX: 1, aimY: 0, moving: false, art: 'shiro-idle' })
 }
 export const distance = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.45)
 export function route(start, goal) {
@@ -189,7 +223,124 @@ export const hour = () => state.minutes % 1440 / 60
 export const bakeryOpen = () => hour() >= 7 && hour() < 18
 export const visible = p => (p.art !== 'judge' || (hour() >= 12 && hour() < 12 + 40 / 60)) &&
   (p.art !== 'yumi' || bakeryOpen())
-export const available = s => s.id === 'bakery' || visible(s.prop)
+export const charred = prop => prop.burnedOn === Math.floor(state.minutes / 1440)
+export const available = s => s.id === 'leaves' ? !charred(s.prop) : s.id === 'bakery' || visible(s.prop)
+
+export function advanceWalkers(dt, destination) {
+  for (const actor of walkers) {
+    const { prop } = actor
+    const patrol = prop.patrol
+    patrol.moving = false
+    if (!visible(prop) || actor === destination || (!state.inside && distance(actor, state.player) < 110)) continue
+    if (patrol.wait > 0) {
+      patrol.wait -= dt
+      continue
+    }
+    const [x, y, wait] = patrol.stops[patrol.next]
+    const remaining = distance(prop, { x, y })
+    const step = Math.min(remaining, patrol.speed * dt)
+    patrol.moving = true
+    patrol.stride = (patrol.stride + step / (prop.art === 'judge' ? 44 : 78)) % 1
+    if (step === remaining) {
+      prop.x = x
+      prop.y = y
+      patrol.wait = wait
+      patrol.next = (patrol.next + 1) % patrol.stops.length
+    } else {
+      prop.x += (x - prop.x) * step / remaining
+      prop.y += (y - prop.y) * step / remaining
+    }
+  }
+}
+
+export function aimGlass(dx, dy) {
+  const length = Math.hypot(dx, dy * 1.45)
+  if (!length) return
+  state.player.aimX = dx / length
+  state.player.aimY = dy / length
+}
+
+export function glassObjects() {
+  const objects = state.inside?.room.props ?? [...props, ...leaves]
+  return objects.filter(p => visible(p) && !(p.art === 'leaves' && charred(p)))
+}
+
+// Intersect a short ray on the walk plane with every visible footprint, including
+// scenery that has no interaction prompt. Even an inert object blocks the beam.
+export function glassTarget() {
+  const { player } = state
+  let reach = 260
+  let target = null
+  for (const p of glassObjects()) {
+    const dx = p.x - player.x
+    const dy = p.y - player.y
+    const w = p.art === 'leaves' ? 49 : p.solidWidth / 2 + 10
+    const h = p.art === 'leaves' ? 35 : 18
+    const depth = p.depth || 0
+    let near = 0
+    let far = reach
+    for (const [low, high, direction] of [
+      [dx - w, dx + w, player.aimX], [dy - depth - h, dy + h, player.aimY],
+    ]) {
+      if (!direction) {
+        if (low > 0 || high < 0) far = -1
+      } else {
+        near = Math.max(near, (direction > 0 ? low : high) / direction)
+        far = Math.min(far, (direction > 0 ? high : low) / direction)
+      }
+    }
+    // When already touching a footprint, ignore it if facing away.
+    if (!near && dx * player.aimX + (dy - depth / 2) * player.aimY * 1.45 ** 2 <= 0) continue
+    if (near <= far && near < reach) {
+      reach = near
+      target = p
+    }
+  }
+  const x = player.x + player.aimX * reach
+  const y = player.y + player.aimY * reach
+  if (!target) return { x, y: y - bridgeHeight(x, y), target }
+  const radius = (target.width || 0) * .32
+  return {
+    x: Math.max(target.x - radius, Math.min(target.x + radius, x)),
+    y: target.y - (target.tabletop ? 100 : Math.min(radius, 60)),
+    target,
+  }
+}
+
+const scorchable = new Set(['barrel', 'crate', 'bread-crate', 'notice-board', 'treehouse',
+  'tea-shop', 'general-store', 'bakery', 'school', 'machiya', 'tofu-shop', 'shrine',
+  'clock-tower', 'torii', 'prop-notebook'])
+
+export function focusGlass() {
+  const { player } = state
+  if (state.burn || hour() < 6 || hour() >= 18) return false
+  const hit = glassTarget()
+  const art = hit.target?.art
+  let effect = 'glint'
+  if (art === 'leaves') effect = 'ash'
+  else if (art === 'fountain') effect = 'steam'
+  else if (art === 'hydrangea-pot') effect = 'wilt'
+  else if (scorchable.has(art)) effect = 'scorch'
+  const duration = effect === 'glint' ? .65 : effect === 'ash' ? 2.5 : 1.5
+  state.burn = { ...hit, effect, duration, elapsed: 0 }
+  player.art = 'shiro-inspect'
+  player.face = player.aimX > 0 ? -1 : 1
+  return true
+}
+
+export function advanceBurn(dt) {
+  const burn = state.burn
+  burn.elapsed += dt
+  if (burn.elapsed >= burn.duration) {
+    if (['ash', 'scorch', 'wilt'].includes(burn.effect)) {
+      burn.target.burnedOn = Math.floor(state.minutes / 1440)
+      if (burn.effect === 'scorch') burn.target.mark = { x: burn.x - burn.target.x, y: burn.y - burn.target.y }
+    }
+    state.burn = null
+    state.player.art = 'shiro-idle'
+    state.player.face = state.player.aimX < 0 ? -1 : 1
+  }
+}
 
 export function investigate(id) {
   const { clues } = state
@@ -197,6 +348,8 @@ export function investigate(id) {
     if (!clues.has(key)) clues.set(key, { text, time: clock() })
   }
   switch (id) {
+    case 'glass':
+      return ['Shiro', 'Moonlight won’t do it. I need sunshine for my magnifying glass. I can wait for morning on a bench.']
     case 'edge':
       note('edge', 'A cloud went under the railing.')
       return ['Shiro', 'That cloud just went UNDER my shoes. Yesterday there was a bus stop down there.']

@@ -1,4 +1,4 @@
-import { activeSites, available, bakeryOpen, bridgeHeight, changeRoom, clock, distance, investigate, location, route, sites, state, walkable } from './world.mjs'
+import { activeSites, advanceBurn, advanceWalkers, aimGlass, available, bakeryOpen, bridgeHeight, changeRoom, clock, distance, focusGlass, glassObjects, investigate, location, route, sites, state, walkable } from './world.mjs'
 import { camera, draw, hit, prepare, project, switchScene, unproject } from './paint.mjs'
 import { puzzles } from './puzzles.mjs'
 import { openPuzzle, puzzleDialog } from './puzzle-ui.mjs'
@@ -25,7 +25,14 @@ function stop() {
 
 function walkTo(site, point) {
   destination = site
-  path = route(player, site ?? point)
+  let goal = site ?? point
+  if (site?.prop.patrol) {
+    // Stand alongside the speaker, even when approaching from behind.
+    const offset = player.x < site.x ? -80 : 80
+    const x = walkable(site.x + offset, site.y) ? site.x + offset : site.x - offset
+    goal = { x, y: site.y }
+  }
+  path = route(player, goal)
   if (camera.level === 2) setZoom(1)
 }
 
@@ -85,6 +92,26 @@ function notebook() {
   book.scrollTop = 0
 }
 
+function useGlass() {
+  stop()
+  setZoom(0)
+  player.jump = 0
+  prompt.hidden = true
+  $('nav').hidden = true
+  if (!focusGlass()) {
+    showDialogue(investigate('glass'))
+    player.art = 'shiro-think'
+  }
+}
+
+function showDialogue([name, line]) {
+  $('#dialogue strong').textContent = name
+  $('#dialogue span').textContent = line
+  dialogue.hidden = false
+  $('nav').hidden = true
+  prompt.hidden = true
+}
+
 function interact(site) {
   if (book.open) return
   if (!dialogue.hidden) {
@@ -95,6 +122,11 @@ function interact(site) {
     return
   }
   if (!site || !available(site)) return
+  if (site.id === 'leaves') {
+    if (distance(player, site) > 18) return walkTo(site)
+    aimGlass(site.prop.x - player.x, site.prop.y - player.y)
+    return useGlass()
+  }
   player.jump = 0
   if (site.id === 'exit') return travel(null)
   if (site.room && (site.id !== 'bakery' || bakeryOpen())) return travel(site)
@@ -104,19 +136,14 @@ function interact(site) {
     prompt.hidden = true
     return openPuzzle(site.id)
   }
-  const [name, line] = site.line ? [site.id === 'gardener' ? 'Shopkeeper' : 'Shiro', site.line] : investigate(site.id)
-  $('#dialogue strong').textContent = name
-  $('#dialogue span').textContent = line
-  dialogue.hidden = false
-  $('nav').hidden = true
-  prompt.hidden = true
+  showDialogue(site.line ? [site.id === 'gardener' ? 'Shopkeeper' : 'Shiro', site.line] : investigate(site.id))
   player.art = site.verb === 'Look' ? 'shiro-inspect' : 'shiro-think'
   player.face = site.prop.x < player.x ? -1 : 1
   if (player.art === 'shiro-inspect') player.face *= -1
 }
 
 function setZoom(level) {
-  if (state.inside || book.open || !dialogue.hidden) return
+  if (state.inside || state.burn || book.open || !dialogue.hidden) return
   camera.level = Math.max(0, Math.min(2, level))
   $('#plus').style.display = camera.level === 2 ? '' : 'none'
 }
@@ -132,8 +159,19 @@ $('#town').onwheel = e => {
   e.preventDefault()
   if (Math.abs(e.deltaY) > 2) setZoom(camera.level + Math.sign(e.deltaY))
 }
+$('#town').oncontextmenu = e => {
+  e.preventDefault()
+  if (!ready || state.burn || book.open || puzzleDialog.open || !dialogue.hidden) return
+  const point = unproject(e.clientX, e.clientY)
+  // A sprite can extend well above its footprint. Aim at its base when clicked.
+  const object = glassObjects().filter(p => hit(p, point)).sort((a, b) => b.y - a.y)[0]
+  point.y += bridgeHeight(point.x, point.y)
+  const target = object ?? point
+  aimGlass(target.x - player.x, target.y - player.y)
+  useGlass()
+}
 $('#town').onpointerdown = e => {
-  if (!ready || !e.isPrimary || e.button !== 0 || book.open) return
+  if (!ready || !e.isPrimary || e.button !== 0 || book.open || state.burn) return
   if (!dialogue.hidden) return interact()
   const point = unproject(e.clientX, e.clientY)
   // The nearest foreground hit wins, so a shopkeeper standing at a door is still clickable.
@@ -147,13 +185,14 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Escape') puzzleDialog.close()
     return
   }
-  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (state.burn || e.ctrlKey || e.metaKey || e.altKey) return
   const k = e.key.toLowerCase()
   if (k === 'n' && !e.repeat) return notebook()
   if (book.open) return
   const space = e.code === 'Space' || k === ' '
   if (space || k.startsWith('arrow')) e.preventDefault()
   if (e.repeat) return
+  if (k === 'f' && ready && dialogue.hidden) return useGlass()
   if (space) {
     if (!dialogue.hidden) return interact()
     if (ready && !player.jump) player.jump = 1
@@ -165,16 +204,26 @@ window.addEventListener('keydown', e => {
   if (k === '-' || k === '_') setZoom(camera.level + 1)
   if (k === '+' || k === '=') setZoom(camera.level - 1)
   if (k === 'escape') setZoom(0)
-  if (dialogue.hidden) keys.add(k)
+  if (dialogue.hidden) {
+    keys.add(k)
+    const { dx, dy } = direction()
+    aimGlass(dx, dy * .69)
+  }
 })
 window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()))
 window.addEventListener('blur', stop)
 
+function direction() {
+  const held = (a, b) => Number(keys.has(a) || keys.has(b))
+  return {
+    dx: held('d', 'arrowright') - held('a', 'arrowleft'),
+    dy: held('s', 'arrowdown') - held('w', 'arrowup'),
+  }
+}
+
 function move(dt) {
   player.jump = Math.max(0, player.jump - dt / .54)
-  const held = (a, b) => Number(keys.has(a) || keys.has(b))
-  let dx = held('d', 'arrowright') - held('a', 'arrowleft')
-  let dy = held('s', 'arrowdown') - held('w', 'arrowup')
+  let { dx, dy } = direction()
   const running = keys.has('shift')
   const speed = running ? 450 : 272
   if (dx || dy) {
@@ -183,6 +232,7 @@ function move(dt) {
     const length = Math.hypot(dx, dy)
     dx *= speed * dt / length
     dy *= speed * dt * .69 / length
+    aimGlass(dx, dy)
     if (!walkable(player.x + dx, player.y)) dx = 0
     if (!walkable(player.x + dx, player.y + dy)) dy = 0
   } else if (path.length) {
@@ -190,6 +240,7 @@ function move(dt) {
     const fraction = Math.min(1, speed * dt / (distance(player, next) || 1))
     dx = (next.x - player.x) * fraction
     dy = (next.y - player.y) * fraction
+    aimGlass(dx, dy)
     if (fraction === 1) path.shift()
   }
   player.x += dx
@@ -202,7 +253,7 @@ function move(dt) {
     player.row = dx ? (running ? 3 : 0) : dy < 0 ? 2 : 1
   } else if (!player.jump) {
     player.art = 'shiro-idle'
-    player.face = 1
+    player.face = player.aimX < 0 ? -1 : 1
   }
   if (destination && !path.length) {
     if (distance(player, destination) < 95) interact(destination)
@@ -215,16 +266,20 @@ function frame(now) {
   last = now
   if (!book.open && !puzzleDialog.open) {
     time += dt
-    if (dialogue.hidden) {
+    if (state.burn) {
+      advanceBurn(dt)
+      if (!state.burn) $('nav').hidden = false
+    } else if (dialogue.hidden) {
       state.minutes += dt / 3
+      advanceWalkers(dt, destination)
       move(dt)
     }
     draw(time, dt, path.at(-1))
     nearby = activeSites().filter(s => available(s) && (distance(s, player) < 102 || distance(s.prop, player) < 110))
       .sort((a, b) => distance(a, player) - distance(b, player))[0]
-    prompt.hidden = !nearby || camera.level !== 0 || !dialogue.hidden || puzzleDialog.open || path.length > 0
+    prompt.hidden = !!state.burn || !nearby || camera.level !== 0 || !dialogue.hidden || puzzleDialog.open || path.length > 0
     if (!prompt.hidden) {
-      const lift = nearby.id === 'exit' ? 64 : nearby.verb === 'Rest' ? 110 : 182
+      const lift = nearby.id === 'leaves' || nearby.id === 'exit' ? 64 : nearby.verb === 'Rest' ? 110 : 182
       const pos = project(nearby.room ? nearby.x : nearby.prop.x, nearby.prop.y - lift)
       prompt.style.left = `${Math.max(55, Math.min(innerWidth - 55, pos.x))}px`
       prompt.style.top = `${Math.max(64, pos.y + Math.sin(time * 3) * 3)}px`

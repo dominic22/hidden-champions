@@ -1,4 +1,4 @@
-import { bridge, bridgeHeight, hour, land, props, skywalk, stairs, state, visible, westSteps } from './world.mjs'
+import { bridge, bridgeHeight, charred, hour, land, leaves, props, skywalk, stairs, state, visible, westSteps } from './world.mjs'
 import { paintRoom, towerClock } from './interior.mjs'
 
 const art = {}
@@ -16,7 +16,6 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 const noise = i => Math.sin(7852.7 * i) * .5 + .5
 const height = p => p.width * art[p.art].height / art[p.art].width
 const sorted = [...props, player]
-const people = new Set(['yumi', 'aoi', 'tokita', 'hoshi', 'judge', 'shopkeeper'])
 
 export async function prepare() {
   await Promise.all([...new Set([...extras, ...props.map(p => p.art)])].map(async name => {
@@ -57,6 +56,7 @@ export function unproject(x, y) {
     y: (y - innerHeight / 2) / camera.scale + camera.y }
 }
 export function hit(p, point) {
+  if (p.art === 'leaves') return Math.abs(point.x - p.x) < 53 && Math.abs(point.y - p.y) < 34
   if (p.art === 'exit') return Math.abs(point.x) < 110 && point.y > 158 && point.y < 270
   if (p.tabletop) return Math.abs(point.x - p.x) < 72 && point.y <= p.y && point.y > p.y - 170
   return Math.abs(point.x - p.x) < Math.max(34, p.width / 2) &&
@@ -234,9 +234,109 @@ function falls(time) {
   ctx.drawImage(deck, bridge[0], -146)
 }
 
+function leafPile(pile) {
+  const elapsed = state.burn?.target === pile ? state.burn.elapsed : 0
+  const ash = charred(pile) ? 1 : clamp((elapsed - 1) / 1.1, 0, 1)
+  ctx.save()
+  ctx.translate(pile.x, pile.y)
+  glow(ctx, 0, 3, 67, 29, '#361b12ef')
+  if (ash) {
+    ctx.globalAlpha = ash
+    glow(ctx, 0, 0, 54, 25, '#21151aff')
+    ctx.textAlign = 'center'
+    ctx.font = 'bold 34px serif'
+    ctx.fillStyle = '#ffe39a'
+    ctx.fillText('★', 0, 10)
+  }
+  for (let i = 0; i < 15; i++) {
+    const size = clamp(1 - ash * 2 + noise(i) * .95, 0, 1)
+    if (!size) continue
+    ctx.save()
+    ctx.globalAlpha = size
+    ctx.translate((noise(3 * i) - .5) * 62, (noise(7 * i) - .5) * 25 - 4)
+    ctx.rotate(i * 2.4)
+    ctx.scale(size, size)
+    ctx.fillStyle = ['#df6226', '#ffbc42', '#b3421c', '#eb9430'][i % 4]
+    ctx.strokeStyle = '#74341b'
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    ctx.moveTo(-18, 0)
+    ctx.quadraticCurveTo(-3, -17, 19, 0)
+    ctx.quadraticCurveTo(0, 17, -18, 0)
+    ctx.fill()
+    ctx.lineTo(11, 0)
+    ctx.stroke()
+    ctx.restore()
+  }
+  ctx.restore()
+}
+
+function sunlight({ x, y, elapsed, duration, effect }) {
+  // Lens centre in the crouching sprite, relative to the grounded feet.
+  const lensX = player.x - 31 * player.face
+  const lensY = player.y - bridgeHeight(player.x, player.y) - 49
+  const angle = Math.atan2(y - lensY, x - lensX)
+  const dx = Math.sin(angle) * 9
+  const dy = Math.cos(angle) * 9
+  ctx.save()
+  ctx.globalCompositeOperation = 'lighter'
+  ctx.globalAlpha = clamp(Math.min(elapsed * 6, (Math.min(duration, 1.45) - elapsed) * 5), 0, 1)
+  glow(ctx, lensX, lensY, 30, 30, '#ffd663')
+  ctx.beginPath()
+  ctx.moveTo(lensX - dx, lensY + dy)
+  ctx.lineTo(lensX + dx, lensY - dy)
+  ctx.lineTo(x, y)
+  ctx.fillStyle = '#ffce6599'
+  ctx.fill()
+  glow(ctx, x, y, 20, 16, '#fffad8')
+  ctx.translate(x, y)
+  ctx.globalAlpha = clamp(Math.min((elapsed - .48) * 4, (duration - elapsed) * 3), 0, 1)
+  if (effect === 'steam') {
+    for (let i = 0; i < 9; i++) {
+      const rise = (elapsed + i / 9) % 1
+      glow(ctx, Math.sin(i + elapsed * 4) * 18, -rise * 86, 14 + rise * 12, 23, '#d7efff72')
+    }
+  }
+  if (effect === 'glint' || effect === 'steam') {
+    ctx.restore()
+    return
+  }
+  if (effect !== 'ash') ctx.scale(.55, .55)
+  glow(ctx, 0, -16, 82, 72, '#ff6118b8')
+  for (let i = 0; i < 26; i++) {
+    const rise = (elapsed * (1.6 + noise(i)) + i * .37) % 1
+    const drift = (noise(i * 5) - .5) * 62 + Math.sin(i + elapsed * 9) * 6
+    const r = (1 - rise) * 10
+    glow(ctx, drift, -rise * 58, r, r * 2.3, '#ff7318')
+    ctx.fillStyle = '#ffb94a'
+    ctx.fillRect(drift + rise * 15, -rise * 86, 2, 3)
+  }
+  ctx.restore()
+}
+
+function walkingSprite(p, image, w, h) {
+  const step = Math.sin(p.patrol.stride * Math.PI * 2)
+  const bob = Math.abs(step) * (p.art === 'judge' ? 2 : 4)
+  ctx.rotate(step * .026)
+  ctx.translate(0, -bob)
+  if (p.art === 'judge') {
+    ctx.drawImage(image, -w / 2, -h, w, h)
+    return
+  }
+  // Keep the painted upper body intact; alternate the lift below the hem.
+  const legs = Math.round(image.height * .16)
+  const length = h * legs / image.height
+  ctx.drawImage(image, 0, 0, image.width, image.height - legs, -w / 2, -h, w, h - length)
+  for (let side = 0; side < 2; side++) {
+    const lift = Math.max(0, step * (side ? 1 : -1)) * 7
+    ctx.drawImage(image, side * image.width / 2, image.height - legs, image.width / 2, legs,
+      (side - 1) * w / 2, -length - .5, w / 2, length + .5 + bob - lift)
+  }
+}
+
 function sprite(p, time) {
   const hero = p === player
-  const actor = hero || people.has(p.art)
+  const actor = hero || p.patrol
   const image = art[p.art]
   const h = hero ? (p.art === 'shiro-inspect' ? 113 : 167) : height(p)
   const w = hero && p.moving ? 110 : hero ? h * image.width / image.height : p.width
@@ -260,11 +360,12 @@ function sprite(p, time) {
     ctx.restore()
     return
   }
-  if (hero && p.moving) {
+  if (hero && (p.moving || (p.art === 'shiro-idle' && !p.aimX))) {
     // 16 frames per stride: right (mirrored for left), front, back, running profile.
-    const frame = Math.floor(p.stride * 16) % 16
+    const frame = p.moving ? Math.floor(p.stride * 16) % 16 : 0
+    const row = p.moving ? p.row : p.aimY < 0 ? 2 : 1
     ctx.scale(p.face, 1)
-    ctx.drawImage(art['shiro-steps'], frame * 240, p.row * 400, 240, 400, -55, -173, 110, 183)
+    ctx.drawImage(art['shiro-steps'], frame * 240, row * 400, 240, 400, -55, -173, 110, 183)
     ctx.restore()
     return
   }
@@ -274,7 +375,16 @@ function sprite(p, time) {
     ctx.rotate(Math.sin(time * 2 + p.x) * .008)
     ctx.scale(1, 1 + Math.sin(time * 3 + p.x) * .008)
   }
-  ctx.drawImage(image, -w / 2, -h - (p.tabletop ? 72 : 0), w, h)
+  if (p.art === 'hydrangea-pot' && charred(p)) {
+    ctx.filter = 'sepia(1) brightness(.7)'
+    ctx.scale(1, .76)
+  }
+  if (p.patrol?.moving) walkingSprite(p, image, w, h)
+  else ctx.drawImage(image, -w / 2, -h - (p.tabletop ? 72 : 0), w, h)
+  if (p.mark && charred(p)) {
+    glow(ctx, p.mark.x, p.mark.y, 28, 21, '#26110cf5')
+    glow(ctx, p.mark.x - 6, p.mark.y + 2, 18, 14, '#180c0bee')
+  }
   if (p.art === 'fountain') {
     ctx.fillStyle = '#f0ffffbb'
     for (let i = 0; i < 52; i++) {
@@ -336,6 +446,7 @@ export function draw(time, dt, target) {
   else {
     ctx.drawImage(street, -2750, -1320)
     falls(time)
+    for (const pile of leaves) leafPile(pile)
   }
   if (target) {
     ctx.strokeStyle = '#fff5c4'
@@ -350,6 +461,7 @@ export function draw(time, dt, target) {
     if (p !== player && Math.abs(camera.x - p.x) > innerWidth / camera.scale / 2 + p.width) continue
     if (visible(p)) sprite(p, time)
   }
+  if (state.burn) sunlight(state.burn)
   if (room) {
     ctx.restore()
     return
