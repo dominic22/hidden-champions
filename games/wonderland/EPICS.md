@@ -342,7 +342,7 @@ Maps to README "Vertical slice".
   - Acceptance: new `tests/test_hopper.gd` PASS (the hop cycle's
     determinism, stomp kill with bounce, fireball kill, contact damage,
     no pinned corridor broken), run 3×.
-- [ ] **Round-6 flyer critter** · owner: senior game developer · status: todo
+- [ ] **Round-6 flyer critter** · owner: senior game developer · status: in-progress
   - Scope: the vertical-lane threat — a critter on a phase-locked sine flight
     path (the absolute-phase idiom, deterministic bounds and period, never
     overlapping a pinned settle zone or the jump bands the gates rely on);
