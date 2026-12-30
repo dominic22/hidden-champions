@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Detective Shiro · Soramachi</title>
+  <link rel="icon" href="./art/prop-notebook.webp">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./game.mjs"></script>
+</head>
+<body>
+  <canvas id="town" aria-label="Soramachi. Tap to walk or use WASD or arrow keys. E to interact. N for notebook. Minus and plus to zoom."></canvas>
+  <div id="loading">Detective Shiro…</div>
+  <nav hidden>
+    <button id="open" aria-label="Notebook (N)" title="Notebook (N)"><img src="./art/prop-notebook.webp" alt=""><kbd>N</kbd></button>
+    <button id="zoom" title="Cycle zoom (Z)" aria-label="Cycle zoom (Z)">
+      <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+        <circle cx="15" cy="15" r="10"/><path d="M23 23l9 9M10 15h10" /><path id="plus" d="M15 10v10"/>
+      </svg>
+    </button>
+  </nav>
+  <button id="prompt" hidden><span></span> <kbd>E</kbd></button>
+  <button id="dialogue" aria-live="polite" hidden><strong></strong><span></span><kbd>E</kbd></button>
+  <dialog id="notebook">
+    <div class="spread">
+      <section>
+        <h2>My Cases</h2>
+        <div id="date"></div>
+        <h3 id="case"></h3>
+        <div id="notes"></div>
+        <div class="sticker"><img src="./art/clock-tower.webp" alt=""></div>
+        <p id="hint"></p>
+      </section>
+      <section>
+        <h2>Our Town</h2>
+        <button id="close" aria-label="Close notebook">×</button>
+        <div class="map">
+          <img class="shop" src="./art/bakery.webp" alt="Bakery">
+          <img class="tree" src="./art/treehouse.webp" alt="Treehouse">
+          <img class="tower" src="./art/clock-tower.webp" alt="Clock tower">
+          <img class="temple" src="./art/shrine.webp" alt="Shrine">
+          <img class="school" src="./art/school.webp" alt="School">
+          <img class="water" src="./art/fountain.webp" alt="Fountain">
+          <span id="pin" title="Shiro">★</span>
+        </div>
+        <p id="where"></p>
+        <p class="keys">Tap to walk or talk · WASD / arrows to move<br>Shift to run · E to interact · Z to zoom<br>N to close my notebook</p>
+      </section>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -3,14 +3,22 @@ extends SceneTree
 ## the lantern door opens, the elevator is caught from the ground at its
 ## low phase, the ride carries Lumi up to the high phase, the east hop
 ## lands on the crumbling finale ledge, Record9 is grabbed inside the
-## crumble window, and the Wonder Gate's full-height band catches the
-## ledge sprint — completion fires on the ledge.
+## crumble window, and the ledge sprint exits east onto the hill
+## country's flat shelf — no completion (the Wonder Gate has moved to
+## the Sunken Hollow's mouth, 8340; the finale crossing is
+## test_hill_country's (m)).
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_gauntlet.gd
 
 const GROUND_FLIGHT_Y := 476.0
 const PLATFORM_FLIGHT_Y := 418.0
 const FIREBALL_PATH := "res://scenes/wonders/fireball.tscn"
+# (d) The gauntlet's exit shelf: EastGround2's flat spans 5900–6040 at
+# top 500, so the run-out's honest landing reads on the floor at the
+# stand line, west of the berm's foot.
+const EXIT_FLAT_WEST_X := 5900.0
+const EXIT_FLAT_EAST_X := 6040.0
+const EXIT_FLAT_STAND_Y := 484.0  # the flat's 500 top minus the capsule half
 
 var _failures := 0
 
@@ -108,17 +116,37 @@ func _run() -> void:
 		"(c) Record9 is collected inside the crumble window (records=%d)" % gs.records
 	)
 
-	# (d) the sprint east along the ledge — the Wonder Gate's full-height
-	# band catches Lumi mid-run, before the ledge gives way.
+	# (d) the sprint east exits the gauntlet: the run leaves the finale
+	# ledge — the east lip's walk-off or the crumble's drop, whichever
+	# comes first — and lands on EastGround2's flat shelf. The Wonder
+	# Gate has moved to the Sunken Hollow's mouth (8340, band 8320–8360),
+	# so the exit completes nothing: alive, on the floor, on the flat,
+	# no completion (the finale crossing is test_hill_country's (m)).
 	Input.action_press("move_right")
-	for i in range(90):
+	var exit_guard := 0
+	while exit_guard < 90:
 		await physics_frame
-		if gs.is_completed:
+		exit_guard += 1
+		if (
+			player.is_on_floor()
+			and player.global_position.x > EXIT_FLAT_WEST_X
+			and absf(player.global_position.y - EXIT_FLAT_STAND_Y) < 3.0
+		):
 			break
 	Input.action_release("move_right")
 	_check(
-		gs.is_completed,
-		"(d) the Wonder Gate's band catches the ledge sprint (x=%.0f)" % player.global_position.x
+		(
+			not gs.is_completed
+			and player.is_on_floor()
+			and gs.hearts == 3
+			and player.global_position.x > EXIT_FLAT_WEST_X
+			and player.global_position.x < EXIT_FLAT_EAST_X
+			and absf(player.global_position.y - EXIT_FLAT_STAND_Y) < 3.0
+		),
+		(
+			"(d) the ledge sprint exits east onto the flat shelf, alive and incomplete (x=%.0f, y=%.0f)"
+			% [player.global_position.x, player.global_position.y]
+		)
 	)
 
 	if _failures == 0:

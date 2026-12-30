@@ -38,8 +38,10 @@ func _run() -> void:
 	for i in range(30):
 		await physics_frame
 
-	# Run east through the Wonder Gate.
-	player.global_position = Vector2(5770.0, 484.0)
+	# Run east through the Wonder Gate — the round-6 corridor teleport:
+	# the gate stands at the Sunken Hollow's mouth (8340, band 8320–8360),
+	# and the corridor flat carries the sprint into its band.
+	player.global_position = Vector2(8280.0, 484.0)
 	player.velocity = Vector2.ZERO
 	await physics_frame
 	await physics_frame
@@ -94,7 +96,7 @@ func _run() -> void:
 	)
 
 	# (e) A fresh run completes again.
-	fresh_player.global_position = Vector2(5770.0, 484.0)
+	fresh_player.global_position = Vector2(8280.0, 484.0)
 	fresh_player.velocity = Vector2.ZERO
 	await physics_frame
 	await physics_frame

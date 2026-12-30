@@ -425,7 +425,7 @@ position = Vector2(5830, 388)
 position = Vector2(5820, 343)
 
 [node name="WonderGate" parent="." instance=ExtResource("8_gate")]
-position = Vector2(5900, 400)
+position = Vector2(8340, 400)
 
 [node name="Checkpoint7" parent="." instance=ExtResource("16_checkpoint")]
 position = Vector2(6000, 470)

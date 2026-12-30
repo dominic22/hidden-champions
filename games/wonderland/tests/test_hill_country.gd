@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless test: zones 10–12 — the Rolling Meadow, the Canopy Climb and
-## the Long Chute, the hill country east of the live Wonder Gate: (a) the
-## gauntlet-exit walk over EastGround2's first berm — the floor held west of the crest,
+## the Long Chute, the hill country between the gauntlet and the Sunken
+## Hollow: (a) the gauntlet-exit walk over EastGround2's first berm — the floor held west of the crest,
 ## the crest's standing read, the task-5 hop-band read on the chute-face
 ## descent; (b) the teaching chute (~14°, the gentle read against the
 ## finale's 24°) boarded from rest under zero input, accelerating past
@@ -26,20 +26,22 @@ extends SceneTree
 ## never out (the lob traced against its closed form), the flyer's lane
 ## pins its origin and a 120-frame analytic trace, and the corridor
 ## audit holds every hazard, critter and flower west of 8270 with the
-## shelf/wall pocket sealed without Strength.
-## Teleports place the walker — the live gate still stands at 5900, and
-## the walk starts east of its band so the run never completes under
-## test; the zone-12 run-out sprint carries no completion read for the
-## same reason — the intermediate build state is green by teleport (the
-## gate's single move east is a later task's).
+## shelf/wall pocket sealed without Strength. (m) The round-6 finale:
+## the Wonder Gate stands at the corridor's mouth (8340, band 8320–8360)
+## and the run-out sprint east crosses its band — completion fires on
+## the corridor flat.
+## Teleports place the walker — the gate's band sits east of every walk
+## before (m), so no read completes the run early; (m)'s teleport start
+## (8280, 484) is the corridor flat itself, 10 px east of the audit's
+## 8270 line and clear of StrengthFlower13's 8267 reach.
 ## Run: godot --headless --path games/wonderland --fixed-fps 60
 ##      -s res://tests/test_hill_country.gd
 
 const CAPSULE_HALF := 16.0
-# (a) The walk starts on the flat exit shelf, east of the live Wonder
-# Gate's trigger band (5880–5920): the plan's written 5920 would put the
-# capsule's west edge inside the band and complete the level before the
-# first step, so the walk starts 10 px clear of the band's east edge.
+# (a) The walk starts on the flat exit shelf just east of the gauntlet
+# ledge's lip — the spot chosen clear of the gate's old 5880–5920 band
+# when it stood here; the gate has since moved to the Hollow's corridor
+# (8340), so no step of this walk can complete the run.
 const WALK_START := Vector2(5940.0, 484.0)
 const CREST_X := 6180.0
 const CREST_STAND_Y := 456.0  # the berm's 472 top minus the capsule half
@@ -123,9 +125,10 @@ const CANOPY2_RECORD_WALK_TO_X := 7018.0
 # (7310→7470, the ~24° big slide) boards from rest like (b) — the
 # teleport is the suite's placement idiom — and the ride's along-slope
 # state is sampled on the lower face (≥ 400), Record12 (7445, 460)
-# swept mid-ride, the run-out sprint east landing on the flat past the
-# round-5 gate band's x: no completion read — the live gate still
-# stands at 5900, and the zone is a teleport-tested build state.
+# swept mid-ride, the run-out sprint east landing on the flat past
+# round 5's planned band x: no completion read — the gate landed at the
+# Hollow's corridor mouth (8340) instead, and this run-out stays west
+# of its band; the crossing is (m)'s.
 const RIDGE_WALK_START := Vector2(7140.0, 484.0)  # the flat, clear of Checkpoint9's trigger
 const RIDGE_CREST_X := 7290.0
 const RIDGE_CREST_STAND_Y := 414.0  # the shelf's 430 top minus the capsule half
@@ -133,7 +136,7 @@ const LONG_BOARD_X := 7320.0  # the face's upper stretch, 10 px off the shelf
 const LONG_LOWER_X := 7400.0  # the lower face — the ride's speed window
 const LONG_FOOT_X := 7470.0
 const MIN_LONG_SPEED := 400.0
-const RUNOUT_END_X := 7540.0  # the round-5 gate band's x — the sprint covers it, the run stays incomplete
+const RUNOUT_END_X := 7540.0  # round 5's planned band x — historic; the gate landed at 8340, west-run stays incomplete
 const RUNOUT_STAND_Y := 484.0  # the run-out flat's 500 top minus the capsule half
 # --- The Sunken Hollow (zone 13): (i)–(l) — the level's east build
 # reads, the teleport idiom again. (i) The Gap A walk-off: the west
@@ -173,6 +176,16 @@ const CORRIDOR_EDGE := 8270.0
 const SHELF_REST := Vector2(8155.0, 424.0)  # the shelf's west half, clear of both edges
 const WALL_FACE := 8180.0
 const POCKET_CLEAR_LINE := 344.0  # the wall's 360 top minus the capsule half — the pass line
+# (m) The finale — the round-6 Wonder Gate stands at the corridor's
+# mouth: (8340, 400), the full-height band x 8320–8360. The run-out
+# sprint east from the corridor teleport crosses the band and the run
+# completes; the pinned position is honest — on the corridor flat's
+# stand line, on the floor, the capsule overlapping the band (the east
+# edge crossing 8320 is the overlap that fires it).
+const CORRIDOR_RUN_START := Vector2(8280.0, 484.0)  # the corridor flat, 10 px east of the audit's edge
+const GATE_BAND_WEST := 8320.0
+const GATE_BAND_EAST := 8360.0
+const CAPSULE_HALF_WIDTH := 10.0  # the capsule's radius — the band overlap's east edge
 # The audit's script table — the east-reach formula is per family (the
 # hurt circles' geometry), so the audit classifies every standing
 # hazard, critter and flower by script. load() at runtime, never
@@ -380,8 +393,9 @@ func _run() -> void:
 	# rest-boarding big slide, Record12's mid-ride sweep, and the run-out
 	# sprint east — the zone's four behaviors in ONE combined check (the
 	# suite's convention, so the ok-count arithmetic stays honest). No
-	# completion read: the live gate stands at 5900 and this run never
-	# crosses its band — the build state's honest pin.
+	# completion read: the gate stands at the Hollow's corridor mouth
+	# (band 8320–8360) and this run-out stays west of it — (m) owns the
+	# crossing.
 	var ridge: HillTerrain = level.get_node("ChuteRidge") as HillTerrain
 	var long_chute := await _chute_run(ridge, lumi)
 	_check(
@@ -577,6 +591,42 @@ func _run() -> void:
 		(
 			"(l) the corridor holds west of 8270 (worst east reach %.1f) and the shelf jump seals the pocket (apex %.1f, blocked x %.1f)"
 			% [worst_east, pocket_min_y, pocket_max_x]
+		)
+	)
+
+	# (m) The finale: the run-out sprint east from the corridor teleport
+	# crosses the moved gate's band — the round-6 completion. The pinned
+	# position is honest: on the floor of the corridor flat, at its stand
+	# line, the capsule overlapping the band — the east edge's crossing
+	# of 8320 is the overlap that fired the completion, and the input
+	# lock's settle drift stays inside the band's span.
+	lumi.global_position = CORRIDOR_RUN_START
+	lumi.velocity = Vector2.ZERO
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	Input.action_release("crouch")
+	Input.action_release("jump")
+	for i in range(10):
+		await physics_frame
+		if lumi.is_on_floor():
+			break
+	Input.action_press("move_right")
+	var finish_guard := 0
+	while not gs.is_completed and finish_guard < 90:
+		await physics_frame
+		finish_guard += 1
+	Input.action_release("move_right")
+	_check(
+		(
+			gs.is_completed
+			and lumi.is_on_floor()
+			and lumi.global_position.x + CAPSULE_HALF_WIDTH >= GATE_BAND_WEST
+			and lumi.global_position.x - CAPSULE_HALF_WIDTH <= GATE_BAND_EAST
+			and absf(lumi.global_position.y - HOLLOW_STAND_Y) <= 3.0
+		),
+		(
+			"(m) the run-out sprint crosses the gate band and completes (x=%.1f on the corridor flat)"
+			% lumi.global_position.x
 		)
 	)
 

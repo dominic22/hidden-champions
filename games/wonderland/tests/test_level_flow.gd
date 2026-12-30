@@ -50,7 +50,7 @@ func _run() -> void:
 		"BrambleField": Vector2(5705, 490),
 		"Crumble9": Vector2(5830, 388),
 		"Record9": Vector2(5820, 343),
-		"WonderGate": Vector2(5900, 400),
+		"WonderGate": Vector2(8340, 400),
 		"MeadowMound": Vector2(1445, 500),
 		"EastGround2": Vector2(5900, 500),
 		"MeadowPlateau": Vector2(6450, 500),
