@@ -1,16 +1,18 @@
 // Coordinates are projected pixels. Sprites stand on (x, y); only their feet block movement.
+export const eastEdge = 4150
 export const land = [
   [-2300, -170, 1320, 230], // shopping street
   [580, -320, 1320, 230],  // plaza
-  [850, -725, 2040, -520], // hill
-  [1660, -235, 2130, 230], // school
+  [850, -725, 3000, -520], // hill
+  [1660, -235, eastEdge, 230], // school and East Market
   [-2590, -1110, -432, -550], // Old Town
 ]
 export const stairs = [1090, -520, 1290, -320]
 export const westSteps = [-2120, -550, -1880, -170]
+export const marketSteps = [2410, -520, 2610, -235]
 export const skywalk = [-432, -710, 850, -588]
 export const bridge = [1320, -40, 1660, 40]
-const floor = [...land, stairs, westSteps, bridge, skywalk]
+const floor = [...land, stairs, westSteps, marketSteps, bridge, skywalk]
 export const bridgeHeight = (x, y) => y < -300 || x <= bridge[0] || x >= bridge[2] ? 0 :
   82 * Math.sin(Math.PI * (x - bridge[0]) / (bridge[2] - bridge[0]))
 
@@ -40,12 +42,11 @@ function walker(id, art, width, speed, stops, line) {
   sites.push(actor)
 }
 
-function building(art, x, y, width, depth, title, accent, object, line, doorX = x, solidWidth) {
-  const prop = place(art, x, y, width, depth, solidWidth)
+function makeRoom(art, title, accent, object, line) {
   const tabletop = object.startsWith('prop-')
   const item = { art: object, x: 200, y: 0, width: tabletop ? 74 : 124, depth: 54, solidWidth: 112, tabletop }
   const exit = { art: 'exit', x: 0, y: 222, width: 178 }
-  const room = {
+  return {
     title, accent, art,
     props: [item, { art: 'hydrangea-pot', x: 395, y: -86, width: 110, depth: 65, solidWidth: 64 }],
     sites: [
@@ -53,7 +54,14 @@ function building(art, x, y, width, depth, title, accent, object, line, doorX = 
       { id: 'exit', verb: 'Leave', prop: exit, x: 0, y: 200 },
     ],
   }
-  sites.push({ id: art, verb: 'Enter', prop, x: doorX, y: y + 52, room })
+}
+
+function building(art, x, y, width, depth, title, accent, object, line, doorX = x, solidWidth) {
+  const prop = place(art, x, y, width, depth, solidWidth)
+  const room = makeRoom(art, title, accent, object, line)
+  const door = { id: art, verb: 'Enter', prop, x: doorX, y: y + 52, room }
+  sites.push(door)
+  return door
 }
 
 building('tea-shop', -1490, -105, 498, 125, 'Cloud Tea House', '#566e47', 'barrel',
@@ -96,6 +104,49 @@ walker('tokita', 'tokita', 78, 57, [
 building('school', 1895, -112, 535, 150, 'School Hill Classroom', '#407270', 'notice-board',
   'Today’s geography homework: draw the town on a map. I’m going to need a taller piece of paper.', 1840)
 
+building('machiya', 2260, -118, 304, 130, 'Paper Kite Workshop', '#995840', 'crate',
+  'The kites are tied to the floor. The label says, “In case the sky gets any closer.”').id = 'kite-shop'
+building('tea-shop', 2834, -106, 408, 142, 'East Market • Tea Room', '#566e47', 'barrel',
+  'The tea leaves are floating. They’re pointing to the tall pagoda next door.').id = 'market-tea'
+building('general-store', 2210, -650, 354, 92, 'Hilltop Stationers', '#435478', 'prop-notebook',
+  'A drawing of the hill steps. Someone counted every step twice, going up and coming down.').id = 'stationers'
+site('market-sign', 'Read', place('notice-board', 2695, -575, 156, 35), 2590, -580,
+  'Market Steps ↓   Paper kites to the west. Tea, Cloudwatch Tower and the sky garden to the east.')
+site('garden-view', 'Look', place('torii', 3890, -118, 332), 3890, -50,
+  'Every ribbon points up. Either the wind is blowing straight into the sky, or the town is sinking.')
+site('market-rest', 'Rest', place('stone-bench', 3860, 139, 178, 40), 3860, 60)
+for (const x of [2170, 2650, 3020, 3690, 4080]) {
+  place('hydrangea-pot', x, -47, 94, 38, 50)
+}
+for (const x of [3814, 3966]) place('lantern-flower', x, -158, 38).sortY = -117
+for (const x of [3750, 4020, 2870]) place('stone-lantern', x, x === 2870 ? -604 : -62, 86, 36)
+
+export const cloudwatch = building('cloudwatch', 3370, -124, 550, 160,
+  'Cloudwatch • 1F Lobby', '#8e4737', 'notice-board',
+  'Visitor guide: 2F • Map archive. 3F • Signal room. 4F • Observatory. Above that, the open sky.', 3320)
+cloudwatch.floors = [
+  cloudwatch.room,
+  makeRoom('archive', '2F • Map Archive', '#496879', 'prop-notebook',
+    'A hand-drawn map of Soramachi. The streets are the same, but where the clouds should be, there’s a river.'),
+  makeRoom('signals', '3F • Signal Room', '#805434', 'stone-lantern',
+    'Three short flashes, then one long one. Someone on the next island is awake.'),
+  makeRoom('observatory', '4F • Observatory', '#48466e', 'prop-magnifying-glass',
+    'The astronomer’s lens has a paw print on it. Judge has been looking for the moon.'),
+  makeRoom('rooftop', 'Cloudwatch • Rooftop', '#3f665e', 'stone-bench',
+    'From up here I can see the roofs of the whole town. And there, far below the clouds… the missing bus stop!'),
+]
+for (const [level, room] of cloudwatch.floors.entries()) {
+  if (level > 0) {
+    const exit = room.sites.find(s => s.id === 'exit')
+    exit.id = 'downstairs'
+    exit.verb = 'Downstairs'
+  }
+  if (level < cloudwatch.floors.length - 1) {
+    room.sites.push({ id: 'upstairs', verb: 'Upstairs', x: -320, y: 0,
+      prop: { art: 'stairs', x: -320, y: 0, width: 196 } })
+  }
+}
+
 building('machiya', -2290, -980, 404, 140, 'The Post House', '#9b3931', 'prop-notebook',
   'Every letter has the same new address: Soramachi, first cloud on the left.')
 building('tofu-shop', -1670, -985, 478, 135, 'Old Town Tofu', '#40537c', 'barrel',
@@ -111,6 +162,7 @@ export const leaves = [
   { art: 'leaves', x: -200, y: 60 },
   { art: 'leaves', x: 1100, y: 120 },
   { art: 'leaves', x: -1740, y: -720 },
+  { art: 'leaves', x: 3010, y: 100 },
 ]
 for (const pile of leaves) site('leaves', 'Burn', pile, pile.x + 100, pile.y - 20)
 place('torii', -995, -936, 358)
@@ -123,13 +175,13 @@ for (let x = -358; x < 850; x += 172) place('lantern-festival', x, -744, 39)
 for (const x of [-1700, -1290, -711, -244, 371, 592, 1972]) {
   place('hydrangea-pot', x, -64, 96, 36, 50)
 }
-for (const x of [-1630, -950, -330, 356, 1052, 1810, 2040]) {
+for (const x of [-1630, -950, -330, 356, 1052, 1810, 2040, 2390, 2870, 3210, 3580, 4090]) {
   place('stone-lantern', x, 223, 72)
   place('hydrangea-pot', x - 65, 243, 104)
 }
 for (const [from, to, y] of [
-  [-2300, 1320, 230], [1660, 2130, 230], [-217, 560, -155],
-  [850, 1090, -520], [1290, 2040, -520],
+  [-2300, 1320, 230], [1660, eastEdge, 230], [-217, 560, -155],
+  [850, 1090, -520], [1290, marketSteps[0], -520], [marketSteps[2], 3000, -520],
   [-2590, westSteps[0], -550], [westSteps[2], -432, -550],
   [skywalk[0], skywalk[2], skywalk[1]], [skywalk[0], skywalk[2], skywalk[3]],
 ]) {
@@ -146,7 +198,9 @@ export const activeSites = () => state.inside?.room.sites ?? sites
 export const location = () => {
   if (state.inside) return state.inside.room.title
   const { x, y } = state.player
+  if (x >= marketSteps[0] && x <= marketSteps[2] && y < -235 && y > -550) return 'Market Steps'
   if (y < -320) return x < -432 ? 'Old Town' : x < 850 ? 'Lantern Bridge' : 'Shrine Hill'
+  if (x > 2130) return x > 3650 ? 'Sky Garden' : 'East Market'
   return x > 1660 ? 'School' : x > 1320 ? 'Great Bridge' : x > 580 ? 'Fountain Plaza' :
     x < -205 ? 'Shopping Street' : 'Sky Edge'
 }
@@ -155,14 +209,17 @@ export function walkable(x, y) {
   const room = state.inside?.room
   if (room) {
     if (Math.abs(x) > 420 || y < -120 || y > 200) return false
+    if (state.inside.floors && room.art !== 'rooftop' && x < -210 && y < 0) return false
   } else {
     if (!floor.some(([l, t, r, b]) => x >= l && x <= r && y >= t && y <= b)) return false
     // Leave room for the railings except at stair landings.
-    if (y > 184 || x < -2560 || x > 2100) return false
+    if (y > 184 || x < -2560 || x > eastEdge - 30) return false
     if (x < 580 && y >= -572 && y < -135 &&
         (x < westSteps[0] + 40 || x > westSteps[2] - 40)) return false
-    if (x >= 580 && y < -320 && y >= -550 &&
-        (x < stairs[0] + 32 || x > stairs[2] - 32)) return false
+    if (x >= 580 && y >= -550) {
+      const steps = x >= 1660 ? marketSteps : stairs
+      if (y < steps[3] && (x < steps[0] + 32 || x > steps[2] - 32)) return false
+    }
     if (x > skywalk[0] && x < skywalk[2] && y < -550 &&
         (y < skywalk[1] + 25 || y > skywalk[3] - 25)) return false
   }
@@ -182,12 +239,12 @@ function gridFor(left, top, right, bottom) {
   }
   return grid
 }
-const outside = gridFor(-2560, -1100, 2100, 180)
+const outside = gridFor(-2560, -1100, eastEdge - 30, 180)
 let grid = outside
 
-export function changeRoom(door) {
+export function changeRoom(door, level = 0) {
   const spawn = door ? { x: 0, y: 68 } : state.inside
-  state.inside = door
+  state.inside = door?.floors ? { ...door, level, room: door.floors[level] } : door
   grid = door ? gridFor(-420, -120, 420, 200) : outside
   Object.assign(state.player, { x: spawn.x, y: spawn.y, face: 1, aimX: 1, aimY: 0, moving: false, art: 'shiro-idle' })
 }
@@ -211,6 +268,24 @@ export function route(start, goal) {
   const path = []
   for (let p = closest; p; p = parent.get(p)) path.push(p)
   return path.reverse()
+}
+
+// Carry unused distance across grid points so speed doesn't depend on frame rate.
+export function stepAlongPath(position, path, remaining) {
+  while (path.length) {
+    const next = path[0]
+    const length = distance(position, next)
+    if (length > remaining) {
+      const fraction = remaining / length
+      return {
+        x: position.x + (next.x - position.x) * fraction,
+        y: position.y + (next.y - position.y) * fraction,
+      }
+    }
+    remaining -= length
+    position = path.shift()
+  }
+  return position
 }
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -298,7 +373,7 @@ export function glassTarget() {
   }
   const x = player.x + player.aimX * reach
   const y = player.y + player.aimY * reach
-  if (!target) return { x, y: y - bridgeHeight(x, y), target }
+  if (!target) return { x, y, target }
   const radius = (target.width || 0) * .32
   return {
     x: Math.max(target.x - radius, Math.min(target.x + radius, x)),
@@ -364,6 +439,7 @@ export function investigate(id) {
       if (!clues.has('bakery')) return ['Aoi', 'Ms. Yumi takes that bus. She’s outside the bakery from seven to six. We can wait on the bench.']
       state.solved = true
       return ['Aoi', 'So the ground didn’t disappear. We went up! Look what fell out of the cloud… a tiny star. Case closed!']
+    case 'market-rest':
     case 'east':
     case 'garden':
     case 'west': {

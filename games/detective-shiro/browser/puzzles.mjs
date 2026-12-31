@@ -28,6 +28,44 @@ export function measure(levels, jug, action) {
   return next
 }
 
+export const mirrors = [[1, 3], [1, 0], [3, 0], [3, 2], [2, 2], [2, 4], [4, 4], [4, 1]]
+
+// Follow the ray from the lens through the five-by-five mirror box.
+export function traceBeam(slants) {
+  let x = -1, y = 3, dx = 1, dy = 0
+  const points = [[x, y]]
+  while (true) {
+    x += dx
+    y += dy
+    if (x < 0 || y < 0 || x >= 5 || y >= 5) {
+      points.push([x, y])
+      return { points, hit: x === 5 && y === 1 }
+    }
+    const index = mirrors.findIndex(([mx, my]) => mx === x && my === y)
+    if (index < 0) continue
+    points.push([x, y])
+    const sign = slants[index] === '/' ? -1 : 1
+    ;[dx, dy] = [dy * sign, dx * sign]
+  }
+}
+
+function gridDistance(a, b) {
+  return Math.abs(a % 3 - b % 3) + Math.abs(Math.floor(a / 3) - Math.floor(b / 3))
+}
+
+export function toggleLanterns(lights, index) {
+  return lights.map((lit, i) => gridDistance(i, index) <= 1 ? !lit : lit)
+}
+
+export function slideTile(tiles, index) {
+  const gap = tiles.indexOf(8)
+  if (gridDistance(index, gap) !== 1) return tiles
+  const next = [...tiles]
+  next[gap] = tiles[index]
+  next[index] = 8
+  return next
+}
+
 export const puzzles = {
   board: {
     title: 'The Travelling Satchel',
@@ -44,5 +82,29 @@ export const puzzles = {
     reward: 'Four litres exactly! A little stone door slides open. Inside: a dripping star and one very damp paw print.',
     levels: [0, 0],
     get solved() { return this.levels[0] === 4 },
+  },
+  treehouse: {
+    title: 'The Borrowed Sun',
+    location: 'detective agency',
+    hint: 'Start at the lens. Send the light up, then right along the top. It needs to visit the bottom row before it can reach the star.',
+    reward: 'The beam slips through a pinhole in the star. A tiny map appears on Shiro’s ceiling, drawn entirely in sunlight.',
+    slants: ['\\', '\\', '/', '/', '\\', '/', '\\', '/'],
+    get solved() { return traceBeam(this.slants).hit },
+  },
+  shrine: {
+    title: 'Nine Little Wishes',
+    location: 'star shrine',
+    hint: 'From the start, tap the top left, then the lantern to its right. Two taps remain. Which lanterns can change the dark corners?',
+    reward: 'A wish flutters down: “Let the town see the stars up close.” The ink is still wet. So is Judge’s paw.',
+    lights: [false, true, false, true, false, true, true, false, false],
+    get solved() { return this.lights.every(Boolean) },
+  },
+  school: {
+    title: 'The Torn Postcard',
+    location: 'school',
+    hint: 'From the start, slide 4 up, 5 right and 7 down. Now bring 2 and 3 into the top row.',
+    reward: 'The school is back in one piece. On the back, a postmark reads “Soramachi, altitude 900 m.”',
+    tiles: [0, 5, 1, 6, 8, 2, 4, 3, 7],
+    get solved() { return this.tiles.every((tile, index) => tile === index) },
   },
 }

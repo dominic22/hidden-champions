@@ -4,7 +4,8 @@
 }
 * { box-sizing: border-box }
 body { margin: 0; overflow: hidden; background: #48352f; color: #422e29; font: 22px/1.35 Kalam, cursive; user-select: none }
-canvas { width: 100vw; height: 100dvh; display: block; touch-action: none; cursor: crosshair }
+#landscape, #town { position: fixed; inset: 0; width: 100vw; height: 100dvh }
+#town { display: block; touch-action: none; cursor: crosshair }
 button { font: inherit; color: inherit; border: 0; padding: 0; cursor: pointer; background: none }
 button:focus-visible { outline: 3px solid #ffbf4b; outline-offset: 4px }
 #loading { position: fixed; inset: 45% 0 auto; color: #fff2c7; text-align: center; font-size: 32px }
@@ -37,8 +38,8 @@ h3 { font-size: 1.1em; margin-bottom: .25em }
 #notes p { margin: .65em 0 }
 #notes small { display: block; color: #8e5134 }
 #hint, #case-list p { margin: .2em 0; color: #803a2a }
-#case-list button, #old-town { color: #235868; border-bottom: 1px dashed; padding: .3em 0 }
-#case-list button:hover, #old-town:hover, .exit:hover { color: #bc4631 }
+#case-list button, #old-town, #cloudwatch { color: #235868; border-bottom: 1px dashed; padding: .3em 0 }
+#case-list button:hover, #old-town:hover, #cloudwatch:hover, .exit:hover { color: #bc4631 }
 .exit { position: absolute; right: 12px; top: 12px; font-size: 1.8em; width: 44px; height: 44px }
 #puzzle { width: min(94vw, 630px); padding: 1em 1.3em; text-align: center; font-size: clamp(16px, 2.45vh, 21px); background: radial-gradient(#fffaed, #f7e6c8); transform: none }
 #puzzle h2 { margin: 0 32px }
@@ -60,18 +61,53 @@ h3 { font-size: 1.1em; margin-bottom: .25em }
 .glass strong { background: #fff9e5df; border-radius: 4px; padding: 0 .3em }
 #feedback { color: #863722 }
 #feedback:empty { display: none }
+#case-list h3 { margin: .7em 0 0 }
+#case-list button { padding: .12em 0 }
+#puzzle button:focus-visible { outline: 3px solid #31889b; outline-offset: 2px; z-index: 2 }
+#puzzle :is(.night-board, #postcard) button { min-height: 0; padding: 0; border: none; box-shadow: none; opacity: 1; background: transparent }
+.night-board, #postcard { position: relative; margin: 1em auto; border-radius: 9px; box-shadow: 0 0 0 3px #815136, 0 4px 7px #64372259 }
+.night-board { display: grid; background: radial-gradient(ellipse at bottom, #385872, #172439); border: 2px solid #ebbd7e }
+#mirror-box { width: min(100%, 60vh, 465px); aspect-ratio: 7 / 5; grid-template: repeat(5, 1fr) / repeat(7, 1fr) }
+#mirror-box svg { position: absolute; width: 100%; height: 100%; inset: 0; background: radial-gradient(circle, #b8daea66 1px, transparent 1.6px) center / calc(100% / 7) 20% }
+#beam, #star.lit { filter: drop-shadow(0 0 .045px #ffb332) }
+#star { fill: #3e5366; stroke: #ffdc8c; stroke-width: .045 }
+#star.lit { fill: #fff197 }
+#puzzle #mirror-box button { position: relative; border: 1px solid #afcee05e; background: #ffffff0a; margin: 3% }
+#mirror-box button::before { content: ""; position: absolute; left: 5%; top: 43%; width: 90%; height: 14%; background: linear-gradient(#fff, #85cedc 60%, #36748a 62%); border-radius: 5px; transform: rotate(45deg); transition: transform .17s }
+#mirror-box button.rising::before { transform: rotate(-45deg) }
+#puzzle #mirror-box button:enabled:hover { background: #81cdd638; border-color: #c5ede8 }
+#lanterns, #postcard { width: min(95%, 43vh, 340px); aspect-ratio: 1 }
+#lanterns { grid-template: repeat(3, 1fr) / repeat(3, 1fr); background-image: repeating-linear-gradient(transparent 0 6%, #d7a065 6% calc(6% + 2px), transparent calc(6% + 2px) calc(100% / 3)), radial-gradient(ellipse at bottom, #385872, #172439) }
+#puzzle #lanterns button { position: relative; min-width: 0 }
+#lanterns img { position: absolute; top: 15%; left: 10%; height: 77%; width: 80%; object-fit: contain; filter: grayscale(.85) brightness(.65); transition: filter .2s, transform .2s }
+#puzzle #lanterns [aria-pressed="true"] { background: radial-gradient(ellipse, #ffaf35bf, transparent 70%) }
+#lanterns [aria-pressed="true"] img { filter: brightness(1.5) drop-shadow(0 0 6px #ffb023) }
+#puzzle #lanterns button:enabled:hover { background-color: #ffeca11c }
+#lanterns button:enabled:hover img { transform: rotate(-6deg) scale(1.06) }
+#postcard { overflow: hidden; background: #624635; box-shadow: 0 0 0 4px #9a6d47, inset 0 0 12px #231b13 }
+#puzzle #postcard button { position: absolute; left: 0; top: 0; width: calc(100% / 3); height: calc(100% / 3); border-radius: 0; background-image: url(./art/school.webp), url(./art/sky.webp); background-size: 300% 300%; box-shadow: inset 0 0 0 1px #4d3327; transition: transform .17s ease-out }
+#puzzle #postcard button:enabled { z-index: 1; box-shadow: inset 0 0 0 3px #fff3ba }
+#puzzle #postcard button:enabled:hover { filter: brightness(1.15) }
+#puzzle #postcard button:focus-visible { outline-offset: -4px }
+#postcard span { position: absolute; left: 6%; top: 6%; font-weight: bold; width: 1.6em; line-height: 1.6; background: #fff4cf; border-radius: 50%; box-shadow: 0 1px 3px #483125 }
+#puzzle #postcard.complete button { box-shadow: none }
+#postcard.complete span { display: none }
+@media (prefers-reduced-motion: reduce) {
+  #mirror-box button::before, #lanterns img, #puzzle #postcard button { transition: none }
+}
 .map { position: relative; aspect-ratio: 1.66; margin: 2em 0 .25em; background: linear-gradient(160deg,#d2db98 36%,#f0cb8b 79%); border-radius: 63% 36% 25% 47%; box-shadow: 0 .5em #a78b6c, 0 .85em #cee0df }
-.map img { position: absolute; width: 26%; filter: saturate(.75) }
-.map .old { top: -5%; left: 16%; width: 20% }
-.map .shop { top: 50%; left: 16% }
-.map .temple { top: 3%; left: 53% }
-.map .tower { top: -12%; left: 78%; width: 16% }
-.map .tree { top: 26%; left: 36% }
-.map .school { top: 51%; right: 0 }
-.map .water { top: 60%; left: 56%; width: 16% }
+.map img, #tower-pin { position: absolute; width: 20%; filter: saturate(.75) }
+.map .old { top: -5%; left: 10%; width: 17% }
+.map .shop { top: 54%; left: 12% }
+.map .temple { top: 3%; left: 42% }
+.map .tower { top: -10%; left: 63%; width: 14% }
+.map .tree { top: 32%; left: 29% }
+.map .school { top: 53%; left: 61% }
+.map .water { top: 63%; left: 46%; width: 14% }
+#tower-pin { top: 4%; left: 79%; width: 18% }
 #pin { position: absolute; transform: translate(-50%,-65%); font-size: 1.8em; color: #ffda46; -webkit-text-stroke: 1.5px #782b16; text-shadow: 0 0 7px #fff }
 #where { text-align: center; margin: 1.35em 0 .1em }
-#old-town { display: block; margin: auto }
+#old-town, #cloudwatch { display: block; margin: auto }
 .keys { font-size: .9em; background: #ffe395; margin: .5em 0 0; padding: .55em .9em; transform: rotate(2deg); box-shadow: 1px 3px 4px #45200d33 }
 @media (max-width: 680px) {
   .spread { display: block }

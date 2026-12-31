@@ -6,9 +6,13 @@
   <title>Detective Shiro · Soramachi</title>
   <link rel="icon" href="./art/prop-notebook.webp">
   <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+  </script>
   <script type="module" src="./game.mjs"></script>
 </head>
 <body>
+  <canvas id="landscape" aria-hidden="true" hidden></canvas>
   <canvas id="town" aria-label="Soramachi. Tap to walk or use WASD or arrow keys. Space to jump. E to interact. F to focus sunlight straight ahead or right-click to aim and fire. N for notebook. Minus and plus to zoom."></canvas>
   <div id="loading">Detective Shiro…</div>
   <nav hidden>
@@ -35,6 +39,29 @@
       <p>A carving reads: “Leave exactly <b>4 L in the large jug</b> to open the stone door.”</p>
       <p>Fill or empty a jug completely. Pour until the other jug is full or yours runs dry.</p>
       <div id="jugs"></div>
+    </div>
+    <div id="treehouse" hidden>
+      <p>Tap the mirrors to guide sunlight from Shiro’s lens to the star.</p>
+      <div id="mirror-box" class="night-board">
+        <svg viewBox="-1 0 7 5" aria-hidden="true">
+          <g transform="translate(.5 .5)">
+            <polyline id="beam" fill="none" stroke="#ffe596" stroke-width=".065"/>
+            <circle cx="-1" cy="3" r=".24" fill="#fff2a6" stroke="#e69c4f" stroke-width=".07"/>
+            <path d="M-1 3.24v.45" stroke="#e69c4f" stroke-width=".12"/>
+            <path id="star" transform="translate(5 1)" d="M0-.4 .12-.13 .41-.13 .18.06 .25.36 0 .2-.25.36-.18.06-.41-.13-.12-.13Z"/>
+          </g>
+        </svg>
+      </div>
+      <p id="beam-status" aria-live="polite"></p>
+    </div>
+    <div id="shrine" hidden>
+      <p>Light all nine lanterns. Tap one to switch it and its neighbours above, below, left and right.</p>
+      <div id="lanterns" class="night-board"></div>
+      <p id="lit-count" aria-live="polite"></p>
+    </div>
+    <div id="school" hidden>
+      <p>Slide a neighbouring piece into the gap. Put 1–8 in reading order, leaving the bottom right empty.</p>
+      <div id="postcard"></div>
     </div>
     <p id="feedback" role="status"></p>
     <div id="actions">
@@ -65,10 +92,12 @@
           <img class="temple" src="./art/shrine.webp" alt="Shrine">
           <img class="school" src="./art/school.webp" alt="School">
           <img class="water" src="./art/fountain.webp" alt="Fountain">
+          <canvas id="tower-pin" aria-label="Cloudwatch Tower"></canvas>
           <span id="pin" title="Shiro">★</span>
         </div>
         <p id="where"></p>
         <button id="old-town">Walk to Old Town →</button>
+        <button id="cloudwatch">Walk to Cloudwatch Tower →</button>
         <p class="keys">Tap to walk or talk · WASD / arrows to move<br>Shift to run · Space to jump · E to interact<br>F to focus sunlight ahead · Right-click to aim<br>Z to zoom · N to close my notebook</p>
       </section>
     </div>

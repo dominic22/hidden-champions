@@ -1,7 +1,31 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { activeSites, advanceBurn, advanceWalkers, aimGlass, available, bridgeHeight, changeRoom, charred, clock, distance, focusGlass, glassTarget, investigate, location, route, sites, state, visible, walkable } from './world.mjs'
-import { contradiction, measure, puzzles, witnesses } from './puzzles.mjs'
+import { activeSites, advanceBurn, advanceWalkers, aimGlass, available, bridgeHeight, changeRoom, charred, clock, cloudwatch, distance, eastEdge, focusGlass, glassTarget, investigate, location, route, sites, state, stepAlongPath, visible, walkable } from './world.mjs'
+import { contradiction, measure, mirrors, puzzles, slideTile, toggleLanterns, traceBeam, witnesses } from './puzzles.mjs'
+import { depth, flights, groundY, rise, terrace, vertical } from './terrain.mjs'
+
+test('each staircase joins the street and upper terrace without a height jump', () => {
+  for (const [left, top, right, bottom] of flights) {
+    const x = (left + right) / 2
+    assert.equal(rise(x, top - 1), terrace)
+    assert.equal(rise(x, top), terrace)
+    assert.equal(rise(x, (top + bottom) / 2), terrace / 2)
+    assert.equal(rise(x, bottom), 0)
+    assert.equal(rise(x, bottom + 1), 0)
+  }
+})
+
+test('clicks on projected paths map back to the walk grid, including both bridges and all steps', () => {
+  const pitch = Math.asin(1 / depth)
+  const points = [[0, 28], [-2290, -928], [0, -650], [1320, -620], [1490, 0], [1580, 30]]
+  for (const [left, top, right, bottom] of flights) {
+    for (let i = 0; i <= 10; i++) points.push([(left + right) / 2, top + (bottom - top) * i / 10])
+  }
+  for (const [x, y] of points) {
+    const screenY = y * depth * Math.sin(pitch) - rise(x, y) * vertical * Math.cos(pitch)
+    assert.ok(Math.abs(groundY(x, screenY) - y) < 1e-6, `missed ${x}, ${y}`)
+  }
+})
 
 test('only one of the 24 satchel routes fits every statement', () => {
   function permutations(names) {
@@ -34,6 +58,52 @@ test('water transfers stop at capacity or empty, and only four litres wins', () 
   fountain.levels = [0, 0]
 })
 
+test('only one mirror layout sends the beam through the box to the star', () => {
+  assert.equal(puzzles.treehouse.solved, false)
+  const solutions = []
+  for (let mask = 0; mask < 2 ** mirrors.length; mask++) {
+    const slants = mirrors.map((_, i) => mask & (1 << i) ? '/' : '\\')
+    const beam = traceBeam(slants)
+    if (beam.hit) solutions.push(beam.points)
+  }
+  assert.deepEqual(solutions, [[[-1, 3], ...mirrors, [5, 1]]])
+})
+
+test('lanterns toggle only orthogonal neighbours and four taps light the shrine', () => {
+  const { shrine } = puzzles
+  const start = shrine.lights
+  const dark = Array(9).fill(false)
+  assert.deepEqual(toggleLanterns(dark, 2), [false, true, true, false, false, true, false, false, false])
+  assert.deepEqual(toggleLanterns(toggleLanterns(start, 4), 4), start)
+  assert.equal(shrine.solved, false)
+  shrine.lights = [0, 1, 3, 7].reduce(toggleLanterns, start)
+  assert.equal(shrine.solved, true)
+  shrine.lights = start
+})
+
+test('postcard pieces must slide into an adjacent gap and can restore the photo', () => {
+  const { school } = puzzles
+  const start = school.tiles
+  assert.equal(school.solved, false)
+  assert.equal(slideTile(start, 0), start)
+  for (const number of [4, 5, 7, 4, 6, 2, 3, 6, 5, 8]) {
+    const next = slideTile(school.tiles, school.tiles.indexOf(number - 1))
+    assert.notEqual(next, school.tiles)
+    school.tiles = next
+  }
+  assert.equal(school.solved, true)
+  school.tiles = start
+})
+
+test('each notebook case points to a reachable outdoor puzzle or indoor object', () => {
+  for (const id of Object.keys(puzzles)) {
+    const site = sites.find(s => s.id === id)
+    assert.ok(site, id)
+    if (site.room) assert.ok(site.room.sites.some(s => s.id === 'inspect'), id)
+    else assert.equal(site.verb, 'Solve')
+  }
+})
+
 test('all interactions have a continuous walkable route from the street', () => {
   for (const site of sites) {
     const path = route(state.player, site)
@@ -43,6 +113,24 @@ test('all interactions have a continuous walkable route from the street', () => 
       if (i) assert.ok(distance(path[i - 1], step) <= 29, site.id)
     }
   }
+})
+
+test('Shiro keeps a steady pace across path cells at different frame rates', () => {
+  for (const fps of [30, 60, 120]) {
+    let player = { x: 0, y: 20 }
+    const path = route(player, { x: 400, y: 20 })
+    for (let i = 0; i < fps; i++) {
+      const next = stepAlongPath(player, path, 272 / fps)
+      assert.ok(Math.abs(distance(player, next) - 272 / fps) < 1e-8)
+      player = next
+    }
+    assert.ok(Math.abs(player.x - 272) < 1e-8)
+  }
+  const corner = [{ x: 20, y: 0 }, { x: 20, y: 20 }]
+  const turn = stepAlongPath({ x: 0, y: 0 }, corner, 34.5)
+  assert.deepEqual(turn, { x: 20, y: 10 })
+  assert.deepEqual(stepAlongPath(turn, corner, 20), { x: 20, y: 20 })
+  assert.equal(corner.length, 0)
 })
 
 test('walkers loop on open ground, respect schedules and wait for conversation', t => {
@@ -104,9 +192,20 @@ test('Old Town connects the west steps and Lantern Bridge without crossing the c
   assert.equal(walkable(0, -450), false)
 })
 
+test('the market connects School Hill to the upper terrace without crossing the cliff', () => {
+  const street = route(state.player, cloudwatch)
+  assert.ok(street.some(p => p.x === 1500 && Math.abs(p.y) <= 40))
+  const hill = route(cloudwatch, sites.find(s => s.id === 'stationers'))
+  assert.ok(hill.some(p => p.y === -400 && Math.abs(p.x - 2510) <= 70))
+  assert.equal(walkable(2200, -400), false)
+  assert.equal(walkable(eastEdge, 0), false)
+  assert.ok([...street, ...hill].every(p => walkable(p.x, p.y)))
+})
+
 test('all buildings have reachable interiors and return to the same entrance', () => {
   const doors = sites.filter(s => s.room)
-  assert.equal(doors.length, 9)
+  assert.equal(doors.length, 13)
+  assert.equal(new Set(doors.map(door => door.id)).size, doors.length)
   const start = { ...state.player }
   const time = state.minutes
   for (const door of doors) {
@@ -116,7 +215,7 @@ test('all buildings have reachable interiors and return to the same entrance', (
     assert.ok(walkable(state.player.x, state.player.y))
     assert.equal(walkable(200, -20), false)
     assert.equal(walkable(-460, 0), false)
-    assert.deepEqual(activeSites().map(s => s.id), ['inspect', 'exit'])
+    assert.deepEqual(activeSites().map(s => s.id), door === cloudwatch ? ['inspect', 'exit', 'upstairs'] : ['inspect', 'exit'])
     for (const site of activeSites()) {
       const path = route(state.player, site)
       assert.equal(distance(path.at(-1), site), 0)
@@ -127,6 +226,24 @@ test('all buildings have reachable interiors and return to the same entrance', (
     assert.equal(activeSites(), sites)
     assert.equal(state.minutes, time)
   }
+  Object.assign(state.player, start)
+})
+
+test('Cloudwatch has reachable landings both ways and keeps its street exit', () => {
+  const start = { ...state.player }
+  for (const level of [0, 1, 2, 3, 4, 3, 2, 1, 0]) {
+    changeRoom(cloudwatch, level)
+    assert.equal(state.inside.room, cloudwatch.floors[level])
+    assert.equal(activeSites().some(s => s.id === 'upstairs'), level < 4)
+    assert.equal(activeSites().some(s => s.id === 'downstairs'), level > 0)
+    assert.equal(activeSites().some(s => s.id === 'exit'), level === 0)
+    for (const site of activeSites()) {
+      assert.equal(distance(route(state.player, site).at(-1), site), 0)
+    }
+  }
+  changeRoom(null)
+  assert.equal(location(), 'East Market')
+  assert.equal(distance(state.player, cloudwatch), 0)
   Object.assign(state.player, start)
 })
 

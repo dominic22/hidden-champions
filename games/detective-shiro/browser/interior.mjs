@@ -5,6 +5,8 @@ export function paintRoom(canvas, room, art) {
   const c = canvas.getContext('2d')
   c.translate(520, 440)
   const { accent, title } = room
+  const down = room.sites.some(s => s.id === 'downstairs')
+  const up = room.sites.some(s => s.id === 'upstairs')
   const rect = (x, y, w, h, color) => {
     c.fillStyle = color
     c.fillRect(x, y, w, h)
@@ -53,7 +55,7 @@ export function paintRoom(canvas, room, art) {
   wood(-488, 230, 976, 26)
   for (let i = 0; i < 3; i++) wood(-106 - i * 9, 218 + i * 16, 212 + i * 18, 21)
   rect(-95, 168, 190, 55, '#512c21')
-  label('↓  Outside', 206, 28, '#ffe5b5')
+  label(down ? '↓  Downstairs' : '↓  Outside', 206, 28, '#ffe5b5')
 
   rect(-458, -407, 916, 268, '#c58c58')
   for (let x = -452; x < 458; x += 32) rect(x, -399, 3, 256, '#723e3077')
@@ -75,6 +77,7 @@ export function paintRoom(canvas, room, art) {
   }
 
   for (const x of [-409, 239]) {
+    if (up && x < 0) continue
     rect(x, -365, 170, 211, '#45271f')
     for (let y = -316; y <= -160; y += 52) {
       wood(x, y, 170, 10)
@@ -100,6 +103,52 @@ export function paintRoom(canvas, room, art) {
   }
 
   switch (room.art) {
+    case 'cloudwatch':
+      picture('shopkeeper', 322, -104, 112)
+      break
+    case 'archive':
+      panel(-172, -374, 344, 185)
+      rect(-163, -365, 326, 167, '#f0d4a2')
+      picture('machiya', -106, -258, 66)
+      picture('treehouse', -23, -225, 94)
+      picture('clock-tower', 82, -250, 68)
+      picture('fountain', 105, -201, 56)
+      break
+    case 'signals':
+      for (const x of [-111, 0, 111]) {
+        picture('lantern-festival', x, -195, 79)
+        picture('lantern-flower', 334 + x * .5, -138, 47)
+      }
+      break
+    case 'observatory':
+      panel(-172, -374, 344, 185)
+      rect(-172, -374, 344, 185, '#232845')
+      for (let i = 0; i < 48; i++) rect(-165 + i * 91 % 326, -370 + i * 59 % 172, 3, 3, '#ffe7a5')
+      c.fillStyle = '#fff2bd'
+      c.beginPath()
+      c.arc(55, -276, 47, 0, Math.PI * 2)
+      c.fill()
+      picture('cloud', -64, -175, 200)
+      break
+    case 'rooftop':
+      // The open terrace looks back west over the town, above the cloud line.
+      c.save()
+      c.beginPath()
+      c.rect(-496, -420, 992, 340)
+      c.clip()
+      c.drawImage(art.sky, -496, -420, 992, 334)
+      picture('cloud', -305, -151, 460)
+      picture('cloud', 262, -152, 446)
+      for (const [i, name] of ['machiya', 'tea-shop', 'bakery', 'treehouse', 'shrine', 'clock-tower', 'school'].entries()) {
+        picture(name, -402 + i * 133, -124, name === 'clock-tower' ? 130 : 168)
+      }
+      rect(-496, -150, 992, 66, '#af6921')
+      for (let i = 0; i < 3; i++) wood(-496, -153 + i * 22, 992, 23)
+      for (let i = 0; i < 6; i++) picture('rope-rail', -415 + i * 166, -109, 194)
+      picture('bush', -363, -84, 200)
+      c.restore()
+      picture('hydrangea-pot', -315, -60, 96)
+      break
     case 'school':
       panel(-172, -374, 344, 185)
       label('Geography', -302, 34, '#fff4d6')
@@ -118,9 +167,34 @@ export function paintRoom(canvas, room, art) {
       for (const x of [-349, -265]) picture('barrel', x, -122, 91)
       break
   }
+  if (up) {
+    // The ten treads line up with Shiro's five walking cycles during a climb.
+    rect(-417, -373, 194, 245, '#251b1d')
+    for (let i = 0; i < 10; i++) {
+      const x = -386 - i * 3
+      const y = -270 + i * 27
+      const w = 132 + i * 6
+      wood(x, y, w, 28)
+      rect(x, y, w, 10, '#da985e')
+      rect(x, y + 9, w, 2, '#f3ca89')
+    }
+    for (const side of [-1, 1]) {
+      c.save()
+      c.translate(-320 + side * 70, -277)
+      c.rotate(-side * .11)
+      wood(-8, -38, 16, 321)
+      c.restore()
+      wood(-326 + side * 99, -65, 13, 67)
+    }
+    panel(-400, -365, 160, 43)
+    c.save()
+    c.translate(-320, 0)
+    label('↑  Upstairs', -334, 25, '#fff2c6')
+    c.restore()
+  }
   panel(-146, -418, 292, 43)
   label(title, -388, 23, '#fff3ce')
-  for (const x of [-198, 198]) {
+  for (const x of room.art === 'rooftop' ? [] : [-198, 198]) {
     picture('lantern-flower', x, -261, 61)
     const halo = c.createRadialGradient(x, -338, 0, x, -338, 170)
     halo.addColorStop(0, '#ffe39993')
